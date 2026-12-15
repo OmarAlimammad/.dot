@@ -52,19 +52,19 @@ tooltip label {
 
 /* ── workspaces ─────────────────────────────────────────── */
 
+/* The scratchpad (Arch logo) and the numbered workspaces are two waybar modules,
+   but they share one row: no gap between them, identical buttons. */
 #workspaces {
-  margin-left: 4px;
+  margin-left: 0;
   margin-right: 60px;
+  padding-left: 0;
 }
 
-/* scratchpad (Arch logo) sits flush before workspace 1 */
 #workspaces.scratch {
-  margin-left: 6px;
+  margin-left: 4px;
   margin-right: 0;
-}
-
-#workspaces.scratch button {
-  padding: 0 6px 0 4px;
+  padding-left: 8px;
+  padding-right: 0;
 }
 
 #workspaces button {
