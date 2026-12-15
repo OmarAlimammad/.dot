@@ -424,6 +424,11 @@ bind(mainMod .. " + CTRL + K", function() go(vertical_target(-1)) end, "Workspac
 bind(mainMod .. " + CTRL + SHIFT + J", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(1) })) end,  "Move window to workspace below")
 bind(mainMod .. " + CTRL + SHIFT + K", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(-1) })) end, "Move window to workspace above")
 
+-- Mouse thumb buttons, like back/forward in a browser:
+--   SUPER + forward (276) → workspace below,  SUPER + back (275) → workspace above
+bind(mainMod .. " + mouse:276", function() go(vertical_target(1)) end,  "Workspace below (mouse forward button)")
+bind(mainMod .. " + mouse:275", function() go(vertical_target(-1)) end, "Workspace above (mouse back button)")
+
 -- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
 -- shows (or gets dimmed) behind it. Always exists, so waybar always shows it.
 hl.workspace_rule({ workspace = SCRATCH, persistent = true })
