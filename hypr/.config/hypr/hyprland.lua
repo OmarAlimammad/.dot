@@ -320,7 +320,9 @@ bind(mainMod .. " + SLASH",  hl.dsp.exec_cmd(scripts .. "keybinds.sh"), "Show th
 
 -- System
 bind(mainMod .. " + M",      hl.dsp.exec_cmd(scripts .. "powermenu.sh"), "Power menu")
-bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("loginctl lock-session"), "Lock screen")
+-- Start hyprlock directly: "loginctl lock-session" only works while hypridle is
+-- running, and caffeine stops hypridle. pidof guard = never two lock screens.
+bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"), "Lock screen")
 bind(mainMod .. " + Y",      hl.dsp.exec_cmd(scripts .. "sunset.sh"), "Toggle night light")
 bind(mainMod .. " + C",      hl.dsp.exec_cmd(scripts .. "caffeine.sh"), "Toggle caffeine (no idle/lock)")
 bind(mainMod .. " + G",      hl.dsp.exec_cmd(scripts .. "grayscale.sh"), "Toggle grayscale")

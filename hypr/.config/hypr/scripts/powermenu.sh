@@ -16,7 +16,7 @@ confirm() {
 chosen=$(printf '%s\n' "$lock" "$suspend" "$logout" "$reboot" "$shutdown" | menu "power")
 
 case "$chosen" in
-  "$lock")     loginctl lock-session ;;
+  "$lock")     pidof hyprlock || hyprlock ;;   # direct: works even with caffeine on
   "$suspend")  systemctl suspend ;;
   "$logout")   confirm "Log out"  && loginctl terminate-user "$USER" ;;
   "$reboot")   confirm "Reboot"   && systemctl reboot ;;
