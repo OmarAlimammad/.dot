@@ -76,6 +76,9 @@ workspaces themselves (niri-style). Click a window to jump to it, scroll to move
 between workspaces, drag windows between workspaces, middle-click to close one,
 `Esc` or `SUPER + Z` to leave.
 
+There's always one **empty workspace at the bottom** (the one after your last
+workspace with windows): drag a window onto it to give it a fresh workspace.
+
 It comes from the [hyprland-scroll-overview](https://github.com/yayuuu/hyprland-scroll-overview)
 plugin, which isn't part of Hyprland. Install it once:
 

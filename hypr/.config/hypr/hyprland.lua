@@ -484,8 +484,35 @@ if overview_loaded() then
   })
 end
 
+-- The overview shows every workspace that exists, and Hyprland deletes empty
+-- workspaces when you leave them. So keep one empty "spare" workspace alive
+-- right after the last one with windows: it shows up at the bottom of the
+-- overview, ready to drop a window into. Refreshed when the overview opens and
+-- whenever a window changes workspace (e.g. dragged into the spare).
+local spare_rules, spare_id = {}, nil
+local function refresh_spare()
+  local last = 0
+  for _, w in ipairs(hl.get_workspaces()) do
+    if w.id and w.id > 0 and not w.special and w.windows > 0 and w.id > last then last = w.id end
+  end
+  local want = last + 1
+  if want == spare_id then return end
+  if spare_id and spare_rules[spare_id] then spare_rules[spare_id]:set_enabled(false) end
+  if spare_rules[want] then
+    spare_rules[want]:set_enabled(true)
+  else
+    spare_rules[want] = hl.workspace_rule({ workspace = tostring(want), persistent = true })
+  end
+  spare_id = want
+end
+
+if overview_loaded() then
+  hl.on("window.move_to_workspace", refresh_spare)
+end
+
 bind(mainMod .. " + Z", function()
   if overview_loaded() then
+    refresh_spare()
     hl.plugin.scrolloverview.overview("toggle all")
   else
     notify("Overview is not loaded", "Run: hyprpm enable scrolloverview  (see the README)")
