@@ -232,17 +232,18 @@ Every keybind is a `bind(keys, action, "description")` line; the description is 
 
 ## Undoing the rice
 
-The rice was built on a git branch called `rice`; `main` is untouched.
+The rice was built on a branch called `rice` and then merged into `main`.
+Three tags mark the important points:
 
-| Tag / branch | What it is |
+| Tag | What it is |
 |---|---|
-| `pre-rice` | exactly how things were before (your uncommitted work included) |
-| `rice-v1` | the big overhaul |
-| later commits on `rice` | follow-up tweaks (this README, vertical workspaces, 90% columns…) |
+| `pre-rice` | exactly how things were before the rice |
+| `rice-v1` | the first big overhaul |
+| `rice-final` | the last rice commit (everything up to the merge) |
 
 ```sh
-# undo everything since pre-rice, keeping history (safe, reversible)
-git -C ~/.dot revert --no-edit pre-rice..HEAD
+# undo all the rice work, keeping history (safe, and itself reversible)
+git -C ~/.dot revert --no-edit pre-rice..rice-final
 hyprctl reload; pkill -SIGUSR2 waybar; makoctl reload
 
 # or just look at the old version of a file
