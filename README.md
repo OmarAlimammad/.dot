@@ -105,7 +105,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + -` / `SUPER + =` | column narrower / wider |
 | `SUPER + SHIFT + -` / `=` | window shorter / taller |
 | `SUPER + X` | center the focused column |
-| `SUPER + Z` | squeeze all visible columns onto the screen |
+| `SUPER + Z` | squeeze all visible columns onto the screen; press again (or `SUPER + W`) to go back |
 | `SUPER + SHIFT + 1 … 0` | move window to workspace 1–10 |
 | `SUPER + CTRL + SHIFT + J / K` | move window to the workspace below / above |
 | `SUPER + SHIFT + S` | send window to the scratchpad |
@@ -214,7 +214,7 @@ If something's wrong, a red bar at the top shows the error and line number.
 
 | I want… | Change |
 |---|---|
-| wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.95), plus the `0.95` in the `SUPER + W` bind |
+| wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.95), plus the `0.95` in the `SUPER + W` and `SUPER + Z` binds |
 | no strips of neighbours, just fit the window | `scrolling.focus_fit_method = 1` |
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
 | no dimming of unfocused windows | `decoration.dim_inactive = false` |

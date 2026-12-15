@@ -360,7 +360,20 @@ bind(mainMod .. " + BRACKETLEFT",  hl.dsp.layout("consume_or_expel prev"), "Stac
 bind(mainMod .. " + BRACKETRIGHT", hl.dsp.layout("consume_or_expel next"), "Stack into column on the right / pop out")
 bind(mainMod .. " + W",            hl.dsp.layout("colresize all 0.95"), "Reset all columns here to the default width")
 bind(mainMod .. " + X",            hl.dsp.layout("center"), "Center focused column")
-bind(mainMod .. " + Z",            hl.dsp.layout("fit visible"), "Fit visible columns on screen")
+-- SUPER + Z toggles: squeeze the visible columns onto the screen, press again
+-- to put them back at the normal width (remembered per workspace).
+local fitted = {}
+bind(mainMod .. " + Z", function()
+  local ws = hl.get_active_workspace()
+  local key = ws and (ws.id or ws.name) or "?"
+  if fitted[key] then
+    hl.dispatch(hl.dsp.layout("colresize all 0.95"))
+    fitted[key] = nil
+  else
+    hl.dispatch(hl.dsp.layout("fit visible"))
+    fitted[key] = true
+  end
+end, "Fit visible columns on screen (press again to undo)")
 bind(mainMod .. " + CTRL + H",     hl.dsp.layout("move -col"), "Scroll the tape left", { repeating = true })
 bind(mainMod .. " + CTRL + L",     hl.dsp.layout("move +col"), "Scroll the tape right", { repeating = true })
 bind(mainMod .. " + MINUS", by_layout(hl.dsp.layout("colresize -0.05"), hl.dsp.window.resize({ x = -40, y = 0, relative = true })), "Narrower", { repeating = true })
