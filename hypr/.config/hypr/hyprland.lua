@@ -165,9 +165,11 @@ hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.8, bezier = 
 hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 2,   bezier = "almostLinear" })
 hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.5, bezier = "almostLinear" })
 
--- Workspaces: slide with a 20% fade-trail so it doesn't feel like a hard pan
-hl.animation({ leaf = "workspaces",       enabled = true, speed = 4,   bezier = "easeOutExpo",  style = "slidefade 20%" })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3.5, bezier = "emphDecel",    style = "slidefadevert 20%" })
+-- Workspaces stack vertically (windows scroll horizontally, workspaces go up/down),
+-- with a 20% fade-trail so it doesn't feel like a hard pan
+hl.animation({ leaf = "workspaces",       enabled = true, speed = 4,   bezier = "easeOutExpo",  style = "slidefadevert 20%" })
+-- Scratchpad fades in over everything, so it never looks like another workspace
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3.5, bezier = "emphDecel",    style = "fade" })
 
 hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 7,   bezier = "easeOutQuint" })
 
@@ -177,13 +179,15 @@ hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 7,   bezier = 
 -----------------
 
 -- Scrolling: windows are columns on an endless horizontal tape.
--- A lone window fills the screen; the next one opens at half width beside it.
+-- A lone window fills the screen. Every other column is 2/3 wide and the
+-- focused one is kept centered, so its neighbours peek in on both sides
+-- (the first/last column also sit centered, leaving wallpaper at the tape ends).
 hl.config({
   scrolling = {
     fullscreen_on_one_column = true,
-    column_width             = 0.5,
+    column_width             = 0.667,
     explicit_column_widths   = "0.333, 0.5, 0.667, 1.0", -- cycled with SUPER + W
-    focus_fit_method         = 1,                        -- scroll just enough to fit the focused column
+    focus_fit_method         = 0,                        -- 0 = keep focused column centered, 1 = just fit it
     follow_focus             = 1,
     wrap_focus               = false,                    -- the tape has ends: no jumping around
     wrap_swapcol             = false,
@@ -245,10 +249,26 @@ hl.config({
   },
 })
 
+-- Touchpad, matching the layout's two axes:
+--   3 fingers up/down     → switch workspace (they're stacked vertically)
+--   3 fingers left/right  → move between windows on the tape
+--                           (content follows your fingers, like natural scrolling)
 hl.gesture({
-  fingers = 3,
-  direction = "horizontal",
-  action = "workspace"
+  fingers   = 3,
+  direction = "vertical",
+  action    = "workspace",
+})
+
+hl.gesture({
+  fingers   = 3,
+  direction = "left",
+  action    = function() hl.dispatch(hl.dsp.focus({ direction = "right" })) end,
+})
+
+hl.gesture({
+  fingers   = 3,
+  direction = "right",
+  action    = function() hl.dispatch(hl.dsp.focus({ direction = "left" })) end,
 })
 
 
@@ -358,16 +378,25 @@ for i = 1, 10 do
 end
 bind(mainMod .. " + TAB", hl.dsp.focus({ workspace = "previous" }), "Previous workspace")
 
+-- Workspaces are vertical, so CTRL + J/K walks them like CTRL + H/L pans the tape
+bind(mainMod .. " + CTRL + J", hl.dsp.focus({ workspace = "r+1" }), "Workspace below")
+bind(mainMod .. " + CTRL + K", hl.dsp.focus({ workspace = "r-1" }), "Workspace above")
+bind(mainMod .. " + CTRL + SHIFT + J", hl.dsp.window.move({ workspace = "r+1" }), "Move window to workspace below")
+bind(mainMod .. " + CTRL + SHIFT + K", hl.dsp.window.move({ workspace = "r-1" }), "Move window to workspace above")
+
 -- Scratchpad
 bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("hidden"), "Toggle scratchpad")
 bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:hidden" }), "Move window to scratchpad")
 
--- Mouse: SUPER + wheel scrolls the tape (switches workspace in dwindle),
--- SUPER + SHIFT + wheel always switches workspace
-bind(mainMod .. " + mouse_down", by_layout(hl.dsp.focus({ direction = "right" }), hl.dsp.focus({ workspace = "e+1" })), "Scroll tape right / next workspace")
-bind(mainMod .. " + mouse_up",   by_layout(hl.dsp.focus({ direction = "left" }),  hl.dsp.focus({ workspace = "e-1" })), "Scroll tape left / previous workspace")
-bind(mainMod .. " + SHIFT + mouse_down", hl.dsp.focus({ workspace = "e+1" }), "Next workspace")
-bind(mainMod .. " + SHIFT + mouse_up",   hl.dsp.focus({ workspace = "e-1" }), "Previous workspace")
+-- Mouse / touchpad scroll:
+--   SUPER + wheel (either direction, or sideways on the touchpad) → next/previous window
+--   SUPER + SHIFT + wheel → workspace below/above
+bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")
+bind(mainMod .. " + mouse_up",    hl.dsp.focus({ direction = "left" }),  "Previous window (scroll)")
+bind(mainMod .. " + mouse_right", hl.dsp.focus({ direction = "right" }), "Next window (sideways scroll)")
+bind(mainMod .. " + mouse_left",  hl.dsp.focus({ direction = "left" }),  "Previous window (sideways scroll)")
+bind(mainMod .. " + SHIFT + mouse_down", hl.dsp.focus({ workspace = "e+1" }), "Workspace below (scroll)")
+bind(mainMod .. " + SHIFT + mouse_up",   hl.dsp.focus({ workspace = "e-1" }), "Workspace above (scroll)")
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
@@ -423,13 +452,6 @@ hl.window_rule({
   match = { class = "hyprland-run" },
   move  = "20 monitor_h-120",
   float = true,
-})
-
--- Wider default columns for apps that want room
-hl.window_rule({
-  name            = "wide-columns",
-  match           = { class = "^(brave-browser|Spotify|spotify|vesktop|libreoffice.*)$" },
-  scrolling_width = 0.667,
 })
 
 -- Small utility windows float, centered

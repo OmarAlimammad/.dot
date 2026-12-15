@@ -1,0 +1,250 @@
+# ~/.dot — gruvbox Hyprland rice
+
+Arch Linux · Hyprland 0.57 (Lua config) · scrolling layout · gruvbox dark everywhere.
+
+Dotfiles are managed with **GNU stow**: every top-level folder is a "package" that
+mirrors your home directory. `stow hypr` symlinks `hypr/.config/hypr` → `~/.config/hypr`,
+so editing a file here edits the live config.
+
+```
+~/.dot
+├── hypr/      Hyprland, hyprlock, hypridle, helper scripts   → ~/.config/hypr
+├── waybar/    status bar (config.jsonc, style.css, media.sh) → ~/.config/waybar
+├── mako/      notifications + on-screen volume/brightness    → ~/.config/mako
+├── rofi/      launcher / menus theme                         → ~/.config/rofi
+├── ghostty/   terminal                                       → ~/.config/ghostty
+├── yazi/      file manager (gruvbox flavor)                  → ~/.config/yazi
+├── tmux/      tmux (prefix Alt+S)                            → ~/.tmux.conf
+├── zsh/       zsh, starship prompt, syntax highlighting      → ~/.zshrc …
+├── nvim/      neovim (not touched by the rice work)
+└── install.sh fresh-install script: packages + stow
+```
+
+---
+
+## The layout: scrolling, in two directions
+
+The old **dwindle** layout split the screen smaller and smaller with every window.
+The **scrolling** layout never shrinks windows. Instead it lays them out side by side on
+an endless horizontal **tape** that slides left and right, and **workspaces are stacked
+vertically** on top of each other:
+
+```
+                 workspace 1
+                      ▲   SUPER + CTRL + K  /  3 fingers down
+                      │
+        ┌──────┐┌──────────────────────┐┌──────┐
+  ◄──── │ prev ││   focused window     ││ next │ ────►
+        │ ¹⁄₆  ││   ²⁄₃ of the screen  ││ ¹⁄₆  │
+        └──────┘└──────────────────────┘└──────┘
+   SUPER + H / wheel up             SUPER + L / wheel down
+   3 fingers right                  3 fingers left
+                      │
+                      ▼   SUPER + CTRL + J  /  3 fingers up
+                 workspace 3
+```
+
+- **One window** on a workspace fills the screen.
+- **Every other window** is a column **⅔** of the screen wide.
+- The **focused column stays centered**, so you always see a strip of the window
+  on each side and know what's next. (At the ends of the tape, the first/last
+  window sits centered too and you see wallpaper on the empty side: that's the "end".)
+- Unfocused windows are slightly dimmed; the focused one has the aqua→yellow border.
+- Columns can hold several windows stacked vertically (`SUPER + [` / `]`).
+
+Don't like it today? **`SUPER + T`** flips the layout back to dwindle (and back again).
+
+---
+
+## Keybinds
+
+Press **`SUPER + /`** for a searchable list of everything below. It's generated
+live from `hyprland.lua`, so it's never out of date.
+
+### Moving around
+| Keys | Action |
+|---|---|
+| `SUPER + H / L` | focus window left / right (the tape follows) |
+| `SUPER + J / K` | focus window down / up inside a column |
+| `SUPER + wheel` (or sideways touchpad scroll) | previous / next window |
+| `SUPER + CTRL + H / L` | slide the tape without changing focus |
+| `SUPER + CTRL + J / K` | workspace below / above |
+| `SUPER + SHIFT + wheel` | workspace below / above |
+| `SUPER + 1 … 0` | go to workspace 1–10 |
+| `SUPER + Tab` | back to the previous workspace |
+| `SUPER + S` | show / hide the scratchpad |
+
+### Touchpad (3 fingers)
+| Gesture | Action |
+|---|---|
+| swipe left / right | next / previous window (content follows your fingers) |
+| swipe up / down | change workspace |
+
+### Arranging windows
+| Keys | Action |
+|---|---|
+| `SUPER + SHIFT + H / L` | swap the column left / right |
+| `SUPER + SHIFT + J / K` | move the window down / up inside its column |
+| `SUPER + [` / `SUPER + ]` | stack into the column on the left / right, or pop back out |
+| `SUPER + W` / `SUPER + SHIFT + W` | cycle column width: ⅓ → ½ → ⅔ → full |
+| `SUPER + -` / `SUPER + =` | column narrower / wider |
+| `SUPER + SHIFT + -` / `=` | window shorter / taller |
+| `SUPER + X` | center the focused column |
+| `SUPER + Z` | squeeze all visible columns onto the screen |
+| `SUPER + SHIFT + 1 … 0` | move window to workspace 1–10 |
+| `SUPER + CTRL + SHIFT + J / K` | move window to the workspace below / above |
+| `SUPER + SHIFT + S` | send window to the scratchpad |
+| `SUPER + SHIFT + F` | fullscreen |
+| `SUPER + CTRL + F` | maximize (keeps the bar and gaps) |
+| `SUPER + U` | float / unfloat |
+| `SUPER + SHIFT + P` | pin a floating window to all workspaces |
+| `SUPER + Q` | close |
+| `SUPER + LMB / RMB drag` | move / resize with the mouse |
+| `SUPER + T` | toggle scrolling ↔ dwindle |
+| `SUPER + O` | toggle split direction (dwindle only) |
+
+### Apps
+| Keys | Action |
+|---|---|
+| `SUPER + A` | terminal (ghostty) |
+| `SUPER + E` | file manager (yazi) |
+| `SUPER + F` | aichat |
+| `SUPER + D` | app launcher |
+| `SUPER + V` | clipboard history |
+| `SUPER + .` | emoji picker |
+
+### System
+| Keys | Action |
+|---|---|
+| `SUPER + M` | power menu (asks before reboot / shutdown / logout) |
+| `SUPER + Esc` | lock screen |
+| `SUPER + C` | caffeine: stop the screen from locking / sleeping (cup in the bar turns yellow) |
+| `SUPER + Y` | night light |
+| `SUPER + G` | grayscale |
+| `SUPER + N` / `SHIFT + N` | dismiss / bring back a notification |
+| `SUPER + CTRL + N` | do-not-disturb |
+| `SUPER + Space` | switch keyboard layout us ↔ az |
+| `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` |
+| volume, mic, brightness keys | change it and show an on-screen bar |
+
+---
+
+## What's where
+
+### `hypr/.config/hypr/`
+| File | What it does |
+|---|---|
+| `hyprland.lua` | the compositor config. Sections in order: monitors, autostart, env, look & feel, animations, layouts, misc, input & gestures, keybinds, window rules, layer rules |
+| `hyprlock.conf` | lock screen (clock, date, password box, current keyboard layout) |
+| `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
+| `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar |
+| `scripts/keybinds.sh` | the `SUPER + /` list (reads `hyprctl binds`) |
+| `scripts/powermenu.sh` | the `SUPER + M` menu |
+| `scripts/caffeine.sh` | stops/starts hypridle and tells waybar to update |
+| `scripts/dnd.sh` | do-not-disturb toggle |
+| `scripts/sunset.sh` | night light toggle |
+| `scripts/grayscale.sh` | grayscale shader toggle |
+| `scripts/battery.sh` | low-battery notification at 30% |
+
+### Rules worth knowing (in `hyprland.lua`)
+- pavucontrol, blueman, nwg-look and the Wi-Fi terminal open **floating and centered**.
+- File open/save dialogs float, centered.
+- Browser **picture-in-picture** floats in the bottom-right corner, pinned to every workspace.
+- While anything is **fullscreen**, the screen never locks or dims (watching videos).
+- Waybar, rofi and notifications are slightly see-through with **blur** behind them.
+
+### Waybar
+Left: workspaces (bright = has windows, dim = empty, aqua underline = current,
+red = something wants attention) and Spotify controls. Center: clock (hover for
+a calendar). Right: caffeine · Wi-Fi · volume · battery (yellow ≤ 30%, blinking red ≤ 15%).
+
+### Terminal side
+- **zsh** keeps 50k lines of history shared between terminals, has tab completion
+  with a menu, and fzf: `Ctrl-R` history search, `Ctrl-T` file search, `Alt-C` jump to a folder.
+- **tmux**: prefix `Alt+S`, `v`/`f` split, `Alt+H/J/K/L` move between panes, windows
+  numbered from 1, no Esc delay (so Esc in nvim is instant), true colour.
+- **ghostty**: padding around the text, mouse hides while typing.
+
+---
+
+## The palette
+
+Everything uses gruvbox dark. If you add something, pick from here:
+
+| | dark | bright |
+|---|---|---|
+| background | `#1d2021` `#282828` | `#3c3836` `#504945` `#665c54` |
+| text | `#ebdbb2` | `#fbf1c7` (muted: `#928374` `#a89984`) |
+| red | `#cc241d` | `#fb4934` |
+| green | `#98971a` | `#b8bb26` |
+| yellow | `#d79921` | `#fabd2f` |
+| blue | `#458588` | `#83a598` |
+| purple | `#b16286` | `#d3869b` |
+| aqua | `#689d6a` | `#8ec07c` |
+| orange | `#d65d0e` | `#fe8019` |
+
+The window border is aqua → yellow because those are the colours in the wallpaper.
+
+---
+
+## Tweaking
+
+All in `hypr/.config/hypr/hyprland.lua`. Hyprland reloads automatically when you save.
+If something's wrong, a red bar at the top shows the error and line number.
+
+| I want… | Change |
+|---|---|
+| wider/narrower new windows | `scrolling.column_width` (0.667 = ⅔) |
+| no strips of neighbours, just fit the window | `scrolling.focus_fit_method = 1` |
+| the widths `SUPER + W` cycles through | `scrolling.explicit_column_widths` |
+| bigger / no gaps | `general.gaps_in` / `gaps_out` |
+| no dimming of unfocused windows | `decoration.dim_inactive = false` |
+| a different border | `general.col.active_border` |
+| horizontal workspace animation again | `workspaces` animation style `"slidefade 20%"`, gesture `direction = "horizontal"` |
+| dwindle permanently | `general.layout = "dwindle"` |
+
+Every keybind is a `bind(keys, action, "description")` line; the description is what
+`SUPER + /` shows. To validate a change before saving it, run the snippet with
+`hyprctl eval '...'`. It errors out on unknown options instead of applying them.
+
+---
+
+## Undoing the rice
+
+The rice was built on a git branch called `rice`; `main` is untouched.
+
+| Tag / branch | What it is |
+|---|---|
+| `pre-rice` | exactly how things were before (your uncommitted work included) |
+| `rice-v1` | the big overhaul |
+| later commits on `rice` | follow-up tweaks (this README, vertical workspaces, ⅔ columns…) |
+
+```sh
+# undo everything since pre-rice, keeping history (safe, reversible)
+git -C ~/.dot revert --no-edit pre-rice..HEAD
+hyprctl reload; pkill -SIGUSR2 waybar; makoctl reload
+
+# or just look at the old version of a file
+git -C ~/.dot show pre-rice:hypr/.config/hypr/hyprland.lua
+```
+
+There's also a full tarball from before any changes:
+`~/dotfiles-backup-pre-rice-2026-12-15.tar.gz`.
+
+---
+
+## Fresh install
+
+```sh
+git clone <this repo> ~/.dot && cd ~/.dot && ./install.sh
+```
+
+Optional extras that the config will happily use:
+- `hyprpolkitagent`: password pop-ups for apps that need root (start it in autostart)
+- `wl-clip-persist`: copied text survives closing the app you copied from
+
+### Notes
+- The laptop has Intel + NVIDIA graphics. Apps run on Intel by default (better
+  battery, working hardware video decode); start something on the NVIDIA card with
+  `prime-run <app>` (the `minecraft` alias already does).
+- Changing environment variables in `hyprland.lua` only takes effect after logging out and back in.
