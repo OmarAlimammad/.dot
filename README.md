@@ -69,6 +69,34 @@ slide in from the top.)
 
 Don't like it today? **`SUPER + T`** flips the layout back to dwindle (and back again).
 
+### Overview (`SUPER + Z`)
+
+`SUPER + Z` zooms out to every workspace at once, stacked vertically like the
+workspaces themselves (niri-style). Click a window to jump to it, scroll to move
+between workspaces, drag windows between workspaces, middle-click to close one,
+`Esc` or `SUPER + Z` to leave.
+
+It comes from the [hyprland-scroll-overview](https://github.com/yayuuu/hyprland-scroll-overview)
+plugin, which isn't part of Hyprland. Install it once:
+
+```sh
+sudo pacman -S --needed hyprpm
+hyprpm update                     # downloads Hyprland's headers (asks for sudo)
+hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git
+hyprpm enable scrolloverview      # loads it now
+hyprctl reload                    # applies its settings
+```
+
+After **every Hyprland update** run `hyprpm update`, or the plugin won't load
+(the config skips it cleanly when it isn't loaded: `SUPER + Z` just says so).
+
+**Not loaded automatically at login (yet).** There's an
+[open bug](https://github.com/yayuuu/hyprland-scroll-overview/issues/112) where it
+crashes Hyprland 0.57.2 when a window is closed. After logging in, run
+`hyprpm reload -n` to load it by hand. Once it has proven stable, add
+`hl.exec_cmd("hyprpm reload -n")` to the autostart in `hyprland.lua`.
+If it ever crashes Hyprland: log back in (it's off again) and run `hyprpm disable scrolloverview`.
+
 ---
 
 ## Keybinds
@@ -101,11 +129,10 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + SHIFT + H / L` | swap the column left / right |
 | `SUPER + SHIFT + J / K` | move the window down / up inside its column |
 | `SUPER + [` / `SUPER + ]` | stack into the column on the left / right, or pop back out |
-| `SUPER + W` | reset every column on this workspace to 95% |
 | `SUPER + -` / `SUPER + =` | column narrower / wider |
 | `SUPER + SHIFT + -` / `=` | window shorter / taller |
 | `SUPER + X` | center the focused column |
-| `SUPER + Z` | squeeze all visible columns onto the screen; press again (or `SUPER + W`) to go back |
+| `SUPER + Z` | overview of all workspaces (plugin, see [Overview](#overview-super--z)) |
 | `SUPER + SHIFT + 1 … 0` | move window to workspace 1–10 |
 | `SUPER + CTRL + SHIFT + J / K` | move window to the workspace below / above |
 | `SUPER + SHIFT + S` | send window to the scratchpad |
@@ -214,7 +241,7 @@ If something's wrong, a red bar at the top shows the error and line number.
 
 | I want… | Change |
 |---|---|
-| wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.95), plus the `0.95` in the `SUPER + W` and `SUPER + Z` binds |
+| wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.95), (`SUPER + -` / `=` nudge one window) |
 | no strips of neighbours, just fit the window | `scrolling.focus_fit_method = 1` |
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
 | no dimming of unfocused windows | `decoration.dim_inactive = false` |

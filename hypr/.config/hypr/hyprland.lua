@@ -358,22 +358,7 @@ bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }), "Mov
 -- Scrolling layout
 bind(mainMod .. " + BRACKETLEFT",  hl.dsp.layout("consume_or_expel prev"), "Stack into column on the left / pop out")
 bind(mainMod .. " + BRACKETRIGHT", hl.dsp.layout("consume_or_expel next"), "Stack into column on the right / pop out")
-bind(mainMod .. " + W",            hl.dsp.layout("colresize all 0.95"), "Reset all columns here to the default width")
 bind(mainMod .. " + X",            hl.dsp.layout("center"), "Center focused column")
--- SUPER + Z toggles: squeeze the visible columns onto the screen, press again
--- to put them back at the normal width (remembered per workspace).
-local fitted = {}
-bind(mainMod .. " + Z", function()
-  local ws = hl.get_active_workspace()
-  local key = ws and (ws.id or ws.name) or "?"
-  if fitted[key] then
-    hl.dispatch(hl.dsp.layout("colresize all 0.95"))
-    fitted[key] = nil
-  else
-    hl.dispatch(hl.dsp.layout("fit visible"))
-    fitted[key] = true
-  end
-end, "Fit visible columns on screen (press again to undo)")
 bind(mainMod .. " + CTRL + H",     hl.dsp.layout("move -col"), "Scroll the tape left", { repeating = true })
 bind(mainMod .. " + CTRL + L",     hl.dsp.layout("move +col"), "Scroll the tape right", { repeating = true })
 bind(mainMod .. " + MINUS", by_layout(hl.dsp.layout("colresize -0.05"), hl.dsp.window.resize({ x = -40, y = 0, relative = true })), "Narrower", { repeating = true })
@@ -470,6 +455,42 @@ local function step_workspace(dir)
   end
   if target then go(target) end
 end
+
+-- ─── Overview ──────────────────────────────────────────────────────────────
+-- SUPER + Z zooms out to every workspace, stacked vertically, niri-style.
+-- Provided by the hyprland-scroll-overview plugin (installed with hyprpm, see
+-- the README). Everything here is skipped while the plugin isn't loaded, so
+-- the config works the same with or without it.
+--
+-- The plugin is NOT loaded automatically at login yet: there's an open bug
+-- where it crashes Hyprland 0.57.2 when a window closes. To autoload it once
+-- it's proven safe, add  hl.exec_cmd("hyprpm reload -n")  to the autostart.
+local function overview_loaded()
+  return hl.plugin ~= nil and hl.plugin.scrolloverview ~= nil
+end
+
+if overview_loaded() then
+  hl.config({
+    plugin = {
+      scrolloverview = {
+        scale         = 0.5,
+        workspace_gap = 40,
+        layout        = "vertical",   -- matches the vertical workspace switching
+        wallpaper     = 2,            -- wallpaper behind the overview and each workspace
+        blur          = true,         -- frosted, like the windows
+        shadow        = { enabled = true, range = 30, color = "rgba(1d2021ee)" },
+      },
+    },
+  })
+end
+
+bind(mainMod .. " + Z", function()
+  if overview_loaded() then
+    hl.plugin.scrolloverview.overview("toggle all")
+  else
+    notify("Overview is not loaded", "Run: hyprpm enable scrolloverview  (see the README)")
+  end
+end, "Overview of all workspaces", { submap_universal = true })
 
 -- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
 -- shows (or gets dimmed) behind it. Always exists, so waybar always shows it.
