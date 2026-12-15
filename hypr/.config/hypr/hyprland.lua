@@ -326,7 +326,7 @@ bind(mainMod .. " + C",      hl.dsp.exec_cmd(scripts .. "caffeine.sh"), "Toggle 
 bind(mainMod .. " + G",      hl.dsp.exec_cmd(scripts .. "grayscale.sh"), "Toggle grayscale")
 bind(mainMod .. " + N",      hl.dsp.exec_cmd("makoctl dismiss"), "Dismiss notification")
 bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("makoctl restore"), "Restore last notification")
-bind(mainMod .. " + CTRL + N",  hl.dsp.exec_cmd(scripts .. "dnd.sh"), "Toggle do-not-disturb")
+bind(mainMod .. " + B",         hl.dsp.exec_cmd(scripts .. "dnd.sh"), "Toggle do-not-disturb (B for bell)")
 
 -- Screenshots (saved to ~/Pictures/Screenshots)
 bind("PRINT",          hl.dsp.exec_cmd("hyprshot -m region"), "Screenshot: region")

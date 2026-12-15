@@ -137,7 +137,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + Y` | night light |
 | `SUPER + G` | grayscale |
 | `SUPER + N` / `SHIFT + N` | dismiss / bring back a notification |
-| `SUPER + CTRL + N` | do-not-disturb (or click the bell in the bar) |
+| `SUPER + B` | do-not-disturb, B for bell (or click the bell in the bar) |
 | `SUPER + Space` | switch keyboard layout us ↔ az |
 | `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` |
 | volume, mic, brightness keys | change it and show an on-screen bar |
