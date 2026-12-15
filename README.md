@@ -151,8 +151,10 @@ live from `hyprland.lua`, so it's never out of date.
 - File open/save dialogs float, centered.
 - Browser **picture-in-picture** floats in the bottom-right corner, pinned to every workspace.
 - While anything is **fullscreen**, the screen never locks or dims (watching videos).
-- Windows are slightly **see-through** (96% focused, 92% unfocused); fullscreen,
-  video players, image viewers, games and PiP stay fully solid.
+- Windows are **frosted glass**: slightly see-through (92% focused, 88% unfocused)
+  with the wallpaper blurred behind them. Ghostty does this itself
+  (`background-opacity` / `background-blur` in its config) so terminal text stays
+  fully solid. Fullscreen, video players, image viewers, games and PiP stay solid.
 - Waybar, rofi and notifications are slightly see-through with **blur** behind them.
 
 ### Waybar
@@ -201,7 +203,9 @@ If something's wrong, a red bar at the top shows the error and line number.
 | the widths `SUPER + W` cycles through | `scrolling.explicit_column_widths` |
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
 | no dimming of unfocused windows | `decoration.dim_inactive = false` |
-| more / less see-through windows | `decoration.active_opacity` (0.96) / `inactive_opacity` (0.92); `1` = solid |
+| more / less see-through windows | `decoration.active_opacity` (0.92) / `inactive_opacity` (0.88); `1` = solid |
+| more / less see-through terminal | `background-opacity` in `ghostty/.config/ghostty/config` (0.85) |
+| stronger / softer frosted blur | `decoration.blur.size` (10) / `passes` (3) |
 | a different border | `general.col.active_border` |
 | horizontal workspace animation again | `workspaces` animation style `"slidefade 20%"`, gesture `direction = "horizontal"` |
 | dwindle permanently | `general.layout = "dwindle"` |

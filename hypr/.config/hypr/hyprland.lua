@@ -66,6 +66,9 @@ hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("HYPRSHOT_DIR", os.getenv("HOME") .. "/Pictures/Screenshots")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto") -- native Wayland for Electron apps (Vesktop)
+-- GTK4 apps opt out of compositor blur by default; this lets Hyprland's
+-- frosted-glass blur show behind them too (needs a re-login to apply).
+hl.env("GDK_WAYLAND_DISABLE", "ext_background_effect_manager_v1")
 
 
 -----------------------
@@ -101,8 +104,8 @@ hl.config({
 
     -- Slightly see-through windows; the blur below keeps text readable.
     -- Fullscreen stays solid, and video/images/games are excluded by a rule.
-    active_opacity     = 0.96,
-    inactive_opacity   = 0.92,
+    active_opacity     = 0.92,
+    inactive_opacity   = 0.88,
     fullscreen_opacity = 1,
 
     -- Gently dim unfocused columns so the focused one stands out.
@@ -117,13 +120,14 @@ hl.config({
       color_inactive = "rgba(1d202166)",
     },
 
-    -- Only visible behind translucent surfaces (waybar, rofi, mako).
+    -- Frosted glass: the wallpaper behind windows, the bar, rofi and
+    -- notifications is blurred into soft colour instead of showing through sharp.
     blur             = {
       enabled  = true,
-      size     = 6,
-      passes   = 2,
+      size     = 10,
+      passes   = 3,
       noise    = 0.02,
-      vibrancy = 0.1696,
+      vibrancy = 0.2,
     },
   },
 
@@ -473,6 +477,14 @@ hl.window_rule({
   float  = true,
   size   = "monitor_w*0.6 monitor_h*0.65",
   center = true,
+})
+
+-- Ghostty draws its own translucent, blurred background (ghostty config:
+-- background-opacity / background-blur), so its text stays fully crisp.
+hl.window_rule({
+  name    = "ghostty-own-glass",
+  match   = { class = "^com\\.mitchellh\\.ghostty$" },
+  opacity = "1.0 override 1.0 override",
 })
 
 -- Keep video, images and games fully solid
