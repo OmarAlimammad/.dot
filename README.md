@@ -97,6 +97,26 @@ It loads automatically at login (`hyprpm reload` in the autostart).
 If it ever crashes Hyprland (there's an [open bug](https://github.com/yayuuu/hyprland-scroll-overview/issues/112)
 about that on 0.57.2), run `hyprpm disable scrolloverview` and it stays off.
 
+### Screen zoom (`SUPER + back button + wheel`)
+
+Hold `SUPER` and the mouse's thumb **back** button, then turn the wheel: up
+zooms the whole screen in around the pointer, down zooms out (all the way out
+snaps back to normal). Let go of either key and the wheel is back to switching
+windows.
+
+It comes from the [hyprland-macos-zoom](https://github.com/aastrand/hyprland-macos-zoom)
+plugin. Install it once (after the `hyprpm update` above):
+
+```sh
+hyprpm add https://github.com/aastrand/hyprland-macos-zoom.git
+hyprpm enable macos-zoom
+hyprctl reload
+```
+
+Same deal as the overview: it loads at login, needs `hyprpm update` after a
+Hyprland update, and without it `SUPER + back` does nothing special.
+To remove it: `hyprpm remove hyprland-macos-zoom` (unloading resets the zoom to 1x).
+
 ---
 
 ## Keybinds
@@ -113,6 +133,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + CTRL + H / L` | slide the tape without changing focus |
 | `SUPER + CTRL + J / K` | workspace below / above |
 | `SUPER + SHIFT + wheel` | workspace below / above: only workspaces with windows, plus one empty one at the end; skips the scratchpad and stops at the ends |
+| `SUPER + back button + wheel` | zoom the screen in / out (see [Screen zoom](#screen-zoom-super--back-button--wheel)) |
 | `SUPER + 1 … 0` | go to workspace 1–10 |
 | `SUPER + Tab` | back to the previous workspace |
 | ``SUPER + ` `` | scratchpad: jump up to it / back |

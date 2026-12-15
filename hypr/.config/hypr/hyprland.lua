@@ -528,11 +528,50 @@ hl.workspace_rule({ workspace = SCRATCH, persistent = true })
 bind(mainMod .. " + GRAVE", function() go(on_scratch() and "previous" or SCRATCH) end, "Toggle scratchpad (workspace above 1)")
 bind(mainMod .. " + SHIFT + GRAVE", hl.dsp.window.move({ workspace = SCRATCH, follow = false }), "Send window to scratchpad")
 
+-- ─── Screen zoom ───────────────────────────────────────────────────────────
+-- Hold SUPER + the thumb "back" button and turn the wheel to zoom the whole
+-- screen around the pointer, macOS-style (up = in, down = out; zooming all the
+-- way out snaps back to 1x). Provided by the hyprland-macos-zoom plugin
+-- (hyprpm, see the README); without it the back button and wheel act as before.
+local function zoom_loaded()
+  return hl.plugin ~= nil and hl.plugin.macos_zoom ~= nil
+end
+
+local zoom_held = false   -- SUPER + back button is being held
+if zoom_loaded() then
+  hl.config({
+    plugin = {
+      macos_zoom = {
+        -- The plugin's own "modifier + wheel" zoom only understands keyboard
+        -- modifiers (default CTRL, which would steal browser zoom). Off: the
+        -- binds below drive it instead.
+        raw_scroll = false,
+        step       = 1.25,   -- per wheel notch
+      },
+    },
+  })
+  bind(mainMod .. " + mouse:275", function() zoom_held = true end, "Hold, then wheel: zoom the screen")
+  -- Released in any order (SUPER first or the button first) → stop zooming.
+  hl.bind("mouse:275", function() zoom_held = false end, { release = true, ignore_mods = true, non_consuming = true })
+end
+
+-- SUPER + wheel: zoom while the back button is held, otherwise move focus.
+local function wheel(zoom, dir)
+  return function()
+    if zoom_held and zoom_loaded() then
+      hl.plugin.macos_zoom.adjust(zoom)
+    else
+      hl.dispatch(hl.dsp.focus({ direction = dir }))
+    end
+  end
+end
+
 -- Mouse / touchpad scroll:
 --   SUPER + wheel (either direction, or sideways on the touchpad) → next/previous window
+--   SUPER + back button + wheel → zoom (see above)
 --   SUPER + SHIFT + wheel → workspace below/above (see step_workspace)
-bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")
-bind(mainMod .. " + mouse_up",    hl.dsp.focus({ direction = "left" }),  "Previous window (scroll)")
+bind(mainMod .. " + mouse_down",  wheel("out", "right"), "Next window (scroll)")
+bind(mainMod .. " + mouse_up",    wheel("in", "left"),   "Previous window (scroll)")
 bind(mainMod .. " + mouse_right", hl.dsp.focus({ direction = "right" }), "Next window (sideways scroll)")
 bind(mainMod .. " + mouse_left",  hl.dsp.focus({ direction = "left" }),  "Previous window (sideways scroll)")
 bind(mainMod .. " + SHIFT + mouse_down", function() step_workspace(1) end,  "Workspace below (scroll; skips scratchpad, ends on an empty one)")
