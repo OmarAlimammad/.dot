@@ -10,8 +10,6 @@
   "modules-right": [
     "custom/caffeine",
     "custom/separator",
-    "hyprland/language",
-    "custom/separator",
     "network",
     "custom/separator",
     "pulseaudio",
@@ -61,12 +59,6 @@
         "today": "<span color='#282828' background='#8ec07c'><b>{}</b></span>"
       }
     }
-  },
-
-  "hyprland/language": {
-    "format": "{short}",
-    "tooltip": false,
-    "on-click": "hyprctl switchxkblayout all next"
   },
 
   "network": {
