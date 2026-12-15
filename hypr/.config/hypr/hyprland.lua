@@ -6,7 +6,7 @@ hl.monitor({
   output   = "eDP-1",
   mode     = "preferred",
   position = "auto",
-  scale    = "1.2",
+  scale    = "1",
 })
 
 hl.monitor({
@@ -120,25 +120,47 @@ hl.config({
   },
 })
 
--- Curves from old config
-hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
-hl.curve("md3_standard", { type = "bezier", points = { { 0.2, 0 }, { 0, 1 } } })
-hl.curve("md3_decel", { type = "bezier", points = { { 0.05, 0.7 }, { 0.1, 1 } } })
-hl.curve("md3_accel", { type = "bezier", points = { { 0.3, 0 }, { 0.8, 0.15 } } })
-hl.curve("overshot", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1, 1.1 } } })
-hl.curve("crazyshot", { type = "bezier", points = { { 0.1, 1.5 }, { 0.76, 0.92 } } })
-hl.curve("hyprnostretch", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1, 1.0 } } })
-hl.curve("fluent_decel", { type = "bezier", points = { { 0.1, 1 }, { 0, 1 } } })
-hl.curve("easeInOutCirc", { type = "bezier", points = { { 0.85, 0 }, { 0.15, 1 } } })
-hl.curve("easeOutCirc", { type = "bezier", points = { { 0, 0.55 }, { 0.45, 1 } } })
-hl.curve("easeOutExpo", { type = "bezier", points = { { 0.16, 1 }, { 0.3, 1 } } })
+-- Curves
+-- Entrances decelerate (fast start, soft landing); exits accelerate (get out of the way).
+hl.curve("linear",       { type = "bezier", points = { { 0, 0 },    { 1, 1 } } })
+hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
+hl.curve("easeOutExpo",  { type = "bezier", points = { { 0.16, 1 }, { 0.3, 1 } } })
+hl.curve("emphDecel",    { type = "bezier", points = { { 0.05, 0.7 }, { 0.1, 1 } } })
+hl.curve("emphAccel",    { type = "bezier", points = { { 0.3, 0 },  { 0.8, 0.15 } } })
+hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1 } } })
+
+-- Springs: physical motion that settles naturally and stays smooth when interrupted
+-- (e.g. dragging/resizing, or retiling mid-animation).
+hl.curve("snappy", { type = "spring", mass = 1, stiffness = 300, damping = 30 })   -- critically damped, no bounce
+hl.curve("bouncy", { type = "spring", mass = 1, stiffness = 260, damping = 24 })   -- tiny overshoot for pop-in
 
 -- Animations
-hl.animation({ leaf = "windows", enabled = true, speed = 3, bezier = "md3_decel", style = "popin 60%" })
-hl.animation({ leaf = "border", enabled = true, speed = 10, bezier = "default" })
-hl.animation({ leaf = "fade", enabled = true, speed = 2.5, bezier = "md3_decel" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 3.5, bezier = "easeOutExpo", style = "slide" })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3, bezier = "md3_decel", style = "slidevert" })
+hl.animation({ leaf = "global",           enabled = true, speed = 6,   bezier = "easeOutQuint" })
+
+-- Windows: spring for move/resize/retile, springy pop on open, quick accelerating exit
+hl.animation({ leaf = "windows",          enabled = true, speed = 5,   spring = "snappy" })
+hl.animation({ leaf = "windowsIn",        enabled = true, speed = 4.5, spring = "bouncy",       style = "popin 85%" })
+hl.animation({ leaf = "windowsOut",       enabled = true, speed = 2,   bezier = "emphAccel",    style = "popin 90%" })
+
+-- Fades
+hl.animation({ leaf = "fadeIn",           enabled = true, speed = 2,   bezier = "almostLinear" })
+hl.animation({ leaf = "fadeOut",          enabled = true, speed = 1.6, bezier = "almostLinear" })
+hl.animation({ leaf = "fade",             enabled = true, speed = 3,   bezier = "easeOutQuint" })
+
+-- Borders: gentle colour transition on focus change
+hl.animation({ leaf = "border",           enabled = true, speed = 4,   bezier = "easeOutQuint" })
+
+-- Layers (bar, launcher, notifications)
+hl.animation({ leaf = "layersIn",         enabled = true, speed = 3.5, bezier = "emphDecel",    style = "slide" })
+hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.8, bezier = "emphAccel",    style = "fade" })
+hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 2,   bezier = "almostLinear" })
+hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.5, bezier = "almostLinear" })
+
+-- Workspaces: slide with a 20% fade-trail so it doesn't feel like a hard pan
+hl.animation({ leaf = "workspaces",       enabled = true, speed = 4,   bezier = "easeOutExpo",  style = "slidefade 20%" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3.5, bezier = "emphDecel",    style = "slidefadevert 20%" })
+
+hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 7,   bezier = "easeOutQuint" })
 
 -- Ref https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
 -- "Smart gaps" / "No gaps when only"

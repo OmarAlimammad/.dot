@@ -7,3 +7,5 @@ confirm-close-surface = false
 theme = Gruvbox Dark
 
 command = /bin/zsh
+
+keybind = ctrl+,=unbind
