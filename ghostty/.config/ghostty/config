@@ -17,6 +17,6 @@ window-padding-balance = true
 
 mouse-hide-while-typing = true
 
-# Frosted glass: translucent background, blurred by Hyprland. Text stays solid.
-background-opacity = 0.85
+# Fully transparent background; Hyprland still blurs what shows through. Text stays solid.
+background-opacity = 0
 background-blur = true

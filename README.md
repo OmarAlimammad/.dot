@@ -249,7 +249,7 @@ If something's wrong, a red bar at the top shows the error and line number.
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
 | darken unfocused windows | `decoration.dim_inactive = true` (`dim_strength` sets how much) |
 | more / less see-through windows | `decoration.active_opacity` (0.92) / `inactive_opacity` (0.88); `1` = solid |
-| more / less see-through terminal | `background-opacity` in `ghostty/.config/ghostty/config` (0.85) |
+| more / less see-through terminal | `background-opacity` in `ghostty/.config/ghostty/config` (0 = fully clear, 1 = solid) |
 | stronger / softer frosted blur | `decoration.blur.size` (10) / `passes` (3) |
 | a different border | `general.col.active_border` |
 | horizontal workspace animation again | `workspaces` animation style `"slidefade 20%"`, gesture `direction = "horizontal"` |
