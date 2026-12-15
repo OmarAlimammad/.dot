@@ -1,6 +1,7 @@
 configuration {
     modi:                       "drun";
-    show-icons:                 false; /* Disabled icons */
+    show-icons:                 false; /* on only for the app launcher: rofi -show drun -show-icons */
+    icon-theme:                 "Gruvbox-Plus-Dark";
     drun-display-format:        "{name}";
     font:                       "FiraCode Nerd Font 11";
 }
@@ -65,6 +66,12 @@ element selected {
     background-color:   @sel;
     border:             0 0 0 3px;   /* yellow accent bar on the left */
     border-color:       @accent;
+}
+
+element-icon {
+    size:               22px;
+    margin:             0 12px 0 0;
+    vertical-align:     0.5;
 }
 
 element-text selected {

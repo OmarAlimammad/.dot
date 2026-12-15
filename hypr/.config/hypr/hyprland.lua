@@ -81,8 +81,8 @@ hl.config({
     border_size      = 2,
 
     col              = {
-      -- aqua → yellow, the same two accents as the wallpaper
-      active_border   = { colors = { "rgba(689d6aff)", "rgba(d79921ff)" }, angle = 45 },
+      -- gruvbox gray: focused window is a light gray frame, the rest fade into bg1
+      active_border   = "rgba(928374ff)",
       inactive_border = "rgba(3c3836ff)",
     },
 
@@ -306,7 +306,7 @@ end
 bind(mainMod .. " + A",      hl.dsp.exec_cmd("ghostty"), "Terminal")
 bind(mainMod .. " + E",      hl.dsp.exec_cmd("ghostty -e yazi"), "File manager (yazi)")
 bind(mainMod .. " + F",      hl.dsp.exec_cmd("ghostty -e aichat"), "AI chat")
-bind(mainMod .. " + D",      hl.dsp.exec_cmd("rofi -show drun"), "App launcher")
+bind(mainMod .. " + D",      hl.dsp.exec_cmd("rofi -show drun -show-icons"), "App launcher")
 bind(mainMod .. " + PERIOD", hl.dsp.exec_cmd("rofi -modi emoji -show emoji"), "Emoji picker")
 bind(mainMod .. " + V",      hl.dsp.exec_cmd("cliphist list | rofi -dmenu -display-columns 2 -p clipboard | cliphist decode | wl-copy"), "Clipboard history")
 bind(mainMod .. " + SLASH",  hl.dsp.exec_cmd(scripts .. "keybinds.sh"), "Show this keybind list")

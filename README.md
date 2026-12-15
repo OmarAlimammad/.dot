@@ -49,7 +49,7 @@ vertically** on top of each other:
 - The **focused column stays centered**, so you always see a strip of the window
   on each side and know what's next. (At the ends of the tape, the first/last
   window sits centered too and you see wallpaper on the empty side: that's the "end".)
-- Unfocused windows are slightly dimmed; the focused one has the aqua→yellow border.
+- Unfocused windows are slightly dimmed; the focused one has a gray (`#928374`) border.
 - Columns can hold several windows stacked vertically (`SUPER + [` / `]`).
 
 Don't like it today? **`SUPER + T`** flips the layout back to dwindle (and back again).
@@ -109,7 +109,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + A` | terminal (ghostty) |
 | `SUPER + E` | file manager (yazi) |
 | `SUPER + F` | aichat |
-| `SUPER + D` | app launcher |
+| `SUPER + D` | app launcher (with Gruvbox-Plus icons) |
 | `SUPER + V` | clipboard history |
 | `SUPER + .` | emoji picker |
 
@@ -183,7 +183,7 @@ Everything uses gruvbox dark. If you add something, pick from here:
 | aqua | `#689d6a` | `#8ec07c` |
 | orange | `#d65d0e` | `#fe8019` |
 
-The window border is aqua → yellow because those are the colours in the wallpaper.
+Window borders are gruvbox gray: `#928374` on the focused window, `#3c3836` on the rest.
 
 ---
 
