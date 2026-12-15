@@ -1,6 +1,7 @@
 {
   "layer": "top",
   "modules-left": [
+    "hyprland/workspaces#scratch",
     "hyprland/workspaces",
     "custom/spotify-prev",
     "custom/spotify",
@@ -37,12 +38,36 @@
     "on-click": "playerctl -p spotify play-pause"
   },
 
+  // The scratchpad (workspace "scratch", above 1): Arch logo, always first
+  "hyprland/workspaces#scratch": {
+    "tooltip": false,
+    "format": "{icon}",
+    "format-icons": { "scratch": "\udb82\udcc7" },
+    "ignore-workspaces": ["^[0-9]+$"],
+    "on-click": "activate"
+  },
+
   "hyprland/workspaces": {
     "tooltip": false,
+    "ignore-workspaces": ["^scratch$"],
     "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
     "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
     "persistent-workspaces": {
       "*": 5
+    }
+,
+    "format": "{icon}",
+    "format-icons": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10"
     }
   },
 

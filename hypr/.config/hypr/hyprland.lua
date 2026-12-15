@@ -175,8 +175,9 @@ hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 1.5, bezier = 
 -- Workspaces stack vertically (windows scroll horizontally, workspaces go up/down),
 -- with a 20% fade-trail so it doesn't feel like a hard pan
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 4,   bezier = "easeOutExpo",  style = "slidefadevert 20%" })
--- Scratchpad fades in over everything, so it never looks like another workspace
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3.5, bezier = "emphDecel",    style = "fade" })
+-- (The scratchpad is a normal workspace above workspace 1, so it uses the
+--  vertical workspace slide too. This only affects special workspaces.)
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3.5, bezier = "emphDecel",    style = "slidefadevert 20%" })
 
 hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 7,   bezier = "easeOutQuint" })
 
@@ -312,7 +313,6 @@ end
 -- Apps
 bind(mainMod .. " + A",      hl.dsp.exec_cmd("ghostty"), "Terminal")
 bind(mainMod .. " + E",      hl.dsp.exec_cmd("ghostty -e yazi"), "File manager (yazi)")
-bind(mainMod .. " + F",      hl.dsp.exec_cmd("ghostty -e aichat"), "AI chat")
 bind(mainMod .. " + D",      hl.dsp.exec_cmd("rofi -show drun -show-icons"), "App launcher")
 bind(mainMod .. " + PERIOD", hl.dsp.exec_cmd("rofi -modi emoji -show emoji"), "Emoji picker")
 bind(mainMod .. " + V",      hl.dsp.exec_cmd("cliphist list | rofi -dmenu -display-columns 2 -p clipboard | cliphist decode | wl-copy"), "Clipboard history")
@@ -338,7 +338,7 @@ bind(mainMod .. " + Q",         hl.dsp.window.close(), "Close window")
 bind(mainMod .. " + U",         hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
 bind(mainMod .. " + P",         hl.dsp.window.pseudo(), "Toggle pseudotile")
 bind(mainMod .. " + SHIFT + P", hl.dsp.window.pin({ action = "toggle" }), "Pin floating window on all workspaces")
-bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), "Fullscreen")
+bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen" }), "Fullscreen")
 bind(mainMod .. " + CTRL + F",  hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize (keep bar and gaps)")
 
 -- Focus: H/L walk the tape column by column, J/K move within a column
@@ -377,23 +377,59 @@ bind(mainMod .. " + T", function()
   notify("Layout", next_layout)
 end, "Toggle layout: scrolling ↔ dwindle")
 
--- Workspaces: SUPER + [0-9] to switch, SUPER + SHIFT + [0-9] to move the window there
+-- Workspaces are stacked vertically, with the scratchpad directly above 1:
+--
+--     scratch   (SUPER + S)
+--     1
+--     2 …
+--
+-- Hyprland 0.57 can't place a named workspace in the numeric order, so any switch
+-- involving "scratch" would slide in from the top, even when going *down* to 1.
+-- So: entering scratch slides down from above (correct), leaving it fades.
+local SCRATCH = "name:scratch"
+local WORKSPACE_ANIM = { leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutExpo", style = "slidefadevert 20%" }
+
+local function on_scratch()
+  local ws = hl.get_active_workspace()
+  return ws ~= nil and ws.name == "scratch"
+end
+
+local function go(target)
+  if on_scratch() then
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutExpo", style = "fade" })
+    hl.dispatch(hl.dsp.focus({ workspace = target }))
+    hl.animation(WORKSPACE_ANIM)
+  else
+    hl.dispatch(hl.dsp.focus({ workspace = target }))
+  end
+end
+
+local function vertical_target(dir)
+  local ws = hl.get_active_workspace()
+  if dir < 0 and ws and ws.id == 1 then return SCRATCH end
+  if dir > 0 and on_scratch() then return 1 end
+  return dir > 0 and "r+1" or "r-1"
+end
+
+-- SUPER + [0-9] to switch, SUPER + SHIFT + [0-9] to move the window there
 for i = 1, 10 do
   local key = i % 10 -- 10 maps to key 0
-  bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }), "Workspace " .. i)
+  bind(mainMod .. " + " .. key, function() go(i) end, "Workspace " .. i)
   bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), "Move window to workspace " .. i)
 end
-bind(mainMod .. " + TAB", hl.dsp.focus({ workspace = "previous" }), "Previous workspace")
+bind(mainMod .. " + TAB", function() go("previous") end, "Previous workspace")
 
--- Workspaces are vertical, so CTRL + J/K walks them like CTRL + H/L pans the tape
-bind(mainMod .. " + CTRL + J", hl.dsp.focus({ workspace = "r+1" }), "Workspace below")
-bind(mainMod .. " + CTRL + K", hl.dsp.focus({ workspace = "r-1" }), "Workspace above")
-bind(mainMod .. " + CTRL + SHIFT + J", hl.dsp.window.move({ workspace = "r+1" }), "Move window to workspace below")
-bind(mainMod .. " + CTRL + SHIFT + K", hl.dsp.window.move({ workspace = "r-1" }), "Move window to workspace above")
+-- CTRL + J/K walk the stack like CTRL + H/L pan the tape
+bind(mainMod .. " + CTRL + J", function() go(vertical_target(1)) end,  "Workspace below")
+bind(mainMod .. " + CTRL + K", function() go(vertical_target(-1)) end, "Workspace above (scratchpad is above 1)")
+bind(mainMod .. " + CTRL + SHIFT + J", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(1) })) end,  "Move window to workspace below")
+bind(mainMod .. " + CTRL + SHIFT + K", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(-1) })) end, "Move window to workspace above")
 
--- Scratchpad
-bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("hidden"), "Toggle scratchpad")
-bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:hidden" }), "Move window to scratchpad")
+-- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
+-- shows (or gets dimmed) behind it. Always exists, so waybar always shows it.
+hl.workspace_rule({ workspace = SCRATCH, persistent = true })
+bind(mainMod .. " + S", function() go(on_scratch() and "previous" or SCRATCH) end, "Toggle scratchpad (workspace above 1)")
+bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = SCRATCH, follow = false }), "Send window to scratchpad")
 
 -- Mouse / touchpad scroll:
 --   SUPER + wheel (either direction, or sideways on the touchpad) → next/previous window
@@ -402,8 +438,8 @@ bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next w
 bind(mainMod .. " + mouse_up",    hl.dsp.focus({ direction = "left" }),  "Previous window (scroll)")
 bind(mainMod .. " + mouse_right", hl.dsp.focus({ direction = "right" }), "Next window (sideways scroll)")
 bind(mainMod .. " + mouse_left",  hl.dsp.focus({ direction = "left" }),  "Previous window (sideways scroll)")
-bind(mainMod .. " + SHIFT + mouse_down", hl.dsp.focus({ workspace = "e+1" }), "Workspace below (scroll)")
-bind(mainMod .. " + SHIFT + mouse_up",   hl.dsp.focus({ workspace = "e-1" }), "Workspace above (scroll)")
+bind(mainMod .. " + SHIFT + mouse_down", function() go("e+1") end, "Workspace below (scroll)")
+bind(mainMod .. " + SHIFT + mouse_up",   function() go("e-1") end, "Workspace above (scroll)")
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 

@@ -57,6 +57,16 @@ tooltip label {
   margin-right: 60px;
 }
 
+/* scratchpad (Arch logo) sits flush before workspace 1 */
+#workspaces.scratch {
+  margin-left: 6px;
+  margin-right: 0;
+}
+
+#workspaces.scratch button {
+  padding: 0 6px 0 4px;
+}
+
 #workspaces button {
   padding: 0 4px;
   color: #a89984;               /* has windows */

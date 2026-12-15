@@ -50,6 +50,20 @@ vertically** on top of each other:
   on each side and know what's next. (At the ends of the tape, the first/last
   window sits centered too and you see wallpaper on the empty side: that's the "end".)
 - Unfocused windows are slightly dimmed; the focused one has a gray (`#928374`) border.
+
+### The scratchpad
+The scratchpad is a normal workspace called `scratch` that sits **directly above
+workspace 1** in the vertical stack (`scratch` → `1` → `2` → …). It's not an overlay:
+nothing shows or gets dimmed behind it.
+
+- `SUPER + S` jumps there (it slides down from above) and back to where you were.
+- `SUPER + CTRL + K` on workspace 1 also goes up into it; `SUPER + CTRL + J` comes back down.
+- `SUPER + SHIFT + S` sends a window there without following it.
+- In Waybar it's the **Arch logo**, always first in the bar.
+
+One quirk: Hyprland can't put a named workspace in the numbered order, so leaving
+the scratchpad **fades** instead of sliding. (Otherwise going *down* to 1 would
+slide in from the top.)
 - Columns can hold several windows stacked vertically (`SUPER + [` / `]`).
 
 Don't like it today? **`SUPER + T`** flips the layout back to dwindle (and back again).
@@ -72,7 +86,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + SHIFT + wheel` | workspace below / above |
 | `SUPER + 1 … 0` | go to workspace 1–10 |
 | `SUPER + Tab` | back to the previous workspace |
-| `SUPER + S` | show / hide the scratchpad |
+| `SUPER + S` | scratchpad: jump up to it / back |
 
 ### Touchpad (3 fingers)
 | Gesture | Action |
@@ -94,7 +108,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + SHIFT + 1 … 0` | move window to workspace 1–10 |
 | `SUPER + CTRL + SHIFT + J / K` | move window to the workspace below / above |
 | `SUPER + SHIFT + S` | send window to the scratchpad |
-| `SUPER + SHIFT + F` | fullscreen |
+| `SUPER + F` | fullscreen |
 | `SUPER + CTRL + F` | maximize (keeps the bar and gaps) |
 | `SUPER + U` | float / unfloat |
 | `SUPER + SHIFT + P` | pin a floating window to all workspaces |
@@ -108,7 +122,6 @@ live from `hyprland.lua`, so it's never out of date.
 |---|---|
 | `SUPER + A` | terminal (ghostty) |
 | `SUPER + E` | file manager (yazi) |
-| `SUPER + F` | aichat |
 | `SUPER + D` | app launcher (with Gruvbox-Plus icons) |
 | `SUPER + V` | clipboard history |
 | `SUPER + .` | emoji picker |
@@ -117,7 +130,7 @@ live from `hyprland.lua`, so it's never out of date.
 | Keys | Action |
 |---|---|
 | `SUPER + M` | power menu (asks before reboot / shutdown / logout) |
-| `SUPER + Esc` | lock screen |
+| `SUPER + Esc` | lock screen (shows what's playing, with ⏮ ⏯ ⏭ you can click) |
 | `SUPER + C` | caffeine: stop the screen from locking / sleeping (cup in the bar turns yellow) |
 | `SUPER + Y` | night light |
 | `SUPER + G` | grayscale |
@@ -135,7 +148,8 @@ live from `hyprland.lua`, so it's never out of date.
 | File | What it does |
 |---|---|
 | `hyprland.lua` | the compositor config. Sections in order: monitors, autostart, env, look & feel, animations, layouts, misc, input & gestures, keybinds, window rules, layer rules |
-| `hyprlock.conf` | lock screen (clock, date, password box, current keyboard layout) |
+| `hyprlock.conf` | lock screen (clock, date, now playing with clickable controls, password box, keyboard layout) |
+| `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify first, then any player) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar |
 | `scripts/keybinds.sh` | the `SUPER + /` list (reads `hyprctl binds`) |
@@ -158,7 +172,7 @@ live from `hyprland.lua`, so it's never out of date.
 - Waybar, rofi and notifications are slightly see-through with **blur** behind them.
 
 ### Waybar
-Left: workspaces (bright = has windows, dim = empty, aqua underline = current,
+Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
 red = something wants attention) and Spotify controls. Center: clock (hover for
 a calendar). Right: caffeine · Wi-Fi · volume · battery (yellow ≤ 30%, blinking red ≤ 15%).
 
