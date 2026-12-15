@@ -93,12 +93,9 @@ hyprctl reload                    # applies its settings
 After **every Hyprland update** run `hyprpm update`, or the plugin won't load
 (the config skips it cleanly when it isn't loaded: `SUPER + Z` just says so).
 
-**Not loaded automatically at login (yet).** There's an
-[open bug](https://github.com/yayuuu/hyprland-scroll-overview/issues/112) where it
-crashes Hyprland 0.57.2 when a window is closed. After logging in, run
-`hyprpm reload -n` to load it by hand. Once it has proven stable, add
-`hl.exec_cmd("hyprpm reload -n")` to the autostart in `hyprland.lua`.
-If it ever crashes Hyprland: log back in (it's off again) and run `hyprpm disable scrolloverview`.
+It loads automatically at login (`hyprpm reload` in the autostart).
+If it ever crashes Hyprland (there's an [open bug](https://github.com/yayuuu/hyprland-scroll-overview/issues/112)
+about that on 0.57.2), run `hyprpm disable scrolloverview` and it stays off.
 
 ---
 

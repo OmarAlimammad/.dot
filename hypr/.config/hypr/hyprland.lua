@@ -46,6 +46,9 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("wl-paste --type text --watch cliphist store")
   hl.exec_cmd("wl-paste --type image --watch cliphist store")
   hl.exec_cmd("/usr/lib/xdg-desktop-portal-hyprland & /usr/lib/xdg-desktop-portal")
+  -- Load hyprpm plugins (the SUPER + Z overview), then reload the config so
+  -- the plugin's settings and hooks below get applied.
+  hl.exec_cmd("hyprpm reload && hyprctl reload")
 end)
 
 
@@ -462,9 +465,8 @@ end
 -- the README). Everything here is skipped while the plugin isn't loaded, so
 -- the config works the same with or without it.
 --
--- The plugin is NOT loaded automatically at login yet: there's an open bug
--- where it crashes Hyprland 0.57.2 when a window closes. To autoload it once
--- it's proven safe, add  hl.exec_cmd("hyprpm reload -n")  to the autostart.
+-- It's loaded at login by "hyprpm reload" in the autostart. After a Hyprland
+-- update it won't load until you run "hyprpm update".
 local function overview_loaded()
   return hl.plugin ~= nil and hl.plugin.scrolloverview ~= nil
 end
@@ -515,7 +517,7 @@ bind(mainMod .. " + Z", function()
     refresh_spare()
     hl.plugin.scrolloverview.overview("toggle all")
   else
-    notify("Overview is not loaded", "Run: hyprpm enable scrolloverview  (see the README)")
+    notify("Overview is not loaded", "After a Hyprland update, run: hyprpm update")
   end
 end, "Overview of all workspaces", { submap_universal = true })
 
