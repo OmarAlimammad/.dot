@@ -16,9 +16,9 @@
   margin: 0;
 }
 
-/* bg0 at 92%: Hyprland blurs what's behind it (layer rule in hyprland.lua) */
+/* bg0 at 96%: Hyprland blurs what's behind it (layer rule in hyprland.lua) */
 window#waybar {
-  background-color: rgba(40, 40, 40, 0.92);
+  background-color: rgba(40, 40, 40, 0.96);
   border-bottom: 2px solid #3c3836;
 }
 

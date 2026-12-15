@@ -10,7 +10,7 @@ configuration {
 
 * {
     /* Muted Gruvbox Grayscale Palette */
-    bg:     #282828eb; /* 92%: Hyprland blurs behind it */
+    bg:     #282828f5; /* 96%: Hyprland blurs behind it */
     cur:    #3c3836; 
     sel:    #504945; 
     fg:     #ebdbb2; 
