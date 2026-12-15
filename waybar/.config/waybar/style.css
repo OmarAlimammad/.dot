@@ -124,7 +124,6 @@ tooltip label {
 /* do-not-disturb: dim bell when notifications are on, orange crossed bell when off */
 #custom-dnd {
   color: #7c6f64;
-  padding-right: 2px;           /* sits right next to the caffeine cup */
 }
 
 #custom-dnd.off {

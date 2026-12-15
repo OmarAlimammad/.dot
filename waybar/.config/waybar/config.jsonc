@@ -10,6 +10,7 @@
   "modules-center": ["clock"],
   "modules-right": [
     "custom/dnd",
+    "custom/separator",
     "custom/caffeine",
     "custom/separator",
     "network",
