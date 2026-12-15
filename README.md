@@ -35,7 +35,7 @@ vertically** on top of each other:
                       │
         ┌──────┐┌──────────────────────┐┌──────┐
   ◄──── │ prev ││   focused window     ││ next │ ────►
-        │slice ││   90% of the screen  ││slice │
+        │slice ││   95% of the screen  ││slice │
         └──────┘└──────────────────────┘└──────┘
    SUPER + H / wheel up             SUPER + L / wheel down
    3 fingers right                  3 fingers left
@@ -45,7 +45,7 @@ vertically** on top of each other:
 ```
 
 - **One window** on a workspace fills the screen.
-- **Every other window** is a column **90%** of the screen wide: almost full,
+- **Every other window** is a column **95%** of the screen wide: almost full,
   but a thin slice of the next and previous window always peeks in at the edges.
 - The **focused column stays centered**, so you always see a strip of the window
   on each side and know what's next. (At the ends of the tape, the first/last
@@ -101,7 +101,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + SHIFT + H / L` | swap the column left / right |
 | `SUPER + SHIFT + J / K` | move the window down / up inside its column |
 | `SUPER + [` / `SUPER + ]` | stack into the column on the left / right, or pop back out |
-| `SUPER + W` | reset every column on this workspace to 90% |
+| `SUPER + W` | reset every column on this workspace to 95% |
 | `SUPER + -` / `SUPER + =` | column narrower / wider |
 | `SUPER + SHIFT + -` / `=` | window shorter / taller |
 | `SUPER + X` | center the focused column |
@@ -213,7 +213,7 @@ If something's wrong, a red bar at the top shows the error and line number.
 
 | I want… | Change |
 |---|---|
-| wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.9), plus the `0.9` in the `SUPER + W` bind |
+| wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.95), plus the `0.95` in the `SUPER + W` bind |
 | no strips of neighbours, just fit the window | `scrolling.focus_fit_method = 1` |
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
 | no dimming of unfocused windows | `decoration.dim_inactive = false` |
@@ -233,17 +233,18 @@ Every keybind is a `bind(keys, action, "description")` line; the description is 
 ## Undoing the rice
 
 The rice was built on a branch called `rice` and then merged into `main`.
-Three tags mark the important points:
+Four tags mark the important points:
 
 | Tag | What it is |
 |---|---|
 | `pre-rice` | exactly how things were before the rice |
 | `rice-v1` | the first big overhaul |
-| `rice-final` | the last rice commit (everything up to the merge) |
+| `rice-final` | the merge into `main` |
+| `rice-end` | the very last rice commit (the 95% width tweak) |
 
 ```sh
 # undo all the rice work, keeping history (safe, and itself reversible)
-git -C ~/.dot revert --no-edit pre-rice..rice-final
+git -C ~/.dot revert --no-edit pre-rice..rice-end
 hyprctl reload; pkill -SIGUSR2 waybar; makoctl reload
 
 # or just look at the old version of a file

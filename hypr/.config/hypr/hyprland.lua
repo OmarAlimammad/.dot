@@ -187,14 +187,14 @@ hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 7,   bezier = 
 -----------------
 
 -- Scrolling: windows are columns on an endless horizontal tape.
--- A lone window fills the screen. Otherwise every column is 90% wide and the
+-- A lone window fills the screen. Otherwise every column is 95% wide and the
 -- focused one is kept centered, so a thin slice of each neighbour peeks in
 -- on both sides (at the tape ends you see a slice of wallpaper instead).
 hl.config({
   scrolling = {
     fullscreen_on_one_column = true,
-    column_width             = 0.9,
-    explicit_column_widths   = "0.9",                    -- one width, no cycling
+    column_width             = 0.95,
+    explicit_column_widths   = "0.95",                   -- one width, no cycling
     focus_fit_method         = 0,                        -- 0 = keep focused column centered, 1 = just fit it
     follow_focus             = 1,
     wrap_focus               = false,                    -- the tape has ends: no jumping around
@@ -356,7 +356,7 @@ bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }), "Mov
 -- Scrolling layout
 bind(mainMod .. " + BRACKETLEFT",  hl.dsp.layout("consume_or_expel prev"), "Stack into column on the left / pop out")
 bind(mainMod .. " + BRACKETRIGHT", hl.dsp.layout("consume_or_expel next"), "Stack into column on the right / pop out")
-bind(mainMod .. " + W",            hl.dsp.layout("colresize all 0.9"), "Reset all columns here to the default width")
+bind(mainMod .. " + W",            hl.dsp.layout("colresize all 0.95"), "Reset all columns here to the default width")
 bind(mainMod .. " + X",            hl.dsp.layout("center"), "Center focused column")
 bind(mainMod .. " + Z",            hl.dsp.layout("fit visible"), "Fit visible columns on screen")
 bind(mainMod .. " + CTRL + H",     hl.dsp.layout("move -col"), "Scroll the tape left", { repeating = true })
