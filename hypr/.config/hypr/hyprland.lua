@@ -537,41 +537,38 @@ local function zoom_loaded()
   return hl.plugin ~= nil and hl.plugin.macos_zoom ~= nil
 end
 
-local zoom_held = false   -- SUPER + back button is being held
+-- How it works: the plugin watches the wheel itself, before Hyprland's
+-- keybinds, and swallows the scroll so the window under the pointer doesn't
+-- scroll too. That only understands keyboard modifiers, so it stays off and
+-- SUPER + back switches it on for as long as the button is held.
+-- (A plain SUPER + wheel bind can't do this: Hyprland ignores wheel binds for
+-- 300 ms after each one fires, binds:scroll_event_delay, and lets those
+-- scrolls through to the window.)
+local function zoom_scroll(on)
+  hl.config({ plugin = { macos_zoom = { raw_scroll = on } } })
+end
+
 if zoom_loaded() then
   hl.config({
     plugin = {
       macos_zoom = {
-        -- The plugin's own "modifier + wheel" zoom only understands keyboard
-        -- modifiers (default CTRL, which would steal browser zoom). Off: the
-        -- binds below drive it instead.
-        raw_scroll = false,
-        step       = 1.25,   -- per wheel notch
+        raw_scroll  = false,   -- on only while the back button is held (below)
+        modifier    = "SUPER",
+        sensitivity = 0.02,    -- zoom change per wheel movement (one notch ≈ +0.3x)
       },
     },
   })
-  bind(mainMod .. " + mouse:275", function() zoom_held = true end, "Hold, then wheel: zoom the screen")
-  -- Released in any order (SUPER first or the button first) → stop zooming.
-  hl.bind("mouse:275", function() zoom_held = false end, { release = true, ignore_mods = true, non_consuming = true })
-end
-
--- SUPER + wheel: zoom while the back button is held, otherwise move focus.
-local function wheel(zoom, dir)
-  return function()
-    if zoom_held and zoom_loaded() then
-      hl.plugin.macos_zoom.adjust(zoom)
-    else
-      hl.dispatch(hl.dsp.focus({ direction = dir }))
-    end
-  end
+  bind(mainMod .. " + mouse:275", function() zoom_scroll(true) end, "Hold, then wheel: zoom the screen")
+  -- Back button released (with or without SUPER still down) → wheel is normal again.
+  hl.bind("mouse:275", function() zoom_scroll(false) end, { release = true, ignore_mods = true, non_consuming = true })
 end
 
 -- Mouse / touchpad scroll:
 --   SUPER + wheel (either direction, or sideways on the touchpad) → next/previous window
 --   SUPER + back button + wheel → zoom (see above)
 --   SUPER + SHIFT + wheel → workspace below/above (see step_workspace)
-bind(mainMod .. " + mouse_down",  wheel("out", "right"), "Next window (scroll)")
-bind(mainMod .. " + mouse_up",    wheel("in", "left"),   "Previous window (scroll)")
+bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")
+bind(mainMod .. " + mouse_up",    hl.dsp.focus({ direction = "left" }),  "Previous window (scroll)")
 bind(mainMod .. " + mouse_right", hl.dsp.focus({ direction = "right" }), "Next window (sideways scroll)")
 bind(mainMod .. " + mouse_left",  hl.dsp.focus({ direction = "left" }),  "Previous window (sideways scroll)")
 bind(mainMod .. " + SHIFT + mouse_down", function() step_workspace(1) end,  "Workspace below (scroll; skips scratchpad, ends on an empty one)")
