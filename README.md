@@ -50,7 +50,7 @@ vertically** on top of each other:
 - The **focused column stays centered**, so you always see a strip of the window
   on each side and know what's next. (At the ends of the tape, the first/last
   window sits centered too and you see wallpaper on the empty side: that's the "end".)
-- Unfocused windows are slightly dimmed; the focused one has a gray (`#928374`) border.
+- The focused window has a gray (`#928374`) border; unfocused ones are not darkened.
 
 ### The scratchpad
 The scratchpad is a normal workspace called `scratch` that sits **directly above
@@ -247,7 +247,7 @@ If something's wrong, a red bar at the top shows the error and line number.
 | wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.95), (`SUPER + -` / `=` nudge one window) |
 | no strips of neighbours, just fit the window | `scrolling.focus_fit_method = 1` |
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
-| no dimming of unfocused windows | `decoration.dim_inactive = false` |
+| darken unfocused windows | `decoration.dim_inactive = true` (`dim_strength` sets how much) |
 | more / less see-through windows | `decoration.active_opacity` (0.92) / `inactive_opacity` (0.88); `1` = solid |
 | more / less see-through terminal | `background-opacity` in `ghostty/.config/ghostty/config` (0.85) |
 | stronger / softer frosted blur | `decoration.blur.size` (10) / `passes` (3) |

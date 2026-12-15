@@ -108,8 +108,8 @@ hl.config({
     inactive_opacity   = 0.88,
     fullscreen_opacity = 1,
 
-    -- Gently dim unfocused columns so the focused one stands out.
-    dim_inactive     = true,
+    -- Unfocused windows are not darkened (set true to dim them).
+    dim_inactive     = false,
     dim_strength     = 0.08,
 
     shadow           = {
