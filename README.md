@@ -137,7 +137,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + Y` | night light |
 | `SUPER + G` | grayscale |
 | `SUPER + N` / `SHIFT + N` | dismiss / bring back a notification |
-| `SUPER + CTRL + N` | do-not-disturb |
+| `SUPER + CTRL + N` | do-not-disturb (or click the bell in the bar) |
 | `SUPER + Space` | switch keyboard layout us ↔ az |
 | `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` |
 | volume, mic, brightness keys | change it and show an on-screen bar |
@@ -157,7 +157,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `scripts/keybinds.sh` | the `SUPER + /` list (reads `hyprctl binds`) |
 | `scripts/powermenu.sh` | the `SUPER + M` menu |
 | `scripts/caffeine.sh` | stops/starts hypridle and tells waybar to update |
-| `scripts/dnd.sh` | do-not-disturb toggle |
+| `scripts/dnd.sh` | do-not-disturb toggle + the bell in waybar |
 | `scripts/sunset.sh` | night light toggle |
 | `scripts/grayscale.sh` | grayscale shader toggle |
 | `scripts/battery.sh` | low-battery notification at 30% |
@@ -176,7 +176,8 @@ live from `hyprland.lua`, so it's never out of date.
 ### Waybar
 Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
 red = something wants attention) and Spotify controls. Center: clock (hover for
-a calendar). Right: caffeine · Wi-Fi · volume · battery (yellow ≤ 30%, blinking red ≤ 15%).
+a calendar). Right: do-not-disturb bell (click to toggle: orange crossed bell = on;
+right-click brings back the last notification) · caffeine · Wi-Fi · volume · battery (yellow ≤ 30%, blinking red ≤ 15%).
 
 ### Terminal side
 - **zsh** keeps 50k lines of history shared between terminals, has tab completion

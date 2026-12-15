@@ -41,6 +41,7 @@ tooltip label {
 #custom-spotify,
 #custom-spotify-next,
 #custom-caffeine,
+#custom-dnd,
 #pulseaudio,
 #custom-separator {
   padding: 2px 8px;
@@ -118,6 +119,20 @@ tooltip label {
 
 #custom-caffeine.inactive {
   opacity: 0.3;
+}
+
+/* do-not-disturb: dim bell when notifications are on, orange crossed bell when off */
+#custom-dnd {
+  color: #7c6f64;
+  padding-right: 2px;           /* sits right next to the caffeine cup */
+}
+
+#custom-dnd.off {
+  opacity: 0.3;
+}
+
+#custom-dnd.on {
+  color: #fe8019;
 }
 
 #network {

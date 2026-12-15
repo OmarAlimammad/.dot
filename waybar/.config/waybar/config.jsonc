@@ -9,6 +9,7 @@
   ],
   "modules-center": ["clock"],
   "modules-right": [
+    "custom/dnd",
     "custom/caffeine",
     "custom/separator",
     "network",
@@ -127,5 +128,15 @@
     "signal": 8,
     "format": "{}",
     "on-click": "~/.config/hypr/scripts/caffeine.sh --toggle"
+  },
+
+  "custom/dnd": {
+    "exec": "~/.config/hypr/scripts/dnd.sh --waybar",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 9,
+    "format": "{}",
+    "on-click": "~/.config/hypr/scripts/dnd.sh --toggle",
+    "on-click-right": "makoctl restore"
   }
 }
