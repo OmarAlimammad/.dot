@@ -99,8 +99,11 @@ hl.config({
   decoration = {
     rounding         = 0,
 
-    active_opacity   = 1,
-    inactive_opacity = 1,
+    -- Slightly see-through windows; the blur below keeps text readable.
+    -- Fullscreen stays solid, and video/images/games are excluded by a rule.
+    active_opacity     = 0.96,
+    inactive_opacity   = 0.92,
+    fullscreen_opacity = 1,
 
     -- Gently dim unfocused columns so the focused one stands out.
     dim_inactive     = true,
@@ -470,6 +473,19 @@ hl.window_rule({
   float  = true,
   size   = "monitor_w*0.6 monitor_h*0.65",
   center = true,
+})
+
+-- Keep video, images and games fully solid
+hl.window_rule({
+  name    = "opaque-media",
+  match   = { class = "^(mpv|imv|org\\.gnome\\.Loupe|vlc|steam_app_.*|Minecraft.*|freesmlauncher|obs|com\\.obsproject\\.Studio)$" },
+  opacity = "1.0 override 1.0 override",
+})
+
+hl.window_rule({
+  name    = "opaque-pip",
+  match   = { title = "^(Picture[- ]in[- ][Pp]icture)$" },
+  opacity = "1.0 override 1.0 override",
 })
 
 -- Browser picture-in-picture: small, pinned, bottom-right corner
