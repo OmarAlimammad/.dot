@@ -361,6 +361,7 @@ bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }), "Mov
 -- Scrolling layout
 bind(mainMod .. " + BRACKETLEFT",  hl.dsp.layout("consume_or_expel prev"), "Stack into column on the left / pop out")
 bind(mainMod .. " + BRACKETRIGHT", hl.dsp.layout("consume_or_expel next"), "Stack into column on the right / pop out")
+bind(mainMod .. " + W",            hl.dsp.layout("colresize all 0.9"), "Set every column here to 90% wide")
 bind(mainMod .. " + X",            hl.dsp.layout("center"), "Center focused column")
 bind(mainMod .. " + CTRL + H",     hl.dsp.layout("move -col"), "Scroll the tape left", { repeating = true })
 bind(mainMod .. " + CTRL + L",     hl.dsp.layout("move +col"), "Scroll the tape right", { repeating = true })

@@ -131,6 +131,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + [` / `SUPER + ]` | stack into the column on the left / right, or pop back out |
 | `SUPER + -` / `SUPER + =` | column narrower / wider |
 | `SUPER + SHIFT + -` / `=` | window shorter / taller |
+| `SUPER + W` | set every column on this workspace to 90% wide |
 | `SUPER + X` | center the focused column |
 | `SUPER + Z` | overview of all workspaces (plugin, see [Overview](#overview-super--z)) |
 | `SUPER + SHIFT + 1 … 0` | move window to workspace 1–10 |
