@@ -84,8 +84,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + wheel` (or sideways touchpad scroll) | previous / next window |
 | `SUPER + CTRL + H / L` | slide the tape without changing focus |
 | `SUPER + CTRL + J / K` | workspace below / above |
-| `SUPER + SHIFT + wheel` | workspace below / above |
-| `SUPER + mouse forward / back` (thumb buttons) | next / previous workspace that has windows, wrapping around (skips the scratchpad) |
+| `SUPER + SHIFT + wheel` | workspace below / above: only workspaces with windows, plus one empty one at the end; skips the scratchpad and stops at the ends |
 | `SUPER + 1 … 0` | go to workspace 1–10 |
 | `SUPER + Tab` | back to the previous workspace |
 | `SUPER + S` | scratchpad: jump up to it / back |

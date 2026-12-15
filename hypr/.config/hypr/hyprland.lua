@@ -426,37 +426,37 @@ bind(mainMod .. " + CTRL + K", function() go(vertical_target(-1)) end, "Workspac
 bind(mainMod .. " + CTRL + SHIFT + J", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(1) })) end,  "Move window to workspace below")
 bind(mainMod .. " + CTRL + SHIFT + K", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(-1) })) end, "Move window to workspace above")
 
--- Mouse thumb buttons cycle through the workspaces that have windows open,
--- wrapping around at the ends. The scratchpad is skipped.
---   SUPER + forward (276) → next,  SUPER + back (275) → previous
-local function cycle_open(dir)
-  local ids = {}
+-- SUPER + SHIFT + wheel steps through the workspaces that have windows, plus
+-- one empty workspace after the last one (to start something new). The
+-- scratchpad is skipped, and it stops at the ends instead of wrapping around.
+local function step_workspace(dir)
+  local cur = hl.get_active_workspace()
+  local cur_id = cur and cur.id and cur.id > 0 and not cur.special and cur.id or nil
+
+  local list, seen, last = {}, {}, 0
+  local function add(id) if not seen[id] then seen[id] = true; table.insert(list, id) end end
   for _, w in ipairs(hl.get_workspaces()) do
     if w.id and w.id > 0 and not w.special and w.windows > 0 then
-      table.insert(ids, w.id)
+      add(w.id)
+      if w.id > last then last = w.id end
     end
   end
-  if #ids == 0 then return end
-  table.sort(ids)
+  add(last + 1)                       -- the always-there empty one
+  if cur_id then add(cur_id) end      -- keep our place even on another empty one
+  table.sort(list)
 
-  local cur = hl.get_active_workspace()
   local pos = nil
-  for i, id in ipairs(ids) do
-    if cur and id == cur.id then pos = i end
-  end
+  for i, id in ipairs(list) do if id == cur_id then pos = i end end
 
   local target
   if pos == nil then
-    -- on the scratchpad or an empty workspace: start from the first / last
-    target = dir > 0 and ids[1] or ids[#ids]
+    -- on the scratchpad: down goes to the first workspace, up does nothing
+    if dir > 0 then target = list[1] end
   else
-    target = ids[(pos - 1 + dir) % #ids + 1]
+    target = list[pos + dir]          -- nil past either end: stay put
   end
-  if not (cur and target == cur.id) then go(target) end
+  if target then go(target) end
 end
-
-bind(mainMod .. " + mouse:276", function() cycle_open(1) end,  "Next open workspace (mouse forward button)")
-bind(mainMod .. " + mouse:275", function() cycle_open(-1) end, "Previous open workspace (mouse back button)")
 
 -- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
 -- shows (or gets dimmed) behind it. Always exists, so waybar always shows it.
@@ -466,13 +466,13 @@ bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = SCRATCH, follow
 
 -- Mouse / touchpad scroll:
 --   SUPER + wheel (either direction, or sideways on the touchpad) → next/previous window
---   SUPER + SHIFT + wheel → workspace below/above
+--   SUPER + SHIFT + wheel → workspace below/above (see step_workspace)
 bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")
 bind(mainMod .. " + mouse_up",    hl.dsp.focus({ direction = "left" }),  "Previous window (scroll)")
 bind(mainMod .. " + mouse_right", hl.dsp.focus({ direction = "right" }), "Next window (sideways scroll)")
 bind(mainMod .. " + mouse_left",  hl.dsp.focus({ direction = "left" }),  "Previous window (sideways scroll)")
-bind(mainMod .. " + SHIFT + mouse_down", function() go("e+1") end, "Workspace below (scroll)")
-bind(mainMod .. " + SHIFT + mouse_up",   function() go("e-1") end, "Workspace above (scroll)")
+bind(mainMod .. " + SHIFT + mouse_down", function() step_workspace(1) end,  "Workspace below (scroll; skips scratchpad, ends on an empty one)")
+bind(mainMod .. " + SHIFT + mouse_up",   function() step_workspace(-1) end, "Workspace above (scroll)")
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
