@@ -35,7 +35,7 @@ vertically** on top of each other:
                       │
         ┌──────┐┌──────────────────────┐┌──────┐
   ◄──── │ prev ││   focused window     ││ next │ ────►
-        │ ¹⁄₆  ││   ²⁄₃ of the screen  ││ ¹⁄₆  │
+        │slice ││   90% of the screen  ││slice │
         └──────┘└──────────────────────┘└──────┘
    SUPER + H / wheel up             SUPER + L / wheel down
    3 fingers right                  3 fingers left
@@ -45,7 +45,8 @@ vertically** on top of each other:
 ```
 
 - **One window** on a workspace fills the screen.
-- **Every other window** is a column **⅔** of the screen wide.
+- **Every other window** is a column **90%** of the screen wide: almost full,
+  but a thin slice of the next and previous window always peeks in at the edges.
 - The **focused column stays centered**, so you always see a strip of the window
   on each side and know what's next. (At the ends of the tape, the first/last
   window sits centered too and you see wallpaper on the empty side: that's the "end".)
@@ -100,7 +101,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + SHIFT + H / L` | swap the column left / right |
 | `SUPER + SHIFT + J / K` | move the window down / up inside its column |
 | `SUPER + [` / `SUPER + ]` | stack into the column on the left / right, or pop back out |
-| `SUPER + W` / `SUPER + SHIFT + W` | cycle column width: ⅓ → ½ → ⅔ → full |
+| `SUPER + W` | reset every column on this workspace to 90% |
 | `SUPER + -` / `SUPER + =` | column narrower / wider |
 | `SUPER + SHIFT + -` / `=` | window shorter / taller |
 | `SUPER + X` | center the focused column |
@@ -212,9 +213,8 @@ If something's wrong, a red bar at the top shows the error and line number.
 
 | I want… | Change |
 |---|---|
-| wider/narrower new windows | `scrolling.column_width` (0.667 = ⅔) |
+| wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.9), plus the `0.9` in the `SUPER + W` bind |
 | no strips of neighbours, just fit the window | `scrolling.focus_fit_method = 1` |
-| the widths `SUPER + W` cycles through | `scrolling.explicit_column_widths` |
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
 | no dimming of unfocused windows | `decoration.dim_inactive = false` |
 | more / less see-through windows | `decoration.active_opacity` (0.92) / `inactive_opacity` (0.88); `1` = solid |
@@ -238,7 +238,7 @@ The rice was built on a git branch called `rice`; `main` is untouched.
 |---|---|
 | `pre-rice` | exactly how things were before (your uncommitted work included) |
 | `rice-v1` | the big overhaul |
-| later commits on `rice` | follow-up tweaks (this README, vertical workspaces, ⅔ columns…) |
+| later commits on `rice` | follow-up tweaks (this README, vertical workspaces, 90% columns…) |
 
 ```sh
 # undo everything since pre-rice, keeping history (safe, reversible)
