@@ -57,9 +57,9 @@ The scratchpad is a normal workspace called `scratch` that sits **directly above
 workspace 1** in the vertical stack (`scratch` → `1` → `2` → …). It's not an overlay:
 nothing shows or gets dimmed behind it.
 
-- `SUPER + S` jumps there (it slides down from above) and back to where you were.
+- ``SUPER + ` `` jumps there (it slides down from above) and back to where you were.
 - `SUPER + CTRL + K` on workspace 1 also goes up into it; `SUPER + CTRL + J` comes back down.
-- `SUPER + SHIFT + S` sends a window there without following it.
+- ``SUPER + SHIFT + ` `` sends a window there without following it.
 - In Waybar it's the **Arch logo**, always first in the bar.
 
 One quirk: Hyprland can't put a named workspace in the numbered order, so leaving
@@ -115,7 +115,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + SHIFT + wheel` | workspace below / above: only workspaces with windows, plus one empty one at the end; skips the scratchpad and stops at the ends |
 | `SUPER + 1 … 0` | go to workspace 1–10 |
 | `SUPER + Tab` | back to the previous workspace |
-| `SUPER + S` | scratchpad: jump up to it / back |
+| ``SUPER + ` `` | scratchpad: jump up to it / back |
 
 ### Touchpad (3 fingers)
 | Gesture | Action |
@@ -135,7 +135,7 @@ live from `hyprland.lua`, so it's never out of date.
 | `SUPER + Z` | overview of all workspaces (plugin, see [Overview](#overview-super--z)) |
 | `SUPER + SHIFT + 1 … 0` | move window to workspace 1–10 |
 | `SUPER + CTRL + SHIFT + J / K` | move window to the workspace below / above |
-| `SUPER + SHIFT + S` | send window to the scratchpad |
+| ``SUPER + SHIFT + ` `` | send window to the scratchpad |
 | `SUPER + F` | fullscreen |
 | `SUPER + CTRL + F` | maximize (keeps the bar and gaps) |
 | `SUPER + U` | float / unfloat |

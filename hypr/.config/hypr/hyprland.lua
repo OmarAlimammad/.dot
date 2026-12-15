@@ -524,8 +524,8 @@ end, "Overview of all workspaces", { submap_universal = true })
 -- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
 -- shows (or gets dimmed) behind it. Always exists, so waybar always shows it.
 hl.workspace_rule({ workspace = SCRATCH, persistent = true })
-bind(mainMod .. " + S", function() go(on_scratch() and "previous" or SCRATCH) end, "Toggle scratchpad (workspace above 1)")
-bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = SCRATCH, follow = false }), "Send window to scratchpad")
+bind(mainMod .. " + GRAVE", function() go(on_scratch() and "previous" or SCRATCH) end, "Toggle scratchpad (workspace above 1)")
+bind(mainMod .. " + SHIFT + GRAVE", hl.dsp.window.move({ workspace = SCRATCH, follow = false }), "Send window to scratchpad")
 
 -- Mouse / touchpad scroll:
 --   SUPER + wheel (either direction, or sideways on the touchpad) → next/previous window
