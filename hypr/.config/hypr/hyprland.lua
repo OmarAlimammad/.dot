@@ -424,10 +424,37 @@ bind(mainMod .. " + CTRL + K", function() go(vertical_target(-1)) end, "Workspac
 bind(mainMod .. " + CTRL + SHIFT + J", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(1) })) end,  "Move window to workspace below")
 bind(mainMod .. " + CTRL + SHIFT + K", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(-1) })) end, "Move window to workspace above")
 
--- Mouse thumb buttons, like back/forward in a browser:
---   SUPER + forward (276) → workspace below,  SUPER + back (275) → workspace above
-bind(mainMod .. " + mouse:276", function() go(vertical_target(1)) end,  "Workspace below (mouse forward button)")
-bind(mainMod .. " + mouse:275", function() go(vertical_target(-1)) end, "Workspace above (mouse back button)")
+-- Mouse thumb buttons cycle through the workspaces that have windows open,
+-- wrapping around at the ends. The scratchpad is skipped.
+--   SUPER + forward (276) → next,  SUPER + back (275) → previous
+local function cycle_open(dir)
+  local ids = {}
+  for _, w in ipairs(hl.get_workspaces()) do
+    if w.id and w.id > 0 and not w.special and w.windows > 0 then
+      table.insert(ids, w.id)
+    end
+  end
+  if #ids == 0 then return end
+  table.sort(ids)
+
+  local cur = hl.get_active_workspace()
+  local pos = nil
+  for i, id in ipairs(ids) do
+    if cur and id == cur.id then pos = i end
+  end
+
+  local target
+  if pos == nil then
+    -- on the scratchpad or an empty workspace: start from the first / last
+    target = dir > 0 and ids[1] or ids[#ids]
+  else
+    target = ids[(pos - 1 + dir) % #ids + 1]
+  end
+  if not (cur and target == cur.id) then go(target) end
+end
+
+bind(mainMod .. " + mouse:276", function() cycle_open(1) end,  "Next open workspace (mouse forward button)")
+bind(mainMod .. " + mouse:275", function() cycle_open(-1) end, "Previous open workspace (mouse back button)")
 
 -- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
 -- shows (or gets dimmed) behind it. Always exists, so waybar always shows it.
