@@ -75,8 +75,8 @@ hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto") -- native Wayland for Electron ap
 hl.config({
   general = {
     -- Small gaps turn scrolling columns into separate "cards" on a tape.
-    gaps_in          = 4,
-    gaps_out         = 8,
+    gaps_in          = 2,
+    gaps_out         = 4,
 
     border_size      = 2,
 

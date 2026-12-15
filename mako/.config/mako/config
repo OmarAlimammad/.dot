@@ -4,9 +4,9 @@ sort=-time
 font=FiraCode Nerd Font 10
 width=350
 height=150
-# 8px from the screen edge and the bar, the same as Hyprland's gaps_out
-outer-margin=8
-margin=0,0,6,0
+# 4px from the screen edge and the bar, the same as Hyprland's gaps_out
+outer-margin=4
+margin=0,0,4,0
 padding=15
 border-size=2
 border-radius=0
