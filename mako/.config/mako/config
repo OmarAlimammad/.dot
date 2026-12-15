@@ -13,8 +13,8 @@ border-radius=0
 max-icon-size=32
 progress-color=source #b8bb26
 
-# bg0 at ~96% so Hyprland's blur shows through
-background-color=#282828f5
+# bg0 at ~92% so Hyprland's blur shows through
+background-color=#282828eb
 border-color=#928374ff
 text-color=#ebdbb2ff
 
