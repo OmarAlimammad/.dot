@@ -105,7 +105,7 @@ hl.config({
     -- Slightly see-through windows; the blur below keeps text readable.
     -- Fullscreen stays solid, and video/images/games are excluded by a rule.
     active_opacity     = 0.92,
-    inactive_opacity   = 0.88,
+    inactive_opacity   = 0.92,   -- same as focused: unfocused windows are not more see-through
     fullscreen_opacity = 1,
 
     -- Gently dim unfocused columns so the focused one stands out.
