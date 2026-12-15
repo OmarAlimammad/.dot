@@ -1,3 +1,17 @@
+--  ┌───────────────────────────────────────────────────────────┐
+--  │  hyprland.lua — scrolling layout · gruvbox                │
+--  │                                                           │
+--  │  Palette (gruvbox dark)                                   │
+--  │    bg0_h #1d2021  bg0 #282828  bg1 #3c3836  bg2 #504945   │
+--  │    fg    #ebdbb2  gray #928374                            │
+--  │    aqua  #689d6a / #8ec07c   yellow #d79921 / #fabd2f     │
+--  │    orange #d65d0e / #fe8019  red #cc241d / #fb4934        │
+--  │                                                           │
+--  │  SUPER + /  shows every keybind with a description.       │
+--  └───────────────────────────────────────────────────────────┘
+
+local scripts = "~/.config/hypr/scripts/"
+
 ------------------
 ---- MONITORS ----
 ------------------
@@ -26,8 +40,9 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("waybar")
   hl.exec_cmd("mako")
   hl.exec_cmd("awww-daemon")
-  hl.exec_cmd("awww img ~/.dot/walpaper.jpg --transition-type=none")
-  hl.exec_cmd("~/.config/hypr/scripts/battery.sh")
+  -- Wait until the wallpaper daemon answers instead of racing it.
+  hl.exec_cmd("for i in $(seq 50); do awww query >/dev/null 2>&1 && break; sleep 0.1; done; awww img ~/.dot/walpaper.jpg --transition-type=none")
+  hl.exec_cmd(scripts .. "battery.sh")
   hl.exec_cmd("wl-paste --type text --watch cliphist store")
   hl.exec_cmd("wl-paste --type image --watch cliphist store")
   hl.exec_cmd("/usr/lib/xdg-desktop-portal-hyprland & /usr/lib/xdg-desktop-portal")
@@ -38,79 +53,73 @@ end)
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
 
-hl.env("LIBVA_DRIVER_NAME", "nvidia")
-hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+-- Hybrid Intel + NVIDIA laptop: leave the iGPU as the default and use
+-- `prime-run <app>` for the dGPU. Forcing these globally kept Brave on the
+-- NVIDIA card (battery drain), and LIBVA=nvidia needs nvidia-vaapi-driver,
+-- which isn't installed, so it also broke hardware video decoding.
+-- hl.env("LIBVA_DRIVER_NAME", "nvidia")
+-- hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+
 hl.env("XCURSOR_THEME", "Simp1e-Gruvbox-Dark")
 hl.env("HYPRCURSOR_THEME", "Simp1e-Gruvbox-Dark")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
-hl.env("HYPRSHOT_DIR", "Pictures")
-
-
------------------------
------ PERMISSIONS -----
------------------------
-
--- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Permissions/
--- Please note permission changes here require a Hyprland restart and are not applied on-the-fly
--- for security reasons
-
--- hl.config({
---   ecosystem = {
---     enforce_permissions = true,
---   },
--- })
-
--- hl.permission("/usr/(bin|local/bin)/grim", "screencopy", "allow")
--- hl.permission("/usr/(lib|libexec|lib64)/xdg-desktop-portal-hyprland", "screencopy", "allow")
--- hl.permission("/usr/(bin|local/bin)/hyprpm", "plugin", "allow")
+hl.env("HYPRSHOT_DIR", os.getenv("HOME") .. "/Pictures/Screenshots")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto") -- native Wayland for Electron apps (Vesktop)
 
 
 -----------------------
 ---- LOOK AND FEEL ----
 -----------------------
 
--- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
 hl.config({
   general = {
-    gaps_in          = 0,
-    gaps_out         = 0,
+    -- Small gaps turn scrolling columns into separate "cards" on a tape.
+    gaps_in          = 4,
+    gaps_out         = 8,
 
     border_size      = 2,
 
     col              = {
-      active_border   = "rgba(928374ff)",
-      inactive_border = "rgba(282828aa)",
+      -- aqua → yellow, the same two accents as the wallpaper
+      active_border   = { colors = { "rgba(689d6aff)", "rgba(d79921ff)" }, angle = 45 },
+      inactive_border = "rgba(3c3836ff)",
     },
 
-    -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
-    resize_on_border = false,
-
-    -- Please see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Tearing/ before you turn this on
+    resize_on_border = true,
     allow_tearing    = false,
 
-    layout           = "dwindle",
+    layout           = "scrolling",
+
+    snap             = {
+      enabled = true, -- floating windows snap to edges and each other
+    },
   },
 
   decoration = {
     rounding         = 0,
-    rounding_power   = 1,
 
-    -- Change transparency of focused and unfocused windows
     active_opacity   = 1,
     inactive_opacity = 1,
 
+    -- Gently dim unfocused columns so the focused one stands out.
+    dim_inactive     = true,
+    dim_strength     = 0.08,
+
     shadow           = {
-      enabled      = true,
-      range        = 4,
-      render_power = 3,
-      color        = 0xee1a1a1a,
+      enabled        = true,
+      range          = 12,
+      render_power   = 3,
+      color          = "rgba(1d2021ee)",
+      color_inactive = "rgba(1d202166)",
     },
 
+    -- Only visible behind translucent surfaces (waybar, rofi, mako).
     blur             = {
       enabled  = true,
-      size     = 3,
-      passes   = 1,
+      size     = 6,
+      passes   = 2,
+      noise    = 0.02,
       vibrancy = 0.1696,
     },
   },
@@ -162,44 +171,34 @@ hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3.5, bezier = 
 
 hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 7,   bezier = "easeOutQuint" })
 
--- Ref https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
--- "Smart gaps" / "No gaps when only"
--- uncomment all if you wish to use that.
--- hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
--- hl.workspace_rule({ workspace = "f[1]",   gaps_out = 0, gaps_in = 0 })
--- hl.window_rule({
---     name  = "no-gaps-wtv1",
---     match = { float = false, workspace = "w[tv1]" },
---     border_size = 0,
---     rounding    = 0,
--- })
--- hl.window_rule({
---     name  = "no-gaps-f1",
---     match = { float = false, workspace = "f[1]" },
---     border_size = 0,
---     rounding    = 0,
--- })
 
--- See https://wiki.hypr.land/Configuring/Layouts/Dwindle-Layout/ for more
+-----------------
+---- LAYOUTS ----
+-----------------
+
+-- Scrolling: windows are columns on an endless horizontal tape.
+-- A lone window fills the screen; the next one opens at half width beside it.
 hl.config({
-  dwindle = {
-    preserve_split = true, -- You probably want this
+  scrolling = {
+    fullscreen_on_one_column = true,
+    column_width             = 0.5,
+    explicit_column_widths   = "0.333, 0.5, 0.667, 1.0", -- cycled with SUPER + W
+    focus_fit_method         = 1,                        -- scroll just enough to fit the focused column
+    follow_focus             = 1,
+    wrap_focus               = false,                    -- the tape has ends: no jumping around
+    wrap_swapcol             = false,
   },
-})
 
--- See https://wiki.hypr.land/Configuring/Layouts/Master-Layout/ for more
-hl.config({
+  -- dwindle stays configured so SUPER + T can switch back any time.
+  dwindle = {
+    preserve_split = true,
+  },
+
   master = {
     new_status = "master",
   },
 })
 
--- See https://wiki.hypr.land/Configuring/Layouts/Scrolling-Layout/ for more
-hl.config({
-  scrolling = {
-    fullscreen_on_one_column = true,
-  },
-})
 
 ----------------
 ----  MISC  ----
@@ -207,8 +206,13 @@ hl.config({
 
 hl.config({
   misc = {
-    force_default_wallpaper = -1,    -- Set to 0 or 1 to disable the anime mascot wallpapers
-    disable_hyprland_logo   = false, -- If true disables the random hyprland logo / anime girl background. :(
+    force_default_wallpaper = 0,      -- no anime mascot flash before awww loads
+    disable_hyprland_logo   = true,
+    background_color        = "rgb(1d2021)",
+  },
+
+  cursor = {
+    hide_on_key_press = true,
   },
 
   render = {
@@ -247,13 +251,6 @@ hl.gesture({
   action = "workspace"
 })
 
--- Example per-device config
--- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/ for more
-hl.device({
-  name        = "epic-mouse-v1",
-  sensitivity = -0.5,
-})
-
 
 ---------------------
 ---- KEYBINDINGS ----
@@ -261,85 +258,151 @@ hl.device({
 
 local mainMod = "SUPER"
 
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("ghostty"))
-hl.bind(mainMod .. " + Q", hl.dsp.window.close())
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.config/hypr/scripts/powermenu.sh"))
-hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd("~/.config/hypr/scripts/sunset.sh"))
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("~/.config/hypr/scripts/caffeine.sh"))
-hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.config/hypr/scripts/grayscale.sh"))
-hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("ghostty -e yazi"))
-hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("ghostty -e aichat"))
-hl.bind(mainMod .. " + PERIOD", hl.dsp.exec_cmd("rofi -modi emoji -show emoji"))
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("cliphist list | rofi -dmenu | cliphist decode | wl-copy"))
-hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("rofi -show drun"))
-hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-hl.bind("PRINT", hl.dsp.exec_cmd("hyprshot -m region"))
-hl.bind(mainMod .. " + U", hl.dsp.window.float({ action = "toggle" }))
-
-hl.bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }))
-hl.bind(mainMod .. " + L", hl.dsp.focus({ direction = "right" }))
-hl.bind(mainMod .. " + K", hl.dsp.focus({ direction = "up" }))
-hl.bind(mainMod .. " + J", hl.dsp.focus({ direction = "down" }))
-hl.bind(mainMod .. " + O", hl.dsp.layout("togglesplit"))
-
-
-
--- Switch workspaces with mainMod + [0-9]
--- Move active window to a workspace with mainMod + SHIFT + [0-9]
-for i = 1, 10 do
-  local key = i % 10 -- 10 maps to key 0
-  hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
-  hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+local function bind(keys, action, desc, opts)
+  opts = opts or {}
+  opts.description = desc
+  return hl.bind(keys, action, opts)
 end
 
--- Example special workspace (scratchpad)
-hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("hidden"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:hidden" }))
+-- Some keys do different things in the scrolling and dwindle layouts.
+local function is_scrolling()
+  local ws = hl.get_active_workspace()
+  local layout = ws and ws.tiled_layout or hl.get_config("general.layout")
+  return layout == "scrolling"
+end
 
--- Scroll through existing workspaces with mainMod + scroll
-hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+local function by_layout(scrolling_dsp, other_dsp)
+  return function()
+    hl.dispatch(is_scrolling() and scrolling_dsp or other_dsp)
+  end
+end
 
--- Move/resize windows with mainMod + LMB/RMB and dragging
+local function notify(title, body)
+  hl.dispatch(hl.dsp.exec_cmd(
+    "notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd '" .. title .. "' '" .. body .. "'"))
+end
+
+-- Apps
+bind(mainMod .. " + A",      hl.dsp.exec_cmd("ghostty"), "Terminal")
+bind(mainMod .. " + E",      hl.dsp.exec_cmd("ghostty -e yazi"), "File manager (yazi)")
+bind(mainMod .. " + F",      hl.dsp.exec_cmd("ghostty -e aichat"), "AI chat")
+bind(mainMod .. " + D",      hl.dsp.exec_cmd("rofi -show drun"), "App launcher")
+bind(mainMod .. " + PERIOD", hl.dsp.exec_cmd("rofi -modi emoji -show emoji"), "Emoji picker")
+bind(mainMod .. " + V",      hl.dsp.exec_cmd("cliphist list | rofi -dmenu -display-columns 2 -p clipboard | cliphist decode | wl-copy"), "Clipboard history")
+bind(mainMod .. " + SLASH",  hl.dsp.exec_cmd(scripts .. "keybinds.sh"), "Show this keybind list")
+
+-- System
+bind(mainMod .. " + M",      hl.dsp.exec_cmd(scripts .. "powermenu.sh"), "Power menu")
+bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("loginctl lock-session"), "Lock screen")
+bind(mainMod .. " + Y",      hl.dsp.exec_cmd(scripts .. "sunset.sh"), "Toggle night light")
+bind(mainMod .. " + C",      hl.dsp.exec_cmd(scripts .. "caffeine.sh"), "Toggle caffeine (no idle/lock)")
+bind(mainMod .. " + G",      hl.dsp.exec_cmd(scripts .. "grayscale.sh"), "Toggle grayscale")
+bind(mainMod .. " + N",      hl.dsp.exec_cmd("makoctl dismiss"), "Dismiss notification")
+bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("makoctl restore"), "Restore last notification")
+bind(mainMod .. " + CTRL + N",  hl.dsp.exec_cmd(scripts .. "dnd.sh"), "Toggle do-not-disturb")
+
+-- Screenshots (saved to ~/Pictures/Screenshots)
+bind("PRINT",          hl.dsp.exec_cmd("hyprshot -m region"), "Screenshot: region")
+bind("SHIFT + PRINT",  hl.dsp.exec_cmd("hyprshot -m window"), "Screenshot: window")
+bind("CTRL + PRINT",   hl.dsp.exec_cmd("hyprshot -m output"), "Screenshot: whole screen")
+
+-- Windows
+bind(mainMod .. " + Q",         hl.dsp.window.close(), "Close window")
+bind(mainMod .. " + U",         hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
+bind(mainMod .. " + P",         hl.dsp.window.pseudo(), "Toggle pseudotile")
+bind(mainMod .. " + SHIFT + P", hl.dsp.window.pin({ action = "toggle" }), "Pin floating window on all workspaces")
+bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), "Fullscreen")
+bind(mainMod .. " + CTRL + F",  hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize (keep bar and gaps)")
+
+-- Focus: H/L walk the tape column by column, J/K move within a column
+bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }),  "Focus left")
+bind(mainMod .. " + L", hl.dsp.focus({ direction = "right" }), "Focus right")
+bind(mainMod .. " + K", hl.dsp.focus({ direction = "up" }),    "Focus up")
+bind(mainMod .. " + J", hl.dsp.focus({ direction = "down" }),  "Focus down")
+
+-- Move: SHIFT + H/L swap whole columns, SHIFT + J/K reorder inside a column
+bind(mainMod .. " + SHIFT + H", by_layout(hl.dsp.layout("swapcol l"), hl.dsp.window.move({ direction = "left" })),  "Move column/window left")
+bind(mainMod .. " + SHIFT + L", by_layout(hl.dsp.layout("swapcol r"), hl.dsp.window.move({ direction = "right" })), "Move column/window right")
+bind(mainMod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up" }),   "Move window up")
+bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }), "Move window down")
+
+-- Scrolling layout
+bind(mainMod .. " + BRACKETLEFT",  hl.dsp.layout("consume_or_expel prev"), "Stack into column on the left / pop out")
+bind(mainMod .. " + BRACKETRIGHT", hl.dsp.layout("consume_or_expel next"), "Stack into column on the right / pop out")
+bind(mainMod .. " + W",            hl.dsp.layout("colresize +conf"), "Cycle column width (⅓ ½ ⅔ full)")
+bind(mainMod .. " + SHIFT + W",    hl.dsp.layout("colresize -conf"), "Cycle column width backwards")
+bind(mainMod .. " + X",            hl.dsp.layout("center"), "Center focused column")
+bind(mainMod .. " + Z",            hl.dsp.layout("fit visible"), "Fit visible columns on screen")
+bind(mainMod .. " + CTRL + H",     hl.dsp.layout("move -col"), "Scroll the tape left", { repeating = true })
+bind(mainMod .. " + CTRL + L",     hl.dsp.layout("move +col"), "Scroll the tape right", { repeating = true })
+bind(mainMod .. " + MINUS", by_layout(hl.dsp.layout("colresize -0.05"), hl.dsp.window.resize({ x = -40, y = 0, relative = true })), "Narrower", { repeating = true })
+bind(mainMod .. " + EQUAL", by_layout(hl.dsp.layout("colresize +0.05"), hl.dsp.window.resize({ x = 40, y = 0, relative = true })),  "Wider", { repeating = true })
+bind(mainMod .. " + SHIFT + MINUS", hl.dsp.window.resize({ x = 0, y = -40, relative = true }), "Shorter", { repeating = true })
+bind(mainMod .. " + SHIFT + EQUAL", hl.dsp.window.resize({ x = 0, y = 40, relative = true }),  "Taller", { repeating = true })
+
+-- Dwindle-only
+bind(mainMod .. " + O", hl.dsp.layout("togglesplit"), "Toggle split direction (dwindle)")
+
+-- Escape hatch: flip between scrolling and dwindle
+bind(mainMod .. " + T", function()
+  local next_layout = is_scrolling() and "dwindle" or "scrolling"
+  hl.config({ general = { layout = next_layout } })
+  notify("Layout", next_layout)
+end, "Toggle layout: scrolling ↔ dwindle")
+
+-- Workspaces: SUPER + [0-9] to switch, SUPER + SHIFT + [0-9] to move the window there
+for i = 1, 10 do
+  local key = i % 10 -- 10 maps to key 0
+  bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }), "Workspace " .. i)
+  bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), "Move window to workspace " .. i)
+end
+bind(mainMod .. " + TAB", hl.dsp.focus({ workspace = "previous" }), "Previous workspace")
+
+-- Scratchpad
+bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("hidden"), "Toggle scratchpad")
+bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:hidden" }), "Move window to scratchpad")
+
+-- Mouse: SUPER + wheel scrolls the tape (switches workspace in dwindle),
+-- SUPER + SHIFT + wheel always switches workspace
+bind(mainMod .. " + mouse_down", by_layout(hl.dsp.focus({ direction = "right" }), hl.dsp.focus({ workspace = "e+1" })), "Scroll tape right / next workspace")
+bind(mainMod .. " + mouse_up",   by_layout(hl.dsp.focus({ direction = "left" }),  hl.dsp.focus({ workspace = "e-1" })), "Scroll tape left / previous workspace")
+bind(mainMod .. " + SHIFT + mouse_down", hl.dsp.focus({ workspace = "e+1" }), "Next workspace")
+bind(mainMod .. " + SHIFT + mouse_up",   hl.dsp.focus({ workspace = "e-1" }), "Previous workspace")
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Laptop multimedia keys for volume and LCD brightness
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
-  { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
-  { locked = true, repeating = true })
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
-  { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
-  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
+-- Volume and brightness keys, with an on-screen bar through mako
+bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd(scripts .. "osd.sh volume up"),     "Volume up",       { locked = true, repeating = true })
+bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd(scripts .. "osd.sh volume down"),   "Volume down",     { locked = true, repeating = true })
+bind("XF86AudioMute",         hl.dsp.exec_cmd(scripts .. "osd.sh volume mute"),   "Mute",            { locked = true })
+bind("XF86AudioMicMute",      hl.dsp.exec_cmd(scripts .. "osd.sh mic mute"),      "Mute microphone", { locked = true })
+bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(scripts .. "osd.sh brightness up"),   "Brightness up",   { locked = true, repeating = true })
+bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(scripts .. "osd.sh brightness down"), "Brightness down", { locked = true, repeating = true })
 
--- Requires playerctl
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+-- Media keys (playerctl)
+bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       "Next track",     { locked = true })
+bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), "Play/pause",     { locked = true })
+bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), "Play/pause",     { locked = true })
+bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   "Previous track", { locked = true })
 
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----
 --------------------------------
 
--- See https://wiki.hypr.land/Configuring/Basics/Window-Rules/
--- and https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
-
--- Example window rules that are useful
-
-local suppressMaximizeRule = hl.window_rule({
-  -- Ignore maximize requests from all apps. You'll probably like this.
+hl.window_rule({
+  -- Ignore maximize requests from all apps.
   name           = "suppress-maximize-events",
   match          = { class = ".*" },
-
   suppress_event = "maximize",
 })
--- suppressMaximizeRule:set_enabled(false)
+
+hl.window_rule({
+  -- Never lock or dim while something is fullscreen (videos, games)
+  name         = "idle-inhibit-fullscreen",
+  match        = { class = ".*" },
+  idle_inhibit = "fullscreen",
+})
 
 hl.window_rule({
   -- Fix some dragging issues with XWayland
@@ -352,23 +415,58 @@ hl.window_rule({
     fullscreen = false,
     pin        = false,
   },
-
   no_focus = true,
 })
 
--- Layer rules also return a handle.
--- local overlayLayerRule = hl.layer_rule({
---     name  = "no-anim-overlay",
---     match = { namespace = "^my-overlay$" },
---     no_anim = true,
--- })
--- overlayLayerRule:set_enabled(false)
-
--- Hyprland-run windowrule
 hl.window_rule({
   name  = "move-hyprland-run",
   match = { class = "hyprland-run" },
-
   move  = "20 monitor_h-120",
   float = true,
 })
+
+-- Wider default columns for apps that want room
+hl.window_rule({
+  name            = "wide-columns",
+  match           = { class = "^(brave-browser|Spotify|spotify|vesktop|libreoffice.*)$" },
+  scrolling_width = 0.667,
+})
+
+-- Small utility windows float, centered
+hl.window_rule({
+  name   = "float-utilities",
+  match  = { class = "^(org\\.pulseaudio\\.pavucontrol|\\.?blueman-manager.*|nwg-look|rice\\.floating)$" },
+  float  = true,
+  size   = "monitor_w*0.45 monitor_h*0.55",
+  center = true,
+})
+
+-- File pickers float, centered
+hl.window_rule({
+  name   = "float-file-dialogs",
+  match  = { title = "^(Open File|Open Files|Open Folder|Save File|Save As|Select a File|File Upload|Choose Files).*" },
+  float  = true,
+  size   = "monitor_w*0.6 monitor_h*0.65",
+  center = true,
+})
+
+-- Browser picture-in-picture: small, pinned, bottom-right corner
+hl.window_rule({
+  name              = "pip",
+  match             = { title = "^(Picture[- ]in[- ][Pp]icture)$" },
+  float             = true,
+  pin               = true,
+  keep_aspect_ratio = true,
+  size              = "monitor_w*0.25 monitor_h*0.25",
+  move              = "monitor_w*0.75-12 monitor_h*0.75-12",
+})
+
+
+----------------------
+---- LAYER RULES -----
+----------------------
+
+-- Frosted glass behind the translucent bar, launcher and notifications
+hl.layer_rule({ name = "blur-waybar", match = { namespace = "^waybar$" },        blur = true, ignore_alpha = 0.3 })
+hl.layer_rule({ name = "blur-rofi",   match = { namespace = "^rofi$" },          blur = true, ignore_alpha = 0.3, animation = "popin 90%" })
+hl.layer_rule({ name = "blur-mako",   match = { namespace = "^notifications$" }, blur = true, ignore_alpha = 0.3 })

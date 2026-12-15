@@ -10,6 +10,8 @@
   "modules-right": [
     "custom/caffeine",
     "custom/separator",
+    "hyprland/language",
+    "custom/separator",
     "network",
     "custom/separator",
     "pulseaudio",
@@ -39,6 +41,8 @@
 
   "hyprland/workspaces": {
     "tooltip": false,
+    "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+    "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
     "persistent-workspaces": {
       "*": 5
     }
@@ -46,7 +50,23 @@
 
   "clock": {
     "format": "{:%a, %d %b %H:%M}",
-    "tooltip-format": "<tt>{calendar}</tt>"
+    "tooltip-format": "<tt>{calendar}</tt>",
+    "calendar": {
+      "mode": "month",
+      "weeks-pos": "",
+      "format": {
+        "months": "<span color='#d79921'><b>{}</b></span>",
+        "weekdays": "<span color='#928374'>{}</span>",
+        "days": "<span color='#ebdbb2'>{}</span>",
+        "today": "<span color='#282828' background='#8ec07c'><b>{}</b></span>"
+      }
+    }
+  },
+
+  "hyprland/language": {
+    "format": "{short}",
+    "tooltip": false,
+    "on-click": "hyprctl switchxkblayout all next"
   },
 
   "network": {
@@ -57,10 +77,14 @@
     "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ipaddr}\n{bandwidthDownBits} {bandwidthUpBits}",
     "tooltip-format-ethernet": "{ifname}\n{ipaddr}\n{bandwidthDownBits} {bandwidthUpBits}",
     "tooltip-format-disconnected": "Disconnected",
-    "on-click": "ghostty -e iwctl"
+    "on-click": "ghostty --class=rice.floating -e iwctl"
   },
 
   "battery": {
+    "states": {
+      "warning": 30,
+      "critical": 15
+    },
     "format": "{capacity}",
     "format-charging": "{capacity} "
   },
@@ -82,7 +106,8 @@
   "custom/caffeine": {
     "exec": "~/.config/hypr/scripts/caffeine.sh --waybar",
     "return-type": "json",
-    "interval": 0.5,
+    "interval": 30,
+    "signal": 8,
     "format": "{}",
     "on-click": "~/.config/hypr/scripts/caffeine.sh --toggle"
   }

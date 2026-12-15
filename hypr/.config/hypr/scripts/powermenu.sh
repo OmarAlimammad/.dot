@@ -1,33 +1,24 @@
 #!/usr/bin/env bash
 
-lock="Lock"
-logout="Log Out"
-suspend="Suspend"
-reboot="Reboot"
-shutdown="Shutdown"
+lock=$'\U000f033e  Lock'
+logout=$'\U000f0343  Log Out'
+suspend=$'\U000f04b2  Suspend'
+reboot=$'\U000f0709  Reboot'
+shutdown=$'\U000f0425  Shutdown'
 
-options="$lock
-$logout
-$suspend
-$reboot
-$shutdown"
+menu() { rofi -dmenu -i -no-custom -p "$1" -theme-str 'listview { lines: 5; }'; }
 
-chosen=$(echo "$options" | rofi -dmenu -i -p "Power Menu")
+# Ask before anything that closes your apps.
+confirm() {
+  [ "$(printf 'No\nYes' | rofi -dmenu -i -no-custom -p "$1?" -theme-str 'listview { lines: 2; }')" = "Yes" ]
+}
+
+chosen=$(printf '%s\n' "$lock" "$suspend" "$logout" "$reboot" "$shutdown" | menu "power")
 
 case "$chosen" in
-    "$lock")
-        hyprlock
-        ;;
-    "$logout")
-        loginctl terminate-user "$USER"
-        ;;
-    "$suspend")
-        systemctl suspend
-        ;;
-    "$reboot")
-        systemctl reboot
-        ;;
-    "$shutdown")
-        systemctl poweroff
-        ;;
+  "$lock")     loginctl lock-session ;;
+  "$suspend")  systemctl suspend ;;
+  "$logout")   confirm "Log out"  && loginctl terminate-user "$USER" ;;
+  "$reboot")   confirm "Reboot"   && systemctl reboot ;;
+  "$shutdown") confirm "Shut down" && systemctl poweroff ;;
 esac

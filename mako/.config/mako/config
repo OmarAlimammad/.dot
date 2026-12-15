@@ -4,13 +4,17 @@ sort=-time
 font=FiraCode Nerd Font 10
 width=350
 height=150
-margin=5
+# 8px from the screen edge and the bar, the same as Hyprland's gaps_out
+outer-margin=8
+margin=0,0,6,0
 padding=15
 border-size=2
 border-radius=0
+max-icon-size=32
 progress-color=source #b8bb26
 
-background-color=#282828ff
+# bg0 at ~92% so Hyprland's blur shows through
+background-color=#282828eb
 border-color=#928374ff
 text-color=#ebdbb2ff
 
@@ -20,10 +24,32 @@ text-color=#a89984ff
 default-timeout=2000
 
 [urgency=normal]
-border-color=#b8bb26ff
+border-color=#689d6aff
 default-timeout=4000
 
 [urgency=high]
 border-color=#fb4934ff
 text-color=#fe8019ff
 default-timeout=0
+
+# On-screen display for volume / brightness / toggles (scripts/osd.sh)
+[app-name=osd]
+anchor=bottom-center
+outer-margin=0,0,48,0
+width=260
+height=60
+padding=10,15
+border-color=#d79921ff
+text-color=#ebdbb2ff
+text-alignment=center
+format=<b>%s</b>
+progress-color=over #504945
+default-timeout=1200
+history=0
+
+# SUPER + CTRL + N: hide everything except the OSD
+[mode=do-not-disturb]
+invisible=1
+
+[mode=do-not-disturb app-name=osd]
+invisible=0

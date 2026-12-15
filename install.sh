@@ -5,7 +5,9 @@ packages=(
   ghostty tmux
   zsh starship eza zoxide
   nvim npm unzip ripgrep
+  hyprland xdg-desktop-portal-hyprland
   waybar awww mako
+  playerctl jq wl-clipboard libnotify
   bluez blueman
   brightnessctl
   pavucontrol

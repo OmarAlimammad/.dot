@@ -29,6 +29,11 @@ toggle_caffeine() {
     fi
 }
 
+# Tell waybar's custom/caffeine module (signal 8) to refresh right away.
+refresh_waybar() {
+    pkill -RTMIN+8 -x waybar 2>/dev/null
+}
+
 status_caffeine() {
     if pgrep -x "hypridle" > /dev/null; then
         echo "Inactive" # Caffeine is inactive (hypridle is running)
@@ -50,9 +55,11 @@ status_json() {
 case "$1" in
     --enable)
         enable_caffeine
+        refresh_waybar
         ;;
     --disable)
         disable_caffeine
+        refresh_waybar
         ;;
     --status)
         status_caffeine
@@ -62,5 +69,6 @@ case "$1" in
         ;;
     --toggle|*)
         toggle_caffeine
+        refresh_waybar
         ;;
 esac

@@ -9,3 +9,10 @@ theme = Gruvbox Dark
 command = /bin/zsh
 
 keybind = ctrl+,=unbind
+
+# Breathing room around text (matters with tight window gaps)
+window-padding-x = 10
+window-padding-y = 8
+window-padding-balance = true
+
+mouse-hide-while-typing = true

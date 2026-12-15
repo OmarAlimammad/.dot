@@ -9,12 +9,12 @@ configuration {
 
 * {
     /* Muted Gruvbox Grayscale Palette */
-    bg:     #282828; 
+    bg:     #282828eb; /* 92%: Hyprland blurs behind it */
     cur:    #3c3836; 
     sel:    #504945; 
     fg:     #ebdbb2; 
     muted:  #7c6f64; 
-    accent: #a89984; 
+    accent: #d79921; 
 
     background-color:   transparent;
     text-color:         @fg;
@@ -44,6 +44,7 @@ inputbar {
 entry {
     placeholder:        "Search...";
     placeholder-color:  @muted;
+    cursor-color:       @accent;
 }
 
 listview {
@@ -61,7 +62,9 @@ element {
 }
 
 element selected {
-    background-color:   @sel; 
+    background-color:   @sel;
+    border:             0 0 0 3px;   /* yellow accent bar on the left */
+    border-color:       @accent;
 }
 
 element-text selected {
