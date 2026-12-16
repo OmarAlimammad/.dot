@@ -199,7 +199,7 @@ live from `hyprland.lua`, so it's never out of date.
 |---|---|
 | `hyprland.lua` | the compositor config. Sections in order: monitors, autostart, env, look & feel, animations, layouts, misc, input & gestures, keybinds, window rules, layer rules |
 | `hyprlock.conf` | lock screen (clock, date, now playing with clickable controls, password box, keyboard layout) |
-| `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify first, then any player) |
+| `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify only, like waybar) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar |
 | `scripts/keybinds.sh` | the `SUPER + /` list (reads `hyprctl binds`) |
