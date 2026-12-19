@@ -287,6 +287,12 @@ hl.gesture({
 ---- KEYBINDINGS ----
 ---------------------
 
+-- The binds themselves are in binds.lua; this section holds the helpers they
+-- use. To go back to the previous set, point BINDS at "binds-old.lua" and
+-- reload (hyprctl reload). If the file fails to load, the old set is used.
+local BINDS = "binds.lua"
+
+local confdir = os.getenv("HOME") .. "/.config/hypr/"
 local mainMod = "SUPER"
 
 local function bind(keys, action, desc, opts)
@@ -313,76 +319,16 @@ local function notify(title, body)
     "notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd '" .. title .. "' '" .. body .. "'"))
 end
 
--- Apps
-bind(mainMod .. " + A",      hl.dsp.exec_cmd("ghostty"), "Terminal")
-bind(mainMod .. " + E",      hl.dsp.exec_cmd("ghostty -e yazi"), "File manager (yazi)")
-bind(mainMod .. " + D",      hl.dsp.exec_cmd("rofi -show drun -show-icons"), "App launcher")
-bind(mainMod .. " + PERIOD", hl.dsp.exec_cmd("rofi -modi emoji -show emoji"), "Emoji picker")
-bind(mainMod .. " + V",      hl.dsp.exec_cmd("cliphist list | rofi -dmenu -display-columns 2 -p clipboard | cliphist decode | wl-copy"), "Clipboard history")
-bind(mainMod .. " + SLASH",  hl.dsp.exec_cmd(scripts .. "keybinds.sh"), "Show this keybind list")
-
--- System
-bind(mainMod .. " + M",      hl.dsp.exec_cmd(scripts .. "powermenu.sh"), "Power menu")
--- Start hyprlock directly: "loginctl lock-session" only works while hypridle is
--- running, and caffeine stops hypridle. pidof guard = never two lock screens.
-bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"), "Lock screen")
-bind(mainMod .. " + Y",      hl.dsp.exec_cmd(scripts .. "sunset.sh"), "Toggle night light")
-bind(mainMod .. " + C",      hl.dsp.exec_cmd(scripts .. "caffeine.sh"), "Toggle caffeine (no idle/lock)")
-bind(mainMod .. " + G",      hl.dsp.exec_cmd(scripts .. "grayscale.sh"), "Toggle grayscale")
-bind(mainMod .. " + N",      hl.dsp.exec_cmd("makoctl dismiss"), "Dismiss notification")
-bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("makoctl restore"), "Restore last notification")
-bind(mainMod .. " + B",         hl.dsp.exec_cmd(scripts .. "dnd.sh"), "Toggle do-not-disturb (B for bell)")
-
--- Screenshots (saved to ~/Pictures/Screenshots)
-bind("PRINT",          hl.dsp.exec_cmd("hyprshot -m region"), "Screenshot: region")
-bind("SHIFT + PRINT",  hl.dsp.exec_cmd("hyprshot -m window"), "Screenshot: window")
-bind("CTRL + PRINT",   hl.dsp.exec_cmd("hyprshot -m output"), "Screenshot: whole screen")
-
--- Windows
-bind(mainMod .. " + Q",         hl.dsp.window.close(), "Close window")
-bind(mainMod .. " + U",         hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
-bind(mainMod .. " + P",         hl.dsp.window.pseudo(), "Toggle pseudotile")
-bind(mainMod .. " + SHIFT + P", hl.dsp.window.pin({ action = "toggle" }), "Pin floating window on all workspaces")
-bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen" }), "Fullscreen")
-bind(mainMod .. " + CTRL + F",  hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize (keep bar and gaps)")
-
--- Focus: H/L walk the tape column by column, J/K move within a column
-bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }),  "Focus left")
-bind(mainMod .. " + L", hl.dsp.focus({ direction = "right" }), "Focus right")
-bind(mainMod .. " + K", hl.dsp.focus({ direction = "up" }),    "Focus up")
-bind(mainMod .. " + J", hl.dsp.focus({ direction = "down" }),  "Focus down")
-
--- Move: SHIFT + H/L swap whole columns, SHIFT + J/K reorder inside a column
-bind(mainMod .. " + SHIFT + H", by_layout(hl.dsp.layout("swapcol l"), hl.dsp.window.move({ direction = "left" })),  "Move column/window left")
-bind(mainMod .. " + SHIFT + L", by_layout(hl.dsp.layout("swapcol r"), hl.dsp.window.move({ direction = "right" })), "Move column/window right")
-bind(mainMod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up" }),   "Move window up")
-bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }), "Move window down")
-
--- Scrolling layout
-bind(mainMod .. " + BRACKETLEFT",  hl.dsp.layout("consume_or_expel prev"), "Stack into column on the left / pop out")
-bind(mainMod .. " + BRACKETRIGHT", hl.dsp.layout("consume_or_expel next"), "Stack into column on the right / pop out")
-bind(mainMod .. " + W",            hl.dsp.layout("colresize all 0.95"), "Reset every column here to the default 95% width")
-bind(mainMod .. " + X",            hl.dsp.layout("center"), "Center focused column")
-bind(mainMod .. " + CTRL + H",     hl.dsp.layout("move -col"), "Scroll the tape left", { repeating = true })
-bind(mainMod .. " + CTRL + L",     hl.dsp.layout("move +col"), "Scroll the tape right", { repeating = true })
-bind(mainMod .. " + MINUS", by_layout(hl.dsp.layout("colresize -0.05"), hl.dsp.window.resize({ x = -40, y = 0, relative = true })), "Narrower", { repeating = true })
-bind(mainMod .. " + EQUAL", by_layout(hl.dsp.layout("colresize +0.05"), hl.dsp.window.resize({ x = 40, y = 0, relative = true })),  "Wider", { repeating = true })
-bind(mainMod .. " + SHIFT + MINUS", hl.dsp.window.resize({ x = 0, y = -40, relative = true }), "Shorter", { repeating = true })
-bind(mainMod .. " + SHIFT + EQUAL", hl.dsp.window.resize({ x = 0, y = 40, relative = true }),  "Taller", { repeating = true })
-
--- Dwindle-only
-bind(mainMod .. " + O", hl.dsp.layout("togglesplit"), "Toggle split direction (dwindle)")
-
 -- Escape hatch: flip between scrolling and dwindle
-bind(mainMod .. " + T", function()
+local function toggle_layout()
   local next_layout = is_scrolling() and "dwindle" or "scrolling"
   hl.config({ general = { layout = next_layout } })
   notify("Layout", next_layout)
-end, "Toggle layout: scrolling ↔ dwindle")
+end
 
 -- Workspaces are stacked vertically, with the scratchpad directly above 1:
 --
---     scratch   (SUPER + S)
+--     scratch   (SUPER + `)
 --     1
 --     2 …
 --
@@ -413,20 +359,6 @@ local function vertical_target(dir)
   if dir > 0 and on_scratch() then return 1 end
   return dir > 0 and "r+1" or "r-1"
 end
-
--- SUPER + [0-9] to switch, SUPER + SHIFT + [0-9] to move the window there
-for i = 1, 10 do
-  local key = i % 10 -- 10 maps to key 0
-  bind(mainMod .. " + " .. key, function() go(i) end, "Workspace " .. i)
-  bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), "Move window to workspace " .. i)
-end
-bind(mainMod .. " + TAB", function() go("previous") end, "Previous workspace")
-
--- CTRL + J/K walk the stack like CTRL + H/L pan the tape
-bind(mainMod .. " + CTRL + J", function() go(vertical_target(1)) end,  "Workspace below")
-bind(mainMod .. " + CTRL + K", function() go(vertical_target(-1)) end, "Workspace above (scratchpad is above 1)")
-bind(mainMod .. " + CTRL + SHIFT + J", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(1) })) end,  "Move window to workspace below")
-bind(mainMod .. " + CTRL + SHIFT + K", function() hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(-1) })) end, "Move window to workspace above")
 
 -- SUPER + SHIFT + wheel steps through the workspaces that have windows, plus
 -- one empty workspace after the last one (to start something new). The
@@ -513,20 +445,18 @@ if overview_loaded() then
   hl.on("window.move_to_workspace", refresh_spare)
 end
 
-bind(mainMod .. " + Z", function()
+local function toggle_overview()
   if overview_loaded() then
     refresh_spare()
     hl.plugin.scrolloverview.overview("toggle all")
   else
     notify("Overview is not loaded", "After a Hyprland update, run: hyprpm update")
   end
-end, "Overview of all workspaces", { submap_universal = true })
+end
 
 -- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
 -- shows (or gets dimmed) behind it. Always exists, so waybar always shows it.
 hl.workspace_rule({ workspace = SCRATCH, persistent = true })
-bind(mainMod .. " + GRAVE", function() go(on_scratch() and "previous" or SCRATCH) end, "Toggle scratchpad (workspace above 1)")
-bind(mainMod .. " + SHIFT + GRAVE", hl.dsp.window.move({ workspace = SCRATCH, follow = false }), "Send window to scratchpad")
 
 -- ─── Screen zoom ───────────────────────────────────────────────────────────
 -- Hold SUPER + the thumb "back" button and turn the wheel to zoom the whole
@@ -558,37 +488,33 @@ if zoom_loaded() then
       },
     },
   })
-  bind(mainMod .. " + mouse:275", function() zoom_scroll(true) end, "Hold, then wheel: zoom the screen")
-  -- Back button released (with or without SUPER still down) → wheel is normal again.
-  hl.bind("mouse:275", function() zoom_scroll(false) end, { release = true, ignore_mods = true, non_consuming = true })
 end
 
--- Mouse / touchpad scroll:
---   SUPER + wheel (either direction, or sideways on the touchpad) → next/previous window
---   SUPER + back button + wheel → zoom (see above)
---   SUPER + SHIFT + wheel → workspace below/above (see step_workspace)
-bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")
-bind(mainMod .. " + mouse_up",    hl.dsp.focus({ direction = "left" }),  "Previous window (scroll)")
-bind(mainMod .. " + mouse_right", hl.dsp.focus({ direction = "right" }), "Next window (sideways scroll)")
-bind(mainMod .. " + mouse_left",  hl.dsp.focus({ direction = "left" }),  "Previous window (sideways scroll)")
-bind(mainMod .. " + SHIFT + mouse_down", function() step_workspace(1) end,  "Workspace below (scroll; skips scratchpad, ends on an empty one)")
-bind(mainMod .. " + SHIFT + mouse_up",   function() step_workspace(-1) end, "Workspace above (scroll)")
-hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
-hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+-- Load the binds, handing over the helpers above.
+local helpers = {
+  bind            = bind,
+  mainMod         = mainMod,
+  scripts         = scripts,
+  is_scrolling    = is_scrolling,
+  by_layout       = by_layout,
+  notify          = notify,
+  toggle_layout   = toggle_layout,
+  SCRATCH         = SCRATCH,
+  on_scratch      = on_scratch,
+  go              = go,
+  vertical_target = vertical_target,
+  step_workspace  = step_workspace,
+  toggle_overview = toggle_overview,
+  zoom_loaded     = zoom_loaded,
+  zoom_scroll     = zoom_scroll,
+}
 
--- Volume and brightness keys, with an on-screen bar through mako
-bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd(scripts .. "osd.sh volume up"),     "Volume up",       { locked = true, repeating = true })
-bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd(scripts .. "osd.sh volume down"),   "Volume down",     { locked = true, repeating = true })
-bind("XF86AudioMute",         hl.dsp.exec_cmd(scripts .. "osd.sh volume mute"),   "Mute",            { locked = true })
-bind("XF86AudioMicMute",      hl.dsp.exec_cmd(scripts .. "osd.sh mic mute"),      "Mute microphone", { locked = true })
-bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(scripts .. "osd.sh brightness up"),   "Brightness up",   { locked = true, repeating = true })
-bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(scripts .. "osd.sh brightness down"), "Brightness down", { locked = true, repeating = true })
-
--- Media keys (playerctl)
-bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       "Next track",     { locked = true })
-bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), "Play/pause",     { locked = true })
-bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), "Play/pause",     { locked = true })
-bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   "Previous track", { locked = true })
+local ok, err = pcall(function() dofile(confdir .. BINDS)(helpers) end)
+if not ok then
+  hl.exec_cmd("notify-send -u critical 'Keybinds: " .. BINDS .. " failed, using binds-old.lua' '"
+    .. tostring(err):gsub("'", "") .. "'")
+  dofile(confdir .. "binds-old.lua")(helpers)
+end
 
 
 --------------------------------

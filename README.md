@@ -67,7 +67,7 @@ the scratchpad **fades** instead of sliding. (Otherwise going *down* to 1 would
 slide in from the top.)
 - Columns can hold several windows stacked vertically (`SUPER + [` / `]`).
 
-Don't like it today? **`SUPER + T`** flips the layout back to dwindle (and back again).
+Don't like it today? **`SUPER + S`, then `T`** flips the layout back to dwindle (and back again).
 
 ### Overview (`SUPER + Z`)
 
@@ -122,21 +122,35 @@ To remove it: `hyprpm remove hyprland-macos-zoom` (unloading resets the zoom to 
 ## Keybinds
 
 Press **`SUPER + /`** for a searchable list of everything below. It's generated
-live from `hyprland.lua`, so it's never out of date.
+live from `binds.lua`, so it's never out of date.
+
+The binds follow a few rules, so most of them can be guessed:
+
+- **`SUPER`** goes somewhere or does the common thing.
+- **`SUPER + SHIFT`** does the same, but takes the window along.
+- **`SUPER + CTRL`** moves the view only (pans the tape, walks the workspace stack).
+- **`SUPER + S`, then one key** for the rarely used toggles (a hint shows the keys).
+- The right hand stays on `H J K L`; apps and window actions sit under the left.
+
+They live in `hypr/.config/hypr/binds.lua`. The previous set is kept in
+`binds-old.lua`: to go back, set `BINDS = "binds-old.lua"` in `hyprland.lua`
+(KEYBINDINGS section). If `binds.lua` ever fails to load, the old set is used
+and a notification says why.
 
 ### Moving around
 | Keys | Action |
 |---|---|
-| `SUPER + H / L` | focus window left / right (the tape follows) |
-| `SUPER + J / K` | focus window down / up inside a column |
-| `SUPER + wheel` (or sideways touchpad scroll) | previous / next window |
-| `SUPER + CTRL + H / L` | slide the tape without changing focus |
-| `SUPER + CTRL + J / K` | workspace below / above |
-| `SUPER + SHIFT + wheel` | workspace below / above: only workspaces with windows, plus one empty one at the end; skips the scratchpad and stops at the ends |
-| `SUPER + back button + wheel` | zoom the screen in / out (see [Screen zoom](#screen-zoom-super--back-button--wheel)) |
+| `SUPER + H / L` | focus the column left / right (the tape follows) |
+| `SUPER + J / K` | focus down / up inside a column; at the bottom / top, carry on to the workspace below / above |
+| `SUPER + CTRL + H / L` | pan the tape without changing focus |
+| `SUPER + CTRL + J / K` | workspace below / above, straight away |
 | `SUPER + 1 … 0` | go to workspace 1–10 |
 | `SUPER + Tab` | back to the previous workspace |
 | ``SUPER + ` `` | scratchpad: jump up to it / back |
+| `SUPER + Z` | overview of all workspaces (plugin, see [Overview](#overview-super--z)) |
+| `SUPER + wheel` (or sideways touchpad scroll) | previous / next window |
+| `SUPER + SHIFT + wheel` | workspace below / above: only workspaces with windows, plus one empty one at the end; skips the scratchpad and stops at the ends |
+| `SUPER + back button + wheel` | zoom the screen in / out (see [Screen zoom](#screen-zoom-super--back-button--wheel)) |
 
 ### Touchpad (3 fingers)
 | Gesture | Action |
@@ -144,51 +158,60 @@ live from `hyprland.lua`, so it's never out of date.
 | swipe left / right | next / previous window (content follows your fingers) |
 | swipe up / down | change workspace |
 
-### Arranging windows
+### Moving windows
 | Keys | Action |
 |---|---|
-| `SUPER + SHIFT + H / L` | swap the column left / right |
-| `SUPER + SHIFT + J / K` | move the window down / up inside its column |
+| `SUPER + SHIFT + H / L` | move the column left / right |
+| `SUPER + SHIFT + J / K` | move the window down / up inside its column; at the bottom / top, to the workspace below / above |
+| `SUPER + SHIFT + 1 … 0` | move the window to workspace 1–10 |
+| ``SUPER + SHIFT + ` `` | send the window to the scratchpad (without following it) |
 | `SUPER + [` / `SUPER + ]` | stack into the column on the left / right, or pop back out |
-| `SUPER + -` / `SUPER + =` | column narrower / wider |
-| `SUPER + SHIFT + -` / `=` | window shorter / taller |
-| `SUPER + W` | reset every column on this workspace to the default 95% width |
-| `SUPER + X` | center the focused column |
-| `SUPER + Z` | overview of all workspaces (plugin, see [Overview](#overview-super--z)) |
-| `SUPER + SHIFT + 1 … 0` | move window to workspace 1–10 |
-| `SUPER + CTRL + SHIFT + J / K` | move window to the workspace below / above |
-| ``SUPER + SHIFT + ` `` | send window to the scratchpad |
-| `SUPER + F` | fullscreen |
-| `SUPER + CTRL + F` | maximize (keeps the bar and gaps) |
-| `SUPER + U` | float / unfloat |
-| `SUPER + SHIFT + P` | pin a floating window to all workspaces |
-| `SUPER + Q` | close |
 | `SUPER + LMB / RMB drag` | move / resize with the mouse |
-| `SUPER + T` | toggle scrolling ↔ dwindle |
-| `SUPER + O` | toggle split direction (dwindle only) |
+
+### Window state
+| Keys | Action |
+|---|---|
+| `SUPER + Q` | close |
+| `SUPER + F` | maximize (keeps the bar and gaps) |
+| `SUPER + SHIFT + F` | fullscreen |
+| `SUPER + U` | float / unfloat |
+| `SUPER + P` | pin a floating window to every workspace |
+| `SUPER + C` | center the focused column |
+| `SUPER + -` / `SUPER + =` | window shorter / taller (when a column holds several) |
+
+Columns are always 95% wide; there are no width keys.
 
 ### Apps
 | Keys | Action |
 |---|---|
-| `SUPER + A` | terminal (ghostty) |
-| `SUPER + E` | file manager (yazi) |
+| `SUPER + Return` | terminal (ghostty) |
 | `SUPER + D` | app launcher (with Gruvbox-Plus icons) |
+| `SUPER + E` | file manager (yazi) |
 | `SUPER + V` | clipboard history |
 | `SUPER + .` | emoji picker |
 
 ### System
 | Keys | Action |
 |---|---|
-| `SUPER + M` | power menu (asks before reboot / shutdown / logout) |
 | `SUPER + Esc` | lock screen (shows what's playing, with ⏮ ⏯ ⏭ you can click) |
-| `SUPER + C` | caffeine: stop the screen from locking / sleeping (cup in the bar turns yellow) |
-| `SUPER + Y` | night light |
-| `SUPER + G` | grayscale |
-| `SUPER + N` / `SHIFT + N` | dismiss / bring back a notification |
-| `SUPER + B` | do-not-disturb, B for bell (or click the bell in the bar) |
+| `SUPER + N` / `SUPER + SHIFT + N` | dismiss / bring back a notification |
 | `SUPER + Space` | switch keyboard layout us ↔ az |
 | `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` |
-| volume, mic, brightness keys | change it and show an on-screen bar |
+| volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
+
+### `SUPER + S`: the system menu
+Press `SUPER + S`, let go, then press one key. A hint at the bottom of the
+screen lists them; any other key (or `Esc`) closes the menu.
+
+| Then | Action |
+|---|---|
+| `N` | night light |
+| `C` | caffeine: stop the screen from locking / sleeping (cup in the bar turns yellow) |
+| `G` | grayscale |
+| `D` | do-not-disturb (or click the bell in the bar) |
+| `P` | power menu (asks before reboot / shutdown / logout) |
+| `T` | toggle the layout scrolling ↔ dwindle |
+| `R` | reload Hyprland |
 
 ---
 
@@ -197,13 +220,16 @@ live from `hyprland.lua`, so it's never out of date.
 ### `hypr/.config/hypr/`
 | File | What it does |
 |---|---|
-| `hyprland.lua` | the compositor config. Sections in order: monitors, autostart, env, look & feel, animations, layouts, misc, input & gestures, keybinds, window rules, layer rules |
+| `hyprland.lua` | the compositor config. Sections in order: monitors, autostart, env, look & feel, animations, layouts, misc, input & gestures, keybind helpers, window rules, layer rules |
+| `binds.lua` | every keybind (loaded by `hyprland.lua`) |
+| `binds-old.lua` | the keybinds before the Dec 2026 rewrite, kept to switch back to |
 | `hyprlock.conf` | lock screen (clock, date, now playing with clickable controls, password box, keyboard layout) |
 | `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify only, like waybar) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar |
 | `scripts/keybinds.sh` | the `SUPER + /` list (reads `hyprctl binds`) |
-| `scripts/powermenu.sh` | the `SUPER + M` menu |
+| `scripts/powermenu.sh` | the power menu (`SUPER + S`, then `P`) |
+| `scripts/submap-hint.sh` | the key hint shown while the `SUPER + S` menu is open |
 | `scripts/caffeine.sh` | stops/starts hypridle and tells waybar to update |
 | `scripts/dnd.sh` | do-not-disturb toggle + the bell in waybar |
 | `scripts/sunset.sh` | night light toggle |
