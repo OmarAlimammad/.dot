@@ -1,0 +1,62 @@
+-- look.lua — Look and feel: gaps, borders, opacity, shadows, blur.
+
+hl.config({
+  general = {
+    -- Small gaps turn scrolling columns into separate "cards" on a tape.
+    gaps_in          = 2,
+    gaps_out         = 4,
+
+    border_size      = 2,
+
+    col              = {
+      -- gruvbox gray: focused window is a light gray frame, the rest fade into bg1
+      active_border   = "rgba(928374ff)",
+      inactive_border = "rgba(3c3836ff)",
+    },
+
+    resize_on_border = true,
+    allow_tearing    = false,
+
+    layout           = "scrolling",
+
+    snap             = {
+      enabled = true, -- floating windows snap to edges and each other
+    },
+  },
+
+  decoration = {
+    rounding         = 0,
+
+    -- Slightly see-through windows; the blur below keeps text readable.
+    -- Fullscreen stays solid, and video/images/games are excluded by a rule.
+    active_opacity     = 0.92,
+    inactive_opacity   = 0.88,
+    fullscreen_opacity = 1,
+
+    -- Unfocused windows are not darkened (set true to dim them).
+    dim_inactive     = false,
+    dim_strength     = 0.08,
+
+    shadow           = {
+      enabled        = true,
+      range          = 12,
+      render_power   = 3,
+      color          = "rgba(1d2021ee)",
+      color_inactive = "rgba(1d202166)",
+    },
+
+    -- Frosted glass: the wallpaper behind windows, the bar, rofi and
+    -- notifications is blurred into soft colour instead of showing through sharp.
+    blur             = {
+      enabled  = true,
+      size     = 10,
+      passes   = 3,
+      noise    = 0.02,
+      vibrancy = 0.2,
+    },
+  },
+
+  animations = {
+    enabled = true,
+  },
+})

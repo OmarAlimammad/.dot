@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Searchable list of every Hyprland keybind that has a description.
-# Descriptions come from hyprland.lua, so this never goes out of date.
+# Descriptions come from the bind() calls in modules/binds.lua, so this never goes out of date.
 
 hyprctl binds -j | jq -r '
   def mods:

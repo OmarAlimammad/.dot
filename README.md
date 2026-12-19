@@ -132,10 +132,9 @@ The binds follow a few rules, so most of them can be guessed:
 - **`SUPER + S`, then one key** for the rarely used toggles (a hint shows the keys).
 - The right hand stays on `H J K L`; apps and window actions sit under the left.
 
-They live in `hypr/.config/hypr/binds.lua`. The previous set is kept in
-`binds-old.lua`: to go back, set `BINDS = "binds-old.lua"` in `hyprland.lua`
-(KEYBINDINGS section). If `binds.lua` ever fails to load, the old set is used
-and a notification says why.
+They live in `hypr/.config/hypr/modules/binds.lua`. The previous set is kept in
+`modules/binds-old.lua`: to go back, change `require("binds")` to
+`require("binds-old")` in `hyprland.lua`.
 
 ### Moving around
 | Keys | Action |
@@ -220,9 +219,22 @@ screen lists them; any other key (or `Esc`) closes the menu.
 ### `hypr/.config/hypr/`
 | File | What it does |
 |---|---|
-| `hyprland.lua` | the compositor config. Sections in order: monitors, autostart, env, look & feel, animations, layouts, misc, input & gestures, keybind helpers, window rules, layer rules |
-| `binds.lua` | every keybind (loaded by `hyprland.lua`) |
-| `binds-old.lua` | the keybinds before the Dec 2026 rewrite, kept to switch back to |
+| `hyprland.lua` | the entry point: just `require`s each module below, in order |
+| `modules/monitors.lua` | the laptop panel, and HDMI mirroring it |
+| `modules/autostart.lua` | programs started at login |
+| `modules/env.lua` | environment variables |
+| `modules/look.lua` | gaps, borders, opacity, shadows, blur |
+| `modules/animations.lua` | animation curves and animations |
+| `modules/layouts.lua` | scrolling layout settings (dwindle/master as fallbacks) |
+| `modules/misc.lua` | wallpaper fallback, cursor, HDR |
+| `modules/input.lua` | keyboard, mouse, touchpad and gestures |
+| `modules/helpers.lua` | `bind()` and the workspace/scratchpad helpers the keybinds use (global, so `binds.lua` sees them) |
+| `modules/overview.lua` | the `SUPER + Z` overview plugin |
+| `modules/zoom.lua` | the screen zoom plugin |
+| `modules/binds.lua` | every keybind |
+| `modules/binds-old.lua` | the keybinds before the Dec 2026 rewrite, kept to switch back to |
+| `modules/windowrules.lua` | window rules |
+| `modules/layerrules.lua` | layer rules (blur behind the bar, rofi, mako) |
 | `hyprlock.conf` | lock screen (clock, date, now playing with clickable controls, password box, keyboard layout) |
 | `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify only, like waybar) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
@@ -236,7 +248,7 @@ screen lists them; any other key (or `Esc`) closes the menu.
 | `scripts/grayscale.sh` | grayscale shader toggle |
 | `scripts/battery.sh` | low-battery notification at 30% |
 
-### Rules worth knowing (in `hyprland.lua`)
+### Rules worth knowing (in `modules/windowrules.lua`)
 - pavucontrol, blueman, nwg-look and the Wi-Fi terminal open **floating and centered**.
 - File open/save dialogs float, centered.
 - Browser **picture-in-picture** floats in the bottom-right corner, pinned to every workspace.
@@ -284,7 +296,7 @@ Window borders are gruvbox gray: `#928374` on the focused window, `#3c3836` on t
 
 ## Tweaking
 
-All in `hypr/.config/hypr/hyprland.lua`. Hyprland reloads automatically when you save.
+All in `hypr/.config/hypr/modules/` (see "What's where"). Hyprland reloads automatically when you save.
 If something's wrong, a red bar at the top shows the error and line number.
 
 | I want… | Change |
@@ -346,4 +358,4 @@ Optional extras that the config will happily use:
 - The laptop has Intel + NVIDIA graphics. Apps run on Intel by default (better
   battery, working hardware video decode); start something on the NVIDIA card with
   `prime-run <app>` (the `minecraft` alias already does).
-- Changing environment variables in `hyprland.lua` only takes effect after logging out and back in.
+- Changing environment variables in `modules/env.lua` only takes effect after logging out and back in.
