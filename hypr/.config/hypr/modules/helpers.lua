@@ -45,6 +45,7 @@ end
 -- involving "scratch" would slide in from the top, even when going *down* to 1.
 -- So: entering scratch slides down from above (correct), leaving it fades.
 SCRATCH = "name:scratch"
+MAX_WS  = 5   -- numbered workspaces 1 … MAX_WS; nothing goes past it
 local WORKSPACE_ANIM = { leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutExpo", style = "slidefadevert 20%" }
 
 function on_scratch()
@@ -62,15 +63,20 @@ function go(target)
   end
 end
 
+-- The workspace above (dir = -1) or below (dir = 1) the current one, or nil
+-- at the ends: nothing above the scratchpad, nothing below MAX_WS.
 function vertical_target(dir)
+  if on_scratch() then return dir > 0 and 1 or nil end
   local ws = hl.get_active_workspace()
-  if dir < 0 and ws and ws.id == 1 then return SCRATCH end
-  if dir > 0 and on_scratch() then return 1 end
-  return dir > 0 and "r+1" or "r-1"
+  local id = ws and ws.id
+  if not id or id < 1 then return nil end
+  if dir < 0 then return id == 1 and SCRATCH or id - 1 end
+  if id >= MAX_WS then return nil end
+  return id + 1
 end
 
 -- SUPER + SHIFT + wheel steps through the workspaces that have windows, plus
--- one empty workspace after the last one (to start something new). The
+-- one empty workspace after the last one (to start something new, up to MAX_WS). The
 -- scratchpad is skipped, and it stops at the ends instead of wrapping around.
 function step_workspace(dir)
   local cur = hl.get_active_workspace()
@@ -84,7 +90,7 @@ function step_workspace(dir)
       if w.id > last then last = w.id end
     end
   end
-  add(last + 1)                       -- the always-there empty one
+  if last < MAX_WS then add(last + 1) end  -- the always-there empty one
   if cur_id then add(cur_id) end      -- keep our place even on another empty one
   table.sort(list)
 

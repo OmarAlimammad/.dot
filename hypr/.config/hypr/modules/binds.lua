@@ -1,18 +1,16 @@
 -- binds.lua — every keybind. Uses the helpers from helpers.lua.
--- The previous set is in binds-old.lua.
 --
 -- How it's laid out:
 --   SUPER + key          go somewhere, or do the common thing
 --   SUPER + SHIFT + key  the same, but take the window along
---   SUPER + CTRL + key   move the view only (pan the tape, walk the workspace stack)
---   SUPER + S, then key  rarely used toggles; a hint lists the keys
--- The right hand stays on H J K L; apps and window actions sit under the left.
+--   H / L  columns · J / K  inside a column · U / I  workspace above / below
+-- Apps and window actions sit under the left hand.
 
 local exec = hl.dsp.exec_cmd
 
--- ─── Up / down: windows in a column, then the workspace stack ──────────────
--- J / K move inside the column; at its top or bottom they carry on to the
--- workspace above or below (the scratchpad sits above 1), niri-style.
+-- Rofi menus toggle: the key opens the menu, and pressing a menu key again
+-- while any rofi menu is open closes it.
+local function menu(cmd) return exec("pkill -x rofi || " .. cmd) end
 
 -- Is there a tiled window right below (dir = 1) or above (dir = -1) the
 -- focused one, in the same column? Positions are where windows are heading,
@@ -33,50 +31,59 @@ local function has_neighbour(dir)
   return false
 end
 
-local function focus_vertical(dir)
+-- Move the window up or down inside its column. At the top or bottom it stays
+-- put: leaving the column is SUPER + [ / ], changing workspace is U / I.
+local function move_in_column(dir)
   if has_neighbour(dir) then
-    hl.dispatch(hl.dsp.focus({ direction = dir > 0 and "down" or "up" }))
-  else
-    go(vertical_target(dir))
+    hl.dispatch(hl.dsp.window.move({ direction = dir > 0 and "down" or "up" }))
   end
 end
 
+-- Workspace above (dir = -1) or below (dir = 1): scratch → 1 → … → 5, no wrapping.
+local function go_vertical(dir)
+  local target = vertical_target(dir)
+  if target then go(target) end
+end
+
 local function move_vertical(dir)
-  if has_neighbour(dir) then
-    hl.dispatch(hl.dsp.window.move({ direction = dir > 0 and "down" or "up" }))
-  elseif hl.get_active_window() then
-    hl.dispatch(hl.dsp.window.move({ workspace = vertical_target(dir) }))
+  local target = vertical_target(dir)
+  if target and hl.get_active_window() then
+    hl.dispatch(hl.dsp.window.move({ workspace = target }))
   end
 end
 
 -- ─── SUPER: go somewhere / the common thing ────────────────────────────────
-bind(mainMod .. " + RETURN", exec("ghostty"), "Terminal")
-bind(mainMod .. " + D",      exec("rofi -show drun -show-icons"), "App launcher")
+bind(mainMod .. " + A",      exec("ghostty"), "Terminal")
+bind(mainMod .. " + D",      menu("rofi -show drun -show-icons"), "App launcher")
 bind(mainMod .. " + E",      exec("ghostty -e yazi"), "File manager (yazi)")
-bind(mainMod .. " + V",      exec("cliphist list | rofi -dmenu -display-columns 2 -p clipboard | cliphist decode | wl-copy"), "Clipboard history")
-bind(mainMod .. " + PERIOD", exec("rofi -modi emoji -show emoji"), "Emoji picker")
-bind(mainMod .. " + SLASH",  exec(scripts .. "keybinds.sh"), "Show this keybind list")
+bind(mainMod .. " + V",      menu("sel=$(cliphist list | rofi -dmenu -display-columns 2 -p clipboard) && printf '%s\\n' \"$sel\" | cliphist decode | wl-copy"), "Clipboard history")
+bind(mainMod .. " + PERIOD", menu("rofi -modi emoji -show emoji"), "Emoji picker")
+bind(mainMod .. " + SLASH",  menu(scripts .. "keybinds.sh"), "Show this keybind list")
 bind(mainMod .. " + ESCAPE", exec("pidof hyprlock || hyprlock"), "Lock screen")
 bind(mainMod .. " + N",      exec("makoctl dismiss"), "Dismiss notification")
+bind(mainMod .. " + S",      menu(scripts .. "toggles.sh"), "Toggles: night light, caffeine, grayscale, layout")
+bind(mainMod .. " + M",      menu(scripts .. "powermenu.sh"), "Power menu")
 
 bind(mainMod .. " + Q", hl.dsp.window.close(), "Close window")
 bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize (keeps the bar and gaps)")
-bind(mainMod .. " + U", hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
+bind(mainMod .. " + O", hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
 bind(mainMod .. " + P", hl.dsp.window.pin({ action = "toggle" }), "Pin a floating window to every workspace")
 bind(mainMod .. " + C", hl.dsp.layout("center"), "Center the focused column")
 bind(mainMod .. " + BRACKETLEFT",  hl.dsp.layout("consume_or_expel prev"), "Stack into the column on the left / pop out")
 bind(mainMod .. " + BRACKETRIGHT", hl.dsp.layout("consume_or_expel next"), "Stack into the column on the right / pop out")
-bind(mainMod .. " + MINUS", hl.dsp.window.resize({ x = 0, y = -40, relative = true }), "Window shorter", { repeating = true })
-bind(mainMod .. " + EQUAL", hl.dsp.window.resize({ x = 0, y = 40, relative = true }),  "Window taller",  { repeating = true })
+bind(mainMod .. " + MINUS", hl.dsp.layout("colresize -0.05"), "Column 5% narrower", { repeating = true })
+bind(mainMod .. " + EQUAL", hl.dsp.layout("colresize +0.05"), "Column 5% wider",    { repeating = true })
+bind(mainMod .. " + W",     hl.dsp.layout("colresize all 0.95"), "Every column on this workspace back to 95% wide")
 
 bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }),  "Focus column left")
 bind(mainMod .. " + L", hl.dsp.focus({ direction = "right" }), "Focus column right")
-bind(mainMod .. " + J", function() focus_vertical(1) end,  "Focus down; at the bottom, the workspace below")
-bind(mainMod .. " + K", function() focus_vertical(-1) end, "Focus up; at the top, the workspace above")
+bind(mainMod .. " + J", hl.dsp.focus({ direction = "down" }),  "Focus down in the column")
+bind(mainMod .. " + K", hl.dsp.focus({ direction = "up" }),    "Focus up in the column")
+bind(mainMod .. " + U", function() go_vertical(-1) end, "Workspace above (the scratchpad is above 1)")
+bind(mainMod .. " + I", function() go_vertical(1) end,  "Workspace below")
 
-for i = 1, 10 do
-  local key = i % 10 -- 10 maps to key 0
-  bind(mainMod .. " + " .. key, function() go(i) end, "Workspace " .. i)
+for i = 1, MAX_WS do
+  bind(mainMod .. " + " .. i, function() go(i) end, "Workspace " .. i)
 end
 bind(mainMod .. " + TAB",   function() go("previous") end, "Previous workspace")
 bind(mainMod .. " + GRAVE", function() go(on_scratch() and "previous" or SCRATCH) end, "Scratchpad (above workspace 1) and back")
@@ -88,45 +95,15 @@ bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }
 
 bind(mainMod .. " + SHIFT + H", by_layout(hl.dsp.layout("swapcol l"), hl.dsp.window.move({ direction = "left" })),  "Move column left")
 bind(mainMod .. " + SHIFT + L", by_layout(hl.dsp.layout("swapcol r"), hl.dsp.window.move({ direction = "right" })), "Move column right")
-bind(mainMod .. " + SHIFT + J", function() move_vertical(1) end,  "Move window down; at the bottom, to the workspace below")
-bind(mainMod .. " + SHIFT + K", function() move_vertical(-1) end, "Move window up; at the top, to the workspace above")
+bind(mainMod .. " + SHIFT + J", function() move_in_column(1) end,  "Move window down in the column")
+bind(mainMod .. " + SHIFT + K", function() move_in_column(-1) end, "Move window up in the column")
+bind(mainMod .. " + SHIFT + U", function() move_vertical(-1) end, "Move window to the workspace above (the scratchpad is above 1)")
+bind(mainMod .. " + SHIFT + I", function() move_vertical(1) end,  "Move window to the workspace below")
 
-for i = 1, 10 do
-  local key = i % 10
-  bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), "Move window to workspace " .. i)
+for i = 1, MAX_WS do
+  bind(mainMod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }), "Move window to workspace " .. i)
 end
 bind(mainMod .. " + SHIFT + GRAVE", hl.dsp.window.move({ workspace = SCRATCH, follow = false }), "Send window to the scratchpad")
-
--- ─── SUPER + CTRL: move the view, not the focus ────────────────────────────
-bind(mainMod .. " + CTRL + H", hl.dsp.layout("move -col"), "Pan the tape left",  { repeating = true })
-bind(mainMod .. " + CTRL + L", hl.dsp.layout("move +col"), "Pan the tape right", { repeating = true })
-bind(mainMod .. " + CTRL + J", function() go(vertical_target(1)) end,  "Workspace below")
-bind(mainMod .. " + CTRL + K", function() go(vertical_target(-1)) end, "Workspace above (the scratchpad is above 1)")
-
--- ─── SUPER + S: system menu ────────────────────────────────────────────────
--- Press SUPER + S, then one key. A hint at the bottom of the screen lists
--- them; any other key (or Escape) closes the menu.
-local function hint(what) hl.dispatch(exec(scripts .. "submap-hint.sh " .. what)) end
-
-bind(mainMod .. " + S", function()
-  hl.dispatch(hl.dsp.submap("system"))
-  hint("show")
-end, "System menu (then N, C, G, D, P, T or R)")
-
-hl.define_submap("system", "reset", function()
-  local function sys(key, action, desc)
-    bind(key, function() hint("hide"); hl.dispatch(action) end, "SUPER + S, then " .. key .. ": " .. desc)
-  end
-  sys("N", exec(scripts .. "sunset.sh"),    "night light")
-  sys("C", exec(scripts .. "caffeine.sh"),  "caffeine (no idle or lock)")
-  sys("G", exec(scripts .. "grayscale.sh"), "grayscale")
-  sys("D", exec(scripts .. "dnd.sh"),       "do not disturb")
-  sys("P", exec(scripts .. "powermenu.sh"), "power menu")
-  sys("T", toggle_layout,                 "layout: scrolling ↔ dwindle")
-  sys("R", hl.dsp.reload_config(),          "reload Hyprland")
-  -- Everything else just closes the menu.
-  hl.bind("catchall", function() hint("hide") end)
-end)
 
 -- ─── Screenshots ───────────────────────────────────────────────────────────
 bind("PRINT",         exec("hyprshot -m region"), "Screenshot: region")

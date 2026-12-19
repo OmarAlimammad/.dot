@@ -5,7 +5,7 @@ hl.config({
     kb_layout    = "us,az",
     kb_variant   = "",
     kb_model     = "",
-    kb_options   = "ctrl:nocaps,grp:win_space_toggle",
+    kb_options   = "ctrl:nocaps,grp:win_space_toggle", -- SUPER + Space switches us ↔ az
     kb_rules     = "",
 
     follow_mouse = 1,

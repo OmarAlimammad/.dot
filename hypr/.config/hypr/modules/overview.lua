@@ -37,7 +37,7 @@ local function refresh_spare()
   for _, w in ipairs(hl.get_workspaces()) do
     if w.id and w.id > 0 and not w.special and w.windows > 0 and w.id > last then last = w.id end
   end
-  local want = last + 1
+  local want = math.min(last + 1, MAX_WS)
   if want == spare_id then return end
   if spare_id and spare_rules[spare_id] then spare_rules[spare_id]:set_enabled(false) end
   if spare_rules[want] then

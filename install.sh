@@ -11,6 +11,7 @@ packages=(
   pavucontrol
   rofi rofi-emoji cliphist
   hyprlock hypridle hyprshot hyprsunset
+  hyprpm cmake meson cpio pkgconf git
   brave-bin spotify-adblock
   vesktop-bin
   yazi fzf
@@ -29,6 +30,16 @@ cd ..
 paru -Syu --needed --noconfirm "${packages[@]}"
 
 stow ghostty hypr mako nvim rofi tmux waybar yazi zsh
+
+# Hyprland plugins, built from source by hyprpm. It asks for sudo and to trust
+# each repo; best run from inside Hyprland. The config works without them.
+hyprpm update
+hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git
+hyprpm add https://github.com/aastrand/hyprland-macos-zoom.git
+hyprpm add https://github.com/gfhdhytghd/hypr-edgehover
+hyprpm enable scrolloverview   # SUPER + Z overview
+hyprpm enable macos-zoom       # SUPER + back button + wheel: screen zoom
+hyprpm enable hypr-edgehover
 
 sudo cp FiraCodeNerdFont-BoldItalic.ttf /usr/share/fonts/
 sudo cp FiraCodeNerdFont-Italic.ttf     /usr/share/fonts/

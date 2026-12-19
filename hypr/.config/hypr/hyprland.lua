@@ -10,8 +10,7 @@
 --  │  SUPER + /  shows every keybind with a description.       │
 --  └───────────────────────────────────────────────────────────┘
 --
---  Everything lives in modules/, loaded in this order. To go back to the
---  previous keybinds, require "binds-old" instead of "binds".
+--  Everything lives in modules/, loaded in this order.
 
 package.path = os.getenv("HOME") .. "/.config/hypr/modules/?.lua;" .. package.path
 

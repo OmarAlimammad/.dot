@@ -47,26 +47,10 @@ progress-color=over #504945
 default-timeout=1200
 history=0
 
-# Key hint for the SUPER + S system menu (hypr scripts/submap-hint.sh)
-[app-name=keys]
-anchor=bottom-center
-outer-margin=0,0,48,0
-width=480
-height=90
-padding=10,15
-border-color=#d79921ff
-text-color=#ebdbb2ff
-text-alignment=center
-format=<b>%s</b>\n%b
-default-timeout=0
-history=0
-
-# Do not disturb (SUPER + S, then D): hide everything except the OSD and the key hint
+# Do not disturb (the bell in waybar): hide everything except the OSD
 [mode=do-not-disturb]
 invisible=1
 
 [mode=do-not-disturb app-name=osd]
 invisible=0
 
-[mode=do-not-disturb app-name=keys]
-invisible=0
