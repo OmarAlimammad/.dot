@@ -6,8 +6,11 @@
 enable_caffeine() {
     if pgrep -x "hypridle" > /dev/null; then
         pkill -x hypridle
+        # Wait (at most 2 s) for it to exit, or waybar redraws too early and
+        # still shows caffeine off.
+        for _ in $(seq 40); do pgrep -x hypridle >/dev/null || break; sleep 0.05; done
     fi
-    notify-send -a "Caffeine" -i "coffee" "Caffeine Active" "System sleep and lock disabled."
+    notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd $'\U000f0176  caffeine on · no lock or sleep'
 }
 
 disable_caffeine() {
@@ -18,7 +21,7 @@ disable_caffeine() {
         # Wait a tiny bit to make sure it starts successfully
         sleep 0.1
     fi
-    notify-send -a "Caffeine" -i "coffee" "Caffeine Inactive" "System sleep and lock enabled."
+    notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd $'\U000f0176  caffeine off'
 }
 
 toggle_caffeine() {

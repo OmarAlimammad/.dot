@@ -8,10 +8,10 @@ CURRENT_SHADER=$(hyprctl getoption decoration:screen_shader | grep 'str:' | awk 
 
 if [ -n "$CURRENT_SHADER" ] && [ "$CURRENT_SHADER" != "[[EMPTY]]" ]; then
     hyprctl eval 'hl.config({ decoration = { screen_shader = "" } })'
-    notify-send -a "Grayscale Shader" -i "display" "Grayscale Disabled" "Screen shader turned off."
+    notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd $'\U000f0301  grayscale off'
 else
     hyprctl eval "hl.config({ decoration = { screen_shader = \"$SHADER_PATH\" } })"
-    notify-send -a "Grayscale Shader" -i "display" "Grayscale Enabled" "Screen shader turned on."
+    notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd $'\U000f0301  grayscale on'
 fi
 
 # Redraw the controls drawer in waybar (signal 8, see controls.sh).
