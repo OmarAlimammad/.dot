@@ -60,7 +60,8 @@ PanelWindow {
     width: Menus.width
     // the card's top stays put while the list shrinks as you type
     readonly property int maxH: search.height + (Menus.grid ? gridHeight : Menus.lines * (win.rowH + 4)) + 2 * 10 + 30
-    readonly property int gridHeight: 6 * 50 + 26
+    // emoji: 10 padding, 6 rows of 50, 8 gap, the name line, 12 padding
+    readonly property int gridHeight: 10 + 6 * 50 + 8 + nameLine.implicitHeight + 12
     x: Math.round((parent.width - width) / 2)
     y: Math.round((parent.height - maxH) / 2)
     height: body.implicitHeight + Theme.border * 2
@@ -229,9 +230,10 @@ PanelWindow {
 
         // emoji: the selected one's name
         Text {
+          id: nameLine
           visible: Menus.grid
           x: 14
-          y: gridView.y + gridView.height + 6
+          y: gridView.y + gridView.height + 8
           width: parent.width - 28
           text: win.items[win.current]?.title ?? ""
           color: Theme.gray
