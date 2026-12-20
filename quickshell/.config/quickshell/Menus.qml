@@ -108,7 +108,15 @@ Singleton {
           const c = Object.assign({}, saved.launches)
           c[e.id] = (c[e.id] ?? 0) + 1
           saved.launches = c
-          e.execute()
+          // Terminal apps (yazi, nvim, btop…): execute() gives them no
+          // terminal, so run them in ghostty, like rofi did.
+          if (e.runInTerminal)
+            Quickshell.execDetached({
+              command: ["ghostty", "-e"].concat(e.command.filter(a => !/^%[a-zA-Z]$/.test(a))),
+              workingDirectory: e.workingDirectory || Quickshell.env("HOME"),
+            })
+          else
+            e.execute()
           return false
         },
       }))

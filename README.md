@@ -258,7 +258,7 @@ Do-not-disturb is the bell in the bar.
 ### The bar (quickshell)
 Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
 red = something wants attention). Center: clock (hover for a calendar; wheel =
-month, right-click = year, middle-click = today). Right: the bell · Wi-Fi | volume (wheel = ±1%,
+month, right-click = year, middle-click = today). Right: the bell · volume (wheel = ±1%,
 right-click = mute) | battery (a bolt while charging; yellow ≤ 30%, pulsing red ≤ 15%;
 right-click = power menu) | the gear at the edge (yellow while any toggle is on). Hover
 them for a card with the details.
