@@ -1,4 +1,4 @@
-// Clock.qml — "Sun, 20 Dec 15:16" with a calendar card.
+// Clock.qml — "Sunday 17:10" with a calendar card.
 // Over the clock: wheel = previous / next month (or year), right-click = month /
 // year view, middle-click = back to today.
 
@@ -13,7 +13,7 @@ Module {
     precision: SystemClock.Minutes
   }
 
-  text: Qt.formatDateTime(clock.date, "ddd, dd MMM HH:mm")
+  text: Qt.formatDateTime(clock.date, "dddd HH:mm")
   color: Theme.purple
 
   property bool yearView: false
