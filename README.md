@@ -9,9 +9,9 @@ so editing a file here edits the live config.
 ```
 ~/.dot
 ├── hypr/      Hyprland, hyprlock, hypridle, helper scripts   → ~/.config/hypr
-├── quickshell/ the bar and the on-screen display (QML)      → ~/.config/quickshell
+├── quickshell/ bar, on-screen display, notifications (QML) → ~/.config/quickshell
 ├── waybar/    the old bar, kept to switch back to (bar.sh)   → ~/.config/waybar
-├── mako/      notifications (+ the OSD when quickshell is off) → ~/.config/mako
+├── mako/      notifications + OSD when quickshell is off      → ~/.config/mako
 ├── rofi/      launcher / menus theme                         → ~/.config/rofi
 ├── ghostty/   terminal                                       → ~/.config/ghostty
 ├── yazi/      file manager (gruvbox flavor)                  → ~/.config/yazi
@@ -257,15 +257,22 @@ red = something wants attention) and Spotify controls. Center: clock (hover for
 a calendar; wheel = month, right-click = year, middle-click = today). Right: the gear
 (yellow while any toggle is on; hover to slide out do-not-disturb · caffeine · night
 light · grayscale · layout, click for the `SUPER + S` menu) · Wi-Fi · volume · battery
-(yellow ≤ 30%, blinking red ≤ 15%; click = power profile, right-click = power menu).
+(yellow ≤ 30%, pulsing red ≤ 15%; click = power profile, right-click = power menu).
+Hover anything for a card with the details and what the mouse does there.
+
+**Notifications** pop up top-right under the bar (newest on top) and stay in the
+history: the bell left of the gear shows how many (click = the history panel,
+right-click = do not disturb). Click a notification for the app's own action,
+right-click or × to dismiss it. Do not disturb keeps everything quiet except
+critical ones (low battery). `qs ipc call notifs panel` opens the panel from a keybind.
 
 It's QML in `quickshell/.config/quickshell/`, one file per module (`Bar.qml` lays them
 out, `Theme.qml` has the colours). Quickshell reloads itself when you save a file.
 Volume, battery, workspaces and Spotify come straight from PipeWire, UPower, Hyprland
 and MPRIS; the toggles are rechecked when a script runs `qs ipc call bar refresh`.
 
-The old waybar is still there: `~/.config/hypr/scripts/bar.sh waybar` switches to it
-(and the OSD falls back to mako), `bar.sh quickshell` switches back.
+The old setup is still there: `~/.config/hypr/scripts/bar.sh waybar` switches to waybar
++ mako (the OSD and do-not-disturb follow), `bar.sh quickshell` switches back.
 
 ### Terminal side
 - **zsh** keeps 50k lines of history shared between terminals, has tab completion
@@ -347,8 +354,8 @@ There's also a full tarball from before any changes:
 ### Undoing quickshell
 
 For one session, `~/.config/hypr/scripts/bar.sh waybar` (everything else keeps
-working: the OSD goes back to mako). For good, put `waybar` back in place of `qs` in
-`modules/autostart.lua`. The tag `pre-quickshell` is the last commit before it:
+working: the OSD and notifications go back to mako). For good, put `waybar` and `mako`
+back in place of `qs` in `modules/autostart.lua`. The tag `pre-quickshell` is the last commit before it:
 
 ```sh
 git -C ~/.dot diff pre-quickshell -- hypr/   # what quickshell changed in the Hyprland config

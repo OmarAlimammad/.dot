@@ -1,8 +1,15 @@
-// Separator.qml — the dim "|" between the right-hand modules.
+// Separator.qml — a thin dim line between the right-hand modules.
 
 import QtQuick
 
-Module {
-  text: "|"
-  color: Theme.bg2
+Item {
+  implicitWidth: 1 + 2 * Theme.pad
+  implicitHeight: Theme.barHeight - Theme.border
+
+  Rectangle {
+    anchors.centerIn: parent
+    width: 1
+    height: 14
+    color: Theme.bg2
+  }
 }

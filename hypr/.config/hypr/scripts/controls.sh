@@ -11,7 +11,11 @@
 # every workspace switch (helpers.lua), since the layout is per workspace.
 
 caffeine_on()  { ! pgrep -x hypridle >/dev/null; }   # caffeine = hypridle stopped
-dnd_on()       { makoctl mode | grep -qx do-not-disturb; }
+dnd_on() {     # quickshell's do-not-disturb, or mako's when it isn't running
+  local s
+  if s=$(qs ipc call notifs dnd 2>/dev/null); then [ "$s" = true ]
+  else makoctl mode | grep -qx do-not-disturb; fi
+}
 night_on()     { pgrep -x hyprsunset >/dev/null; }
 grayscale_on() {
   local s

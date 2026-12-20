@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Switch the top bar between waybar and quickshell, without logging out.
-# Only one runs at a time; the other's config is untouched.
+# Switch between quickshell (bar, OSD, notifications) and the old setup
+# (waybar + mako), without logging out. The other's config is untouched.
 #
-# usage: bar.sh quickshell   stop waybar, start quickshell
-#        bar.sh waybar       stop quickshell, start waybar
+# usage: bar.sh quickshell   stop waybar and mako, start quickshell
+#        bar.sh waybar       stop quickshell, start waybar and mako
 #        bar.sh restart      restart whichever is running (quickshell reloads
 #                            itself on save, so this is rarely needed)
 
@@ -23,11 +23,14 @@ stop_waybar() {
 case "${1:-}" in
   quickshell|qs)
     stop_waybar
+    # quickshell takes over notifications as soon as mako lets go of them
+    pkill -x mako 2>/dev/null
     pgrep -x qs >/dev/null || start qs
     ;;
   waybar)
     stop_qs
     pgrep -x waybar >/dev/null || start waybar
+    pgrep -x mako >/dev/null || start mako
     ;;
   restart)
     if pgrep -x qs >/dev/null; then stop_qs; start qs

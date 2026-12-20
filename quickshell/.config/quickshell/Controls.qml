@@ -11,6 +11,7 @@ Row {
 
   function run(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
   readonly property string s: Toggles.scripts
+  function onOff(b) { return b ? "on" : "off" }
 
   HoverHandler { id: hover }
 
@@ -26,21 +27,32 @@ Row {
       id: toggles
       anchors.right: parent.right
       height: parent.height
+      opacity: hover.hovered ? 1 : 0
+      Behavior on opacity { NumberAnimation { duration: 200 } }
 
       Module {
-        text: Toggles.dnd ? "\u{f009b}" : "\u{f009a}"
-        color: Toggles.dnd ? Theme.orangeB : Theme.bg4
-        textOpacity: Toggles.dnd ? 1 : Theme.dim
-        tip: "Do not disturb: " + (Toggles.dnd ? "on" : "off")
-        onClicked: root.run(root.s + "dnd.sh --toggle")
-        onRightClicked: root.run("makoctl restore")
+        text: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
+        color: Notifs.dnd ? Theme.orangeB : Theme.bg4
+        textOpacity: Notifs.dnd ? 1 : Theme.dim
+        tipAccent: Theme.orangeB
+        tipIcon: text
+        tipTitle: "Do not disturb · " + root.onOff(Notifs.dnd)
+        tip: Notifs.dnd ? "Notifications are kept quiet\n(critical ones still show)"
+                        : "Notifications pop up"
+        tipHint: "click  toggle  ·  right-click  history"
+        onClicked: Notifs.toggleDnd()
+        onRightClicked: Notifs.panelOpen = !Notifs.panelOpen
       }
 
       Module {
         text: "\u{f0f4}"
         color: Toggles.caffeine ? Theme.yellowB : Theme.bg4
         textOpacity: Toggles.caffeine ? 1 : Theme.dim
-        tip: Toggles.caffeine ? "Caffeine Active" : "Caffeine Inactive"
+        tipAccent: Theme.yellowB
+        tipIcon: text
+        tipTitle: "Caffeine · " + root.onOff(Toggles.caffeine)
+        tip: Toggles.caffeine ? "The screen won't dim, lock or sleep" : "Dims at 2 min, locks at 3"
+        tipHint: "click  toggle"
         onClicked: root.run(root.s + "caffeine.sh --toggle")
       }
 
@@ -48,7 +60,11 @@ Row {
         text: "\u{f0594}"
         color: Toggles.night ? Theme.purpleB : Theme.bg4
         textOpacity: Toggles.night ? 1 : Theme.dim
-        tip: "Night light: " + (Toggles.night ? "on" : "off")
+        tipAccent: Theme.purpleB
+        tipIcon: text
+        tipTitle: "Night light · " + root.onOff(Toggles.night)
+        tip: Toggles.night ? "Warm screen, 3500K" : "Normal colours"
+        tipHint: "click  toggle"
         onClicked: root.run(root.s + "sunset.sh")
       }
 
@@ -56,14 +72,22 @@ Row {
         text: "\u{f0301}"
         color: Toggles.grayscale ? Theme.fg1 : Theme.bg4
         textOpacity: Toggles.grayscale ? 1 : Theme.dim
-        tip: "Grayscale: " + (Toggles.grayscale ? "on" : "off")
+        tipAccent: Theme.fg1
+        tipIcon: text
+        tipTitle: "Grayscale · " + root.onOff(Toggles.grayscale)
+        tip: Toggles.grayscale ? "The whole screen in gray" : "Normal colours"
+        tipHint: "click  toggle"
         onClicked: root.run(root.s + "grayscale.sh")
       }
 
       Module {
         text: Toggles.layout === "scrolling" ? "\u{f056c}" : "\u{f0574}"
         color: Theme.aquaB
-        tip: "Layout: " + Toggles.layout
+        tipIcon: text
+        tipTitle: "Layout · " + Toggles.layout
+        tip: Toggles.layout === "scrolling" ? "Windows side by side on a tape"
+                                            : "Windows split the screen"
+        tipHint: "click  switch"
         onClicked: {
           Quickshell.execDetached(["hyprctl", "eval", "toggle_layout()"])
           layoutRefresh.restart()
@@ -74,9 +98,20 @@ Row {
   }
 
   Module {
+    readonly property bool any: Toggles.on.length > 0 || Notifs.dnd
     text: "\u{f0493}"
-    color: Toggles.on.length > 0 ? Theme.yellowB : Theme.fg4
-    tip: Toggles.on.length > 0 ? "On: " + Toggles.on.join(", ") : "Controls"
+    color: any ? Theme.yellowB : Theme.fg4
+    tipAccent: Theme.yellowB
+    tipIcon: text
+    tipTitle: "Controls"
+    tipRows: [
+      ["Do not disturb", root.onOff(Notifs.dnd)],
+      ["Caffeine", root.onOff(Toggles.caffeine)],
+      ["Night light", root.onOff(Toggles.night)],
+      ["Grayscale", root.onOff(Toggles.grayscale)],
+      ["Layout", Toggles.layout],
+    ]
+    tipHint: "click  menu (SUPER + S)"
     onClicked: root.run("pkill -x rofi || " + root.s + "toggles.sh")
   }
 }

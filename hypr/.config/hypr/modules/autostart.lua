@@ -2,10 +2,11 @@
 
 hl.on("hyprland.start", function()
   hl.exec_cmd("hypridle")
-  -- The bar and the OSD. To go back to waybar: scripts/bar.sh waybar (this
-  -- session), or put "waybar" here (every login).
+  -- The bar, OSD and notifications. To go back to waybar + mako:
+  -- scripts/bar.sh waybar (this session), or put "waybar" and "mako" here
+  -- (every login). If quickshell isn't running, a notification starts mako
+  -- by itself (D-Bus activation).
   hl.exec_cmd("qs")
-  hl.exec_cmd("mako")
   hl.exec_cmd("awww-daemon")
   -- Wait until the wallpaper daemon answers instead of racing it.
   hl.exec_cmd("for i in $(seq 50); do awww query >/dev/null 2>&1 && break; sleep 0.1; done; awww img ~/.dot/walpaper.jpg --transition-type=none")

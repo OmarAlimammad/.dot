@@ -1,5 +1,5 @@
-// Month.qml — one month of the clock's calendar: the title in yellow, weekdays
-// in gray, today in an aqua box, like waybar's calendar.
+// Month.qml — one month of the clock's calendar. Today is an aqua square,
+// weekends are a shade dimmer, the days around the month are faint.
 
 import QtQuick
 
@@ -8,6 +8,7 @@ Column {
 
   required property int year
   required property int month        // 0 … 11
+  property bool showTitle: true
   property bool showYear: true
   readonly property date today: new Date()
 
@@ -17,23 +18,18 @@ Column {
   readonly property int lead: (new Date(year, month, 1).getDay() - firstDow + 7) % 7
   readonly property int days: new Date(year, month + 1, 0).getDate()
   readonly property int cells: Math.ceil((lead + days) / 7) * 7
+  readonly property int cell: 26
 
-  spacing: 2
-
-  TextMetrics {
-    id: ch
-    font.family: Theme.font
-    font.pixelSize: Theme.fontSize
-    text: "00"
-  }
+  spacing: 4
 
   Text {
+    visible: root.showTitle
     width: grid.width
     horizontalAlignment: Text.AlignHCenter
     text: Qt.locale().standaloneMonthName(root.month) + (root.showYear ? " " + root.year : "")
     color: Theme.yellow
     font.family: Theme.font
-    font.pixelSize: Theme.fontSize
+    font.pixelSize: 13
     font.bold: true
     renderType: Text.NativeRendering
   }
@@ -41,19 +37,21 @@ Column {
   Grid {
     id: grid
     columns: 7
-    columnSpacing: ch.advanceWidth / 2
+    columnSpacing: 0
     rowSpacing: 0
 
     Repeater {
       model: 7
       Text {
         required property int index
-        width: ch.advanceWidth
-        horizontalAlignment: Text.AlignRight
+        width: root.cell
+        height: 20
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
         text: Qt.locale().standaloneDayName((root.firstDow + index) % 7, Locale.ShortFormat).substr(0, 2)
         color: Theme.gray
         font.family: Theme.font
-        font.pixelSize: Theme.fontSize
+        font.pixelSize: 12
         renderType: Text.NativeRendering
       }
     }
@@ -62,23 +60,26 @@ Column {
       model: root.cells
       Rectangle {
         required property int index
-        readonly property int day: index - root.lead + 1
-        readonly property bool real: day >= 1 && day <= root.days
-        readonly property bool isToday: real && day === root.today.getDate()
-          && root.month === root.today.getMonth() && root.year === root.today.getFullYear()
+        readonly property date d: new Date(root.year, root.month, index - root.lead + 1)
+        readonly property bool inMonth: d.getMonth() === root.month
+        readonly property bool weekend: d.getDay() === 0 || d.getDay() === 6
+        readonly property bool isToday: d.getDate() === root.today.getDate()
+          && d.getMonth() === root.today.getMonth() && d.getFullYear() === root.today.getFullYear()
 
-        width: ch.advanceWidth
-        height: num.implicitHeight
-        color: isToday ? Theme.aquaB : "transparent"
+        width: root.cell
+        height: 22
+        color: isToday && inMonth ? Theme.aquaB : "transparent"
 
         Text {
-          id: num
-          anchors.right: parent.right
-          text: parent.real ? parent.day : ""
-          color: parent.isToday ? Theme.bg0 : Theme.fg1
+          anchors.centerIn: parent
+          text: parent.d.getDate()
+          color: parent.isToday && parent.inMonth ? Theme.bg0
+               : !parent.inMonth ? Theme.bg2
+               : parent.weekend ? Theme.fg4
+               : Theme.fg1
           font.family: Theme.font
-          font.pixelSize: Theme.fontSize
-          font.bold: parent.isToday
+          font.pixelSize: 13
+          font.bold: parent.isToday && parent.inMonth
           renderType: Text.NativeRendering
         }
       }

@@ -1,5 +1,6 @@
-// Network.qml — wifi / ethernet / disconnected icon; the tooltip has the network,
-// address and traffic. Click opens iwctl. Data from scripts/net.sh.
+// Network.qml — Wi-Fi / ethernet / disconnected icon. The card has the
+// network, signal, address and traffic. Click opens iwctl. Data from
+// scripts/net.sh (iwd: quickshell's Networking module needs NetworkManager).
 
 import QtQuick
 import Quickshell
@@ -15,16 +16,26 @@ Module {
     const units = ["b/s", "kb/s", "Mb/s", "Gb/s"]
     let i = 0
     while (v >= 1000 && i < units.length - 1) { v /= 1000; i++ }
-    return (i === 0 ? v.toFixed(0) : v.toFixed(1)) + units[i]
+    return (i === 0 ? v.toFixed(0) : v.toFixed(1)) + " " + units[i]
   }
 
   text: net.type === "wifi" ? "\u{f1eb}" : net.type === "ethernet" ? "\u{f0200}" : "\u{f05aa}"
   color: net.type === "disconnected" ? Theme.redB : Theme.green
-  tip: net.type === "wifi"
-         ? `${net.essid} (${net.signal}%)\n${net.ip}\n${bits(net.down)} ${bits(net.up)}`
-     : net.type === "ethernet"
-         ? `${net.ifname}\n${net.ip}\n${bits(net.down)} ${bits(net.up)}`
-     : "Disconnected"
+
+  tipIcon: text
+  tipAccent: net.type === "disconnected" ? Theme.redB : Theme.greenB
+  tipTitle: net.type === "wifi" ? (net.essid || "Wi-Fi")
+          : net.type === "ethernet" ? "Ethernet" : "Disconnected"
+  tipMeter: net.type === "wifi" ? (net.signal ?? 0) / 100 : -1
+  tipRows: net.type === "disconnected" ? [] : [
+    net.type === "wifi" ? ["Signal", net.signal + "%"] : ["Interface", net.ifname],
+    ["Address", net.ip || "—"],
+    ["Gateway", net.gw || "—"],
+    ["Down", bits(net.down)],
+    ["Up", bits(net.up)],
+  ]
+  tip: net.type === "disconnected" ? "No network" : ""
+  tipHint: "click  iwctl"
 
   onClicked: Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"])
 

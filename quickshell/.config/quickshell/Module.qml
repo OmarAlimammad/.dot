@@ -1,6 +1,6 @@
-// Module.qml — one bar module: a bold label with 8px padding on each side,
-// mouse buttons and the wheel, and a tooltip after a short hover.
-// The quickshell version of a waybar module.
+// Module.qml — one bar module: a bold label (optionally with an icon in front)
+// with 8px padding on each side, mouse buttons and the wheel, and a tooltip
+// card (Tip.qml) on hover.
 
 import QtQuick
 import Quickshell
@@ -9,13 +9,25 @@ Item {
   id: root
 
   property string text: ""
+  property string icon: ""            // drawn before the text, same colour
   property color color: Theme.fg1
   property real textOpacity: 1
   property int padLeft: Theme.pad
   property int padRight: Theme.pad
-  property string tip: ""
-  // A custom tooltip (a Component that makes a Tip). Replaces `tip`.
+  property int minWidth: 0            // wider than the text: the text is centered
+
+  // The tooltip card (see Tip.qml). Nothing set = no tooltip.
+  property string tipTitle: ""
+  property string tipIcon: ""
+  property color tipAccent: color
+  property string tip: ""             // plain text
+  property real tipMeter: -1
+  property var tipRows: []
+  property string tipHint: ""
+  // A whole custom tooltip (a Component making a Tip): replaces the above.
   property Component tipComponent: null
+  readonly property bool hasTip: tipComponent !== null || tipTitle !== "" || tip !== ""
+
   readonly property bool hovered: mouse.containsMouse
 
   signal clicked()
@@ -24,22 +36,40 @@ Item {
   signal wheelUp()
   signal wheelDown()
 
-  implicitWidth: visible ? label.implicitWidth + padLeft + padRight : 0
+  implicitWidth: visible ? Math.max(minWidth, row.implicitWidth + padLeft + padRight) : 0
   implicitHeight: Theme.barHeight - Theme.border
 
-  Text {
-    id: label
-    x: root.padLeft
+  Row {
+    id: row
+    x: root.minWidth > 0 ? Math.round((root.width - implicitWidth) / 2) : root.padLeft
     anchors.verticalCenter: parent.verticalCenter
-    text: root.text
-    textFormat: Text.PlainText
-    color: root.color
+    spacing: 5
     opacity: root.textOpacity
-    font.family: Theme.font
-    font.pixelSize: Theme.fontSize
-    font.bold: true
-    renderType: Text.NativeRendering
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on opacity { NumberAnimation { duration: 150 } }
+
+    Text {
+      visible: root.icon !== ""
+      text: root.icon
+      color: root.color
+      font.family: Theme.font
+      font.pixelSize: Theme.fontSize
+      anchors.verticalCenter: parent.verticalCenter
+      renderType: Text.NativeRendering
+      Behavior on color { ColorAnimation { duration: 150 } }
+    }
+
+    Text {
+      visible: root.text !== ""
+      text: root.text
+      textFormat: Text.PlainText
+      color: root.color
+      font.family: Theme.font
+      font.pixelSize: Theme.fontSize
+      font.bold: true
+      anchors.verticalCenter: parent.verticalCenter
+      renderType: Text.NativeRendering
+      Behavior on color { ColorAnimation { duration: 150 } }
+    }
   }
 
   MouseArea {
@@ -63,25 +93,33 @@ Item {
     }
 
     onContainsMouseChanged: {
-      if (containsMouse) tipDelay.restart()
+      if (containsMouse) { tipDelay.interval = Tips.delay; tipDelay.restart() }
       else { tipDelay.stop(); tipLoader.active = false; acc = 0 }
     }
   }
 
   Timer {
     id: tipDelay
-    interval: 400
-    onTriggered: tipLoader.active = root.tip !== "" || root.tipComponent !== null
+    onTriggered: tipLoader.active = root.hasTip
   }
 
   LazyLoader {
     id: tipLoader
     active: false
-    component: root.tipComponent ?? plainTip
+    component: root.tipComponent ?? cardTip
   }
 
   Component {
-    id: plainTip
-    Tip { target: root; text: root.tip }
+    id: cardTip
+    Tip {
+      target: root
+      icon: root.tipIcon
+      title: root.tipTitle
+      accent: root.tipAccent
+      text: root.tip
+      meter: root.tipMeter
+      rows: root.tipRows
+      hint: root.tipHint
+    }
   }
 }
