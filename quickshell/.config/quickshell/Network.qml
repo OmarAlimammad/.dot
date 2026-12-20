@@ -20,8 +20,6 @@ Module {
     return (i === 0 ? v.toFixed(0) : v.toFixed(1)) + " " + units[i]
   }
 
-  padLeft: 6
-  padRight: 6
   text: net.type === "wifi" ? "\u{f1eb}" : net.type === "ethernet" ? "\u{f0200}" : "\u{f05aa}"
   color: net.type === "disconnected" ? Theme.redB : Theme.green
 

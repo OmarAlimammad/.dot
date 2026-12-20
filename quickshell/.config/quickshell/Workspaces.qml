@@ -31,9 +31,8 @@ Item {
 
   function hypr(lua) { Quickshell.execDetached(["hyprctl", "eval", lua]) }
 
-  // 4px margin + 8px padding before the scratchpad; 8px padding + 60px margin
-  // before the Spotify controls (waybar's spacing)
-  implicitWidth: row.implicitWidth + 4 + Theme.pad + Theme.pad + 60
+  // 4px margin + 8px padding before the scratchpad, 8px padding after
+  implicitWidth: row.implicitWidth + 4 + Theme.pad + Theme.pad
   implicitHeight: Theme.barHeight - Theme.border
 
   Row {

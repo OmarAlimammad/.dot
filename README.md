@@ -68,7 +68,7 @@ the scratchpad **fades** instead of sliding. (Otherwise going *down* to 1 would
 slide in from the top.)
 - Columns can hold several windows stacked vertically (`SUPER + [` / `]`).
 
-Don't like it today? **`SUPER + S` → Layout** flips it back to dwindle (and back again).
+Don't like it today? **`SUPER + S` → Scrolling** flips it back to dwindle (and back again).
 
 ### Overview (`SUPER + Z`)
 
@@ -201,7 +201,7 @@ New columns open 95% wide.
 | `SUPER + Space` | switch keyboard layout us ↔ az |
 | `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
-| `SUPER + S` | toggles menu: night light, caffeine (cup in the bar turns yellow), grayscale, layout scrolling ↔ dwindle; each line shows its current state |
+| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) |
 | `SUPER + M` | power menu (asks before reboot / shutdown / logout) |
 
 Do-not-disturb is the bell in the bar.
@@ -257,14 +257,13 @@ Do-not-disturb is the bell in the bar.
 
 ### The bar (quickshell)
 Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
-red = something wants attention) and Spotify controls. Center: clock (hover for
-a calendar; wheel = month, right-click = year, middle-click = today). Right: a glyph for
-each toggle that's on (caffeine, night light, grayscale; click = turn it off) · the
-bell · Wi-Fi, volume (wheel = ±1%, right-click = mute) and battery (yellow ≤ 30%,
-pulsing red ≤ 15%; right-click = power menu) · the gear. Hover them for a card with
-the details.
+red = something wants attention). Center: clock (hover for a calendar; wheel =
+month, right-click = year, middle-click = today). Right: the bell · Wi-Fi · volume
+(wheel = ±1%, right-click = mute) · battery (yellow ≤ 30%, pulsing red ≤ 15%;
+right-click = power menu) · the gear (yellow while any toggle is on). Hover them for
+a card with the details.
 
-**Settings panel**: click the gear, Wi-Fi, volume or battery and every control drops
+**Settings panel**: `SUPER + S`, or click the gear, Wi-Fi, volume or battery and every control drops
 down in one place (`SettingsPanel.qml`):
 - battery and time left, lock, the power menu; the power profile (saver · balanced · performance)
 - Wi-Fi and Bluetooth tiles: click = on / off, ▾ = the networks / devices. Click a network

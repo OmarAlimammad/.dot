@@ -33,8 +33,6 @@ Module {
   }
 
   text: capacity + (charging ? " \u{f0e7}" : "")
-  padLeft: 6
-  padRight: 6
   color: critical ? Theme.fg0
        : warning ? Theme.yellowB
        : plugged ? Theme.blueB

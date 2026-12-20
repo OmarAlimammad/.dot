@@ -1,6 +1,7 @@
 // Controls.qml — the gear at the bar's right edge: opens the settings panel
-// (SettingsPanel.qml) and turns 60° while it's open. (The toggles that are on
-// show as their own glyphs: Indicators.qml.)
+// (SettingsPanel.qml) and turns 60° while it's open. Yellow while any toggle
+// (do not disturb, caffeine, night light, grayscale) is on, so a forgotten one
+// shows.
 
 import QtQuick
 import Quickshell
@@ -15,7 +16,8 @@ Item {
     text: "\u{f0493}"
     padLeft: 10
     padRight: Theme.pad + 8      // the bar's right edge
-    color: Settings.open ? Theme.yellowB : hovered ? Theme.fg1 : Theme.fg4
+    readonly property bool any: Toggles.on.length > 0 || Notifs.dnd
+    color: any ? Theme.yellowB : Settings.open || hovered ? Theme.fg1 : Theme.fg4
     onClicked: Settings.toggle()
 
     textOpacity: 0                 // drawn below, so it can turn

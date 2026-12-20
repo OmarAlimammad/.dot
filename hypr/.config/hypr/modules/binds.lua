@@ -69,7 +69,7 @@ bind(mainMod .. " + PERIOD", menu("emoji"), "Emoji picker")
 bind(mainMod .. " + SLASH",  menu("keybinds"), "Show this keybind list")
 bind(mainMod .. " + ESCAPE", exec("pidof hyprlock || hyprlock"), "Lock screen")
 bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss || makoctl dismiss"), "Dismiss notification")
-bind(mainMod .. " + S",      menu("toggles"), "Toggles: night light, caffeine, grayscale, layout")
+bind(mainMod .. " + S",      menu("settings"), "Settings panel: Wi-Fi, Bluetooth, sound, toggles, power")
 bind(mainMod .. " + M",      menu("power"), "Power menu")
 
 bind(mainMod .. " + Q", hl.dsp.window.close(), "Close window")

@@ -5,7 +5,6 @@ pragma Singleton
 //   clipboard  SUPER + V   cliphist history, with thumbnails for images
 //   emoji      SUPER + .   a grid; copies the emoji, recent ones first
 //   keybinds   SUPER + /   every bind with a description (from binds.lua)
-//   toggles    SUPER + S   do not disturb, caffeine, night light, grayscale, layout
 //   power      SUPER + M   lock, suspend, log out, reboot, shut down (all
 //                          but lock ask for a second Enter)
 //
@@ -32,21 +31,20 @@ Singleton {
     mode = m
     if (m === "clipboard") clip.reload()
     if (m === "keybinds") binds.reload()
-    if (m === "toggles") Toggles.refresh()
   }
   function close() { mode = ""; query = ""; confirming = "" }
 
   readonly property string title: ({
     apps: "Apps", clipboard: "Clipboard", emoji: "Emoji",
-    keybinds: "Keybinds", toggles: "Toggles", power: "Power",
+    keybinds: "Keybinds", power: "Power",
   })[mode] ?? ""
   readonly property string modeIcon: ({
     apps: "\u{f003b}", clipboard: "\u{f0147}", emoji: "\u{f0785}",
-    keybinds: "\u{f030c}", toggles: "\u{f0493}", power: "\u{f0425}",
+    keybinds: "\u{f030c}", power: "\u{f0425}",
   })[mode] ?? ""
   readonly property bool grid: mode === "emoji"
   readonly property int width: mode === "keybinds" ? 720 : 520
-  readonly property int lines: mode === "keybinds" ? 14 : mode === "power" || mode === "toggles" ? 5 : 8
+  readonly property int lines: mode === "keybinds" ? 14 : mode === "power" ? 5 : 8
 
   readonly property string scripts: Toggles.scripts
   function run(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
@@ -72,7 +70,6 @@ Singleton {
               : mode === "clipboard" ? clip.items
               : mode === "emoji" ? emoji.items
               : mode === "keybinds" ? binds.items
-              : mode === "toggles" ? toggleItems
               : mode === "power" ? powerItems : []
     const q = query.trim().toLowerCase()
     if (q === "") return all
@@ -240,30 +237,6 @@ Singleton {
       }
     }
   }
-
-  // ── toggles (stay open: Enter flips, the state updates in place) ──────────
-  readonly property var toggleItems: [
-    { icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}", title: "Do not disturb", on: Notifs.dnd,
-      sub: Notifs.dnd ? "notifications are kept quiet" : "notifications pop up",
-      act: () => { Notifs.toggleDnd(); return true } },
-    { icon: "\u{f0f4}", title: "Caffeine", on: Toggles.caffeine,
-      sub: Toggles.caffeine ? "no dimming, lock or sleep" : "dims at 2 min, locks at 3",
-      act: () => { Toggles.toggleCaffeine(); return true } },
-    { icon: "\u{f0594}", title: "Night light", on: Toggles.night,
-      sub: Toggles.night ? "warm screen, 3500K" : "normal colours",
-      act: () => { root.run(root.scripts + "sunset.sh"); return true } },
-    { icon: "\u{f0301}", title: "Grayscale", on: Toggles.grayscale,
-      sub: Toggles.grayscale ? "the whole screen in gray" : "normal colours",
-      act: () => { root.run(root.scripts + "grayscale.sh"); return true } },
-    { icon: Toggles.layout === "scrolling" ? "\u{f056c}" : "\u{f0574}", title: "Layout",
-      right: Toggles.layout, sub: "scrolling ↔ dwindle",
-      act: () => {
-        Quickshell.execDetached(["hyprctl", "eval", "toggle_layout()"])
-        layoutRefresh.restart()
-        return true
-      } },
-  ]
-  Timer { id: layoutRefresh; interval: 150; onTriggered: Toggles.refresh() }
 
   // ── power: everything but Lock asks for a second Enter ───────────────────
   // The list never changes (MenuRow shows the asking state itself), so the

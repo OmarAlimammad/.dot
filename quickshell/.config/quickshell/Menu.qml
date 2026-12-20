@@ -159,7 +159,7 @@ PanelWindow {
         Text {
           id: count
           anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-          visible: Menus.query !== "" && Menus.mode !== "power" && Menus.mode !== "toggles"
+          visible: Menus.query !== "" && Menus.mode !== "power"
           text: win.items.length
           color: Theme.gray
           font.family: Theme.font
