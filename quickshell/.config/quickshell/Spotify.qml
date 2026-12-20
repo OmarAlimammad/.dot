@@ -27,21 +27,10 @@ Row {
     return player.trackTitle + " - " + player.trackArtist
   }
 
-  // What played before this track, remembered here: Spotify only tells
-  // quickshell about the current track (no track list over MPRIS), so the
-  // next one can't be known at all.
-  property var current: null          // { title, artist, album }
-  property var previous: null
+  // A new song: the title glides from the start again.
   onFullChanged: {
-    // the title glides from the start again
     tape.x = 0
     if (glide.running) glide.restart()
-
-    if (full === "") return
-    const t = { title: player.trackTitle, artist: player.trackArtist, album: player.trackAlbum }
-    if (current && current.title === t.title && current.artist === t.artist) return
-    previous = current
-    current = t
   }
 
   function time(s) {
@@ -50,29 +39,10 @@ Row {
   }
 
   Module {
-    id: prev
     visible: root.controls
     text: "\u{f04ae}"
     color: Theme.orange
     onClicked: root.player.previous()
-
-    // Spotify's previous restarts the song when it is more than 3 s in.
-    readonly property bool restarts: (root.player?.position ?? 0) > 3
-    tipIcon: text
-    tipAccent: Theme.orangeB
-    tipTitle: restarts ? "Back to the start" : "Previous"
-    tip: restarts ? (root.current?.title ?? "")
-       : root.previous ? root.previous.title + "\n" + root.previous.artist
-       : "Not known yet"
-    tipHint: restarts ? "click again within 3 s for the previous song" : "click  previous"
-
-    Timer {   // keep the position fresh while hovered
-      interval: 500
-      repeat: true
-      triggeredOnStart: true
-      running: prev.hovered
-      onTriggered: root.player?.positionChanged()
-    }
   }
 
   Module {
@@ -192,11 +162,5 @@ Row {
     text: "\u{f04ad}"
     color: Theme.orange
     onClicked: root.player.next()
-
-    tipIcon: text
-    tipAccent: Theme.orangeB
-    tipTitle: "Next"
-    tip: "Spotify doesn't share its queue,\nso the next song isn't known"
-    tipHint: "click  next"
   }
 }
