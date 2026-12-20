@@ -2,13 +2,18 @@ pragma Singleton
 // Menus.qml — what the menus (Menu.qml) show:
 //
 //   apps       SUPER + D   app launcher; the apps you open most come first
-//   clipboard  SUPER + V   cliphist history, with thumbnails for images
+//   clipboard  SUPER + V   cliphist history, with thumbnails for images;
+//                          Ctrl + T moves the selected text to templates
+//   templates  SUPER + ,   saved snippets (scripts/templates.sh): Enter
+//                          copies one, Del deletes it
 //   emoji      SUPER + .   a grid; copies the emoji, recent ones first
 //   keybinds   SUPER + /   every bind with a description (from binds.lua)
 //
 // `qs ipc call menu toggle <mode>` (binds.lua) opens one, or closes it if
 // it's the one already open. Each item: { icon, image, title, sub, right,
-// keys, on, act }; act() returns true to keep the menu open.
+// keys, on, act, action }; act() returns true to keep the menu open.
+// action = { keys, label, run }: a second thing to do with the selected row
+// (Ctrl + T / Del), shown on that row.
 
 import QtQuick
 import Quickshell
@@ -26,17 +31,18 @@ Singleton {
     query = ""
     mode = m
     if (m === "clipboard") clip.reload()
+    if (m === "templates") tpl.reload()
     if (m === "keybinds") binds.reload()
   }
   function close() { mode = ""; query = "" }
 
   readonly property string title: ({
     apps: "Apps", clipboard: "Clipboard", emoji: "Emoji",
-    keybinds: "Keybinds",
+    keybinds: "Keybinds", templates: "Templates",
   })[mode] ?? ""
   readonly property string modeIcon: ({
     apps: "\u{f003b}", clipboard: "\u{f0147}", emoji: "\u{f0785}",
-    keybinds: "\u{f030c}",
+    keybinds: "\u{f030c}", templates: "\u{f0169}",
   })[mode] ?? ""
   readonly property bool grid: mode === "emoji"
   readonly property int width: mode === "keybinds" ? 720 : 520
@@ -47,13 +53,21 @@ Singleton {
 
   // ── search ────────────────────────────────────────────────────────────────
   // Higher is better, -1 = no match: whole-title prefix > word prefix >
-  // anywhere in the title > anywhere in the rest > letters in order.
+  // anywhere in the title > anywhere in the rest > letters in order (a
+  // fuzzy match, like fzf's, as the last resort).
+  // The lowercased title, its words and the rest are worked out once per
+  // item and kept on it, not again on every key.
   function score(item, q) {
     if (q === "") return 0
-    const t = item.title.toLowerCase()
-    const rest = (item.search ?? "").toLowerCase()
+    if (item._t === undefined) {
+      item._t = item.title.toLowerCase()
+      item._w = item._t.split(/[\s\-_.]+/)
+      item._r = (item.search ?? "").toLowerCase()
+    }
+    const t = item._t
+    const rest = item._r
     if (t.startsWith(q)) return 100 - t.length / 100
-    if (t.split(/[\s\-_.]+/).some(w => w.startsWith(q))) return 80
+    if (item._w.some(w => w.startsWith(q))) return 80
     if (t.includes(q)) return 60
     if (rest.includes(q)) return 40
     let i = 0
@@ -66,6 +80,7 @@ Singleton {
               : mode === "clipboard" ? clip.items
               : mode === "emoji" ? emoji.items
               : mode === "keybinds" ? binds.items
+              : mode === "templates" ? tpl.items
               : []
     const q = query.trim().toLowerCase()
     if (q === "") return all
@@ -124,7 +139,8 @@ Singleton {
     id: clip
     property var items: []
     property var decoding: []          // thumbnail files being written
-    readonly property string thumbs: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-clip"
+    // small PNGs (ffmpeg), not the full screenshots: cheap to draw
+    readonly property string thumbs: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-clip-small"
 
     function reload() { list.running = true }
 
@@ -140,15 +156,19 @@ Singleton {
             const id = line.substr(0, tab)
             const preview = line.substr(tab + 1)
             const img = preview.match(/^\[\[ binary data (.+?) (png|jpe?g|webp|gif|bmp) (\d+)x(\d+) \]\]$/)
-            if (img) images.push(id + "." + img[2])
+            if (img) images.push(id + ".png")
             out.push({
               icon: img ? "\u{f02e9}" : "\u{f0147}",
               image: "",                  // set once the thumbnail is on disk
-              thumb: img ? "file://" + clip.thumbs + "/" + id + "." + img[2] : "",
+              thumb: img ? "file://" + clip.thumbs + "/" + id + ".png" : "",
               title: img ? "Image " + img[3] + "×" + img[4] : preview.replace(/\s+/g, " ").trim(),
               sub: img ? img[2].toUpperCase() + " · " + img[1] : "",
               search: "",
               act: () => { root.run(`cliphist decode ${id} | wl-copy`); return false },
+              action: img ? undefined : {
+                keys: ["Ctrl", "T"], label: "to templates",
+                run: () => tpl.add(id),
+              },
             })
           }
           clip.items = out
@@ -156,7 +176,10 @@ Singleton {
           clip.decoding = images.slice(0, 40)
           if (images.length > 0) {
             clip.decode.command = ["bash", "-c",
-              'mkdir -p "$0"; for f in "$@"; do [ -s "$0/$f" ] || cliphist decode "${f%%.*}" > "$0/$f"; done',
+              'mkdir -p "$0"; for f in "$@"; do [ -s "$0/$f" ] && continue; ' +
+              'cliphist decode "${f%%.*}" | ffmpeg -v error -i - -frames:v 1 ' +
+              '-vf "scale=160:96:force_original_aspect_ratio=decrease" -y "$0/$f" ' +
+              '|| cliphist decode "${f%%.*}" > "$0/$f"; done',
               clip.thumbs].concat(images.slice(0, 40))
             clip.decode.running = true
           }
@@ -169,6 +192,84 @@ Singleton {
       onExited: clip.items = clip.items.map(it =>
         it.thumb && clip.decoding.some(f => it.thumb.endsWith("/" + f))
           ? Object.assign({}, it, { image: it.thumb }) : it)
+    }
+  }
+
+  // ── templates (scripts/templates.sh, ~/.local/share/templates) ────────────
+  // Only the text, no names: the row shows the first comment (else the first
+  // line that isn't an #include / using / import), search covers it all.
+  QtObject {
+    id: tpl
+    property var items: []
+    readonly property string script: Quickshell.shellPath("scripts/templates.sh")
+    property var after: null            // what to do when `op` is done
+
+    function reload() { list.running = true }
+
+    // a clipboard entry (cliphist id) becomes a template
+    function add(id) {
+      after = out => {
+        Osd.show("\u{f0169}  " + (out.trim() === "exists" ? "Already a template" : "Moved to templates"), -1)
+        clip.reload()
+      }
+      op.command = [script, "add", id]
+      op.running = true
+    }
+    function remove(file) {
+      after = () => tpl.reload()
+      op.command = [script, "delete", file]
+      op.running = true
+    }
+
+    function heading(text) {
+      const lines = text.split("\n")
+      const skip = /^\s*($|#\s*(include|pragma|define|import)\b|using\s|import\s|from\s\S+\s+import\b|package\s)/
+      for (const l of lines) {
+        const m = l.match(/^\s*(?:\/\/+|\/\*+|#(?!\s*(?:include|define|pragma|if|ifn?def|endif|else|undef)\b)|--)\s*(.*?)\s*(?:\*\/)?\s*$/)
+        if (m && m[1].replace(/[\s*\/=\-#]/g, "") !== "") return m[1]
+      }
+      for (const l of lines) if (!skip.test(l)) return l.trim()
+      return lines.find(l => l.trim() !== "")?.trim() ?? "(empty)"
+    }
+
+    property Process list: Process {
+      command: [tpl.script, "list"]
+      stdout: StdioCollector {
+        onStreamFinished: {
+          const out = []
+          for (const rec of text.split("\x1e")) {
+            const sep = rec.indexOf("\x1f")
+            if (sep < 0) continue
+            const file = rec.substr(0, sep)
+            const body = rec.substr(sep + 1)
+            const n = body.replace(/\n$/, "").split("\n").length
+            out.push({
+              icon: "\u{f0169}", image: "",
+              title: tpl.heading(body),
+              sub: n + (n === 1 ? " line" : " lines"),
+              search: body,
+              act: () => {
+                Quickshell.execDetached([tpl.script, "copy", file])
+                Osd.show("\u{f0169}  Template copied", -1)
+                return false
+              },
+              action: { keys: ["Del"], label: "delete", danger: true, run: () => tpl.remove(file) },
+            })
+          }
+          tpl.items = out
+        }
+      }
+    }
+
+    property Process op: Process {
+      // its output is all in once the stream ends
+      stdout: StdioCollector {
+        onStreamFinished: {
+          const f = tpl.after
+          tpl.after = null
+          if (f) f(text)
+        }
+      }
     }
   }
 
@@ -223,7 +324,7 @@ Singleton {
           try { list = JSON.parse(text) } catch (e) { return }
           const nice = { mouse_down: "wheel ↓", mouse_up: "wheel ↑", mouse: "mouse",
                          PERIOD: ".", SLASH: "/", grave: "`", ESCAPE: "Esc", RETURN: "Enter",
-                         SPACE: "Space", minus: "-", equal: "=" }
+                         SPACE: "Space", minus: "-", equal: "=", COMMA: "," }
           binds.items = list.filter(b => b.has_description).map(b => {
             const m = b.modmask
             const keys = []

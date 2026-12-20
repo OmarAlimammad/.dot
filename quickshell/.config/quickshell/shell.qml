@@ -8,7 +8,7 @@
 //   bar refresh                     a toggle changed: recheck them
 //   osd popup "<icon>  <text>" <n>  show the OSD (n = 0-100, -1 for no bar)
 //   notifs dnd / toggleDnd / setDnd <true|false> / panel / clear / dismiss
-//   menu toggle <apps|clipboard|emoji|keybinds> / close
+//   menu toggle <apps|clipboard|templates|emoji|keybinds> / close
 //   bar refresh / toggle
 //   caffeine state / toggle / set <true|false>
 //   settings toggle / unfold <wifi|bluetooth|output>
@@ -79,7 +79,7 @@ ShellRoot {
     function set(on: bool): void { Toggles.setCaffeine(on) }
   }
 
-  // apps / clipboard / emoji / keybinds / power (see Menus.qml)
+  // apps / clipboard / templates / emoji / keybinds (see Menus.qml)
   IpcHandler {
     target: "menu"
     function toggle(mode: string): void { Menus.toggle(mode) }

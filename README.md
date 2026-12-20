@@ -187,7 +187,8 @@ New columns open 95% wide.
 | `SUPER + A` | terminal (ghostty) |
 | `SUPER + D` | app launcher (with Gruvbox-Plus icons) |
 | `SUPER + E` | file manager (yazi) |
-| `SUPER + V` | clipboard history |
+| `SUPER + V` | clipboard history; `Ctrl + T` moves the selected text to templates |
+| `SUPER + ,` | templates (saved snippets, kept in `~/.local/share/templates`): Enter copies one, `Del` deletes it (into `.trash/` there) |
 | `SUPER + .` | emoji picker |
 
 ### System

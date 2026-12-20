@@ -5,6 +5,8 @@
 //   ↑ ↓  Tab      move              Esc             back / close
 //   Ctrl + J / K  move              click outside   close
 //   PgUp / PgDn   move a page       ← →             move (emoji grid)
+//   Ctrl + T      clipboard: move the selected text to templates
+//   Del           templates: delete the selected one (at the end of the search)
 
 import QtQuick
 import Quickshell
@@ -51,6 +53,12 @@ PanelWindow {
     const moved = p.x !== lastMouse.x || p.y !== lastMouse.y
     lastMouse = p
     if (!first && moved) current = i   // the first event only says where it rests
+  }
+
+  // the selected row's second action (Ctrl + T / Del), shown on the row
+  function action(i) {
+    const a = items[i]?.action
+    if (a) a.run()
   }
 
   function choose(i) {
@@ -141,6 +149,9 @@ PanelWindow {
             const ctrl = e.modifiers & Qt.ControlModifier
             const step = Menus.grid ? win.cols : 1
             if (e.key === Qt.Key_Escape) Menus.close()
+            else if (ctrl && e.key === Qt.Key_T && Menus.mode === "clipboard") win.action(win.current)
+            // Del inside the search text still deletes letters
+            else if (e.key === Qt.Key_Delete && Menus.mode === "templates" && input.cursorPosition === input.text.length) win.action(win.current)
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.choose(win.current)
             else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) win.move(step)
             else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P))) win.move(-step)
@@ -183,6 +194,8 @@ PanelWindow {
           currentIndex: win.current
           boundsBehavior: Flickable.StopAtBounds
           highlightMoveDuration: 0
+          // rows are reused while you type, not built again on every key
+          reuseItems: true
           delegate: MenuRow {
             required property var modelData
             required property int index
@@ -192,6 +205,7 @@ PanelWindow {
             selected: index === win.current
             onHovered: p => win.hoverAt(index, p)
             onChosen: win.choose(index)
+            onActed: win.action(index)
           }
         }
 
@@ -259,7 +273,10 @@ PanelWindow {
         topPadding: 18
         bottomPadding: 18
         horizontalAlignment: Text.AlignHCenter
-        text: Menus.mode === "clipboard" && Menus.query === "" ? "Clipboard history is empty" : "Nothing found"
+        text: Menus.query !== "" ? "Nothing found"
+            : Menus.mode === "clipboard" ? "Clipboard history is empty"
+            : Menus.mode === "templates" ? "No templates yet: Ctrl + T on a clipboard entry (SUPER + V)"
+            : "Nothing found"
         color: Theme.gray
         font.family: Theme.font
         font.pixelSize: 13

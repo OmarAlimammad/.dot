@@ -1,6 +1,8 @@
 // MenuRow.qml — one row of a menu list: icon or picture, title, a dim second
 // part, and on the right key chips (keybinds) or a word. The selected row is
-// bg2 with a yellow bar on the left.
+// bg2 with a yellow bar on the left. A row with an `action` (clipboard: to
+// templates, templates: delete) shows it on the right while it's selected;
+// clicking it does it.
 
 import QtQuick
 
@@ -11,6 +13,7 @@ Rectangle {
   property bool selected: false
   signal hovered(point scenePos)
   signal chosen()
+  signal acted()
 
   readonly property bool danger: false
   readonly property string title: item.title
@@ -42,7 +45,6 @@ Rectangle {
       sourceSize: Qt.size(width * 2, height * 2)
       fillMode: Image.PreserveAspectFit
       asynchronous: true
-      cache: false
     }
     Text {
       visible: !row.item.image && !!row.item.icon
@@ -93,6 +95,44 @@ Rectangle {
     id: rightSide
     anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
     spacing: 4
+
+    // the selected row's second action: "to templates  Ctrl T"
+    Row {
+      id: actionRow
+      visible: row.selected && !!row.item.action
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: 4
+      readonly property color tint: row.item.action?.danger ? Theme.redB : Theme.aquaB
+      Text {
+        rightPadding: 4
+        text: row.item.action?.label ?? ""
+        color: actionMouse.containsMouse ? actionRow.tint : Theme.gray
+        font.family: Theme.font
+        font.pixelSize: 11
+        font.bold: true
+        anchors.verticalCenter: parent.verticalCenter
+        renderType: Text.NativeRendering
+      }
+      Repeater {
+        model: row.item.action?.keys ?? []
+        Rectangle {
+          required property string modelData
+          width: actionChip.implicitWidth + 12
+          height: 20
+          color: Theme.bg3
+          Text {
+            id: actionChip
+            anchors.centerIn: parent
+            text: modelData
+            color: actionMouse.containsMouse ? actionRow.tint : Theme.fg1
+            font.family: Theme.font
+            font.pixelSize: 11
+            font.bold: true
+            renderType: Text.NativeRendering
+          }
+        }
+      }
+    }
 
     // toggles: on / off
     Rectangle {
@@ -150,5 +190,17 @@ Rectangle {
     hoverEnabled: true
     onPositionChanged: e => row.hovered(mapToItem(null, e.x, e.y))
     onClicked: row.chosen()
+  }
+
+  // over the row's own MouseArea: a click on the action does the action
+  MouseArea {
+    id: actionMouse
+    visible: actionRow.visible
+    x: rightSide.x + actionRow.x - 6
+    width: actionRow.width + 12
+    height: parent.height
+    hoverEnabled: true
+    cursorShape: Qt.PointingHandCursor
+    onClicked: row.acted()
   }
 }
