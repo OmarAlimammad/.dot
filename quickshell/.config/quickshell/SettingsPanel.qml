@@ -34,9 +34,13 @@ PanelWindow {
   WlrLayershell.namespace: "quickshell-settings"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
+  // The window keeps one height (the card grows and shrinks inside it):
+  // resizing the surface every frame while a list unfolds made it jump.
+  // Only the card takes clicks; the rest lets them through.
   implicitWidth: 400
-  implicitHeight: box.implicitHeight
+  implicitHeight: (screen?.height ?? 1080) - Theme.barHeight - 8
   color: "transparent"
+  mask: Region { item: box }
 
   HyprlandFocusGrab {
     active: true
@@ -140,8 +144,8 @@ PanelWindow {
   // ───────────────────────────────────────────────────────────────────────────
   Rectangle {
     id: box
-    anchors.fill: parent
-    implicitHeight: col.implicitHeight + 32
+    width: parent.width
+    height: col.implicitHeight + 32
     color: Theme.barBg
     border.width: Theme.border
     border.color: Theme.bg1
@@ -300,151 +304,157 @@ PanelWindow {
         }
       }
 
-      // ── Wi-Fi · Bluetooth ────────────────────────────────────────────────
-      Row {
+      // ── Wi-Fi · Bluetooth, and their lists ──────────────────────────────
+      // (one column without spacing: a list brings its own gap, which
+      // slides open with it instead of appearing at once)
+      Column {
         width: parent.width
-        spacing: 8
-        Tile {
-          wide: true
-          width: (parent.width - parent.spacing) / 2
-          on: panel.wifiOn
-          accent: Theme.greenB
-          icon: !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
-          title: "Wi-Fi"
-          sub: !panel.wifi.available ? "no Wi-Fi device"
-             : !panel.wifi.powered ? "off"
-             : Settings.busy !== "" ? "connecting…"
-             : panel.wifiNow ? panel.wifiNow.name
-             : panel.wifi.state === "connecting" ? "connecting…" : "not connected"
-          unfolded: Settings.section === "wifi"
-          onClicked: if (panel.wifi.available) Settings.setWifiPower(!panel.wifi.powered)
-          onChevronClicked: Settings.unfold("wifi")
+        // ── Wi-Fi · Bluetooth ────────────────────────────────────────────────
+        Row {
+          width: parent.width
+          spacing: 8
+          Tile {
+            wide: true
+            width: (parent.width - parent.spacing) / 2
+            on: panel.wifiOn
+            accent: Theme.greenB
+            icon: !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
+            title: "Wi-Fi"
+            sub: !panel.wifi.available ? "no Wi-Fi device"
+               : !panel.wifi.powered ? "off"
+               : Settings.busy !== "" ? "connecting…"
+               : panel.wifiNow ? panel.wifiNow.name
+               : panel.wifi.state === "connecting" ? "connecting…" : "not connected"
+            unfolded: Settings.section === "wifi"
+            onClicked: if (panel.wifi.available) Settings.setWifiPower(!panel.wifi.powered)
+            onChevronClicked: Settings.unfold("wifi")
+          }
+          Tile {
+            wide: true
+            width: (parent.width - parent.spacing) / 2
+            on: panel.btOn
+            accent: Theme.blueB
+            icon: panel.btOn ? (panel.btConnected.length > 0 ? "\u{f00b1}" : "\u{f00af}") : "\u{f00b2}"
+            title: "Bluetooth"
+            sub: !panel.adapter ? "no adapter"
+               : !panel.btOn ? "off"
+               : panel.btConnected.length === 0 ? "on"
+               : panel.btConnected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ")
+            unfolded: Settings.section === "bluetooth"
+            onClicked: if (panel.adapter) panel.adapter.enabled = !panel.adapter.enabled
+            onChevronClicked: Settings.unfold("bluetooth")
+          }
         }
-        Tile {
-          wide: true
-          width: (parent.width - parent.spacing) / 2
-          on: panel.btOn
-          accent: Theme.blueB
-          icon: panel.btOn ? (panel.btConnected.length > 0 ? "\u{f00b1}" : "\u{f00af}") : "\u{f00b2}"
-          title: "Bluetooth"
-          sub: !panel.adapter ? "no adapter"
-             : !panel.btOn ? "off"
-             : panel.btConnected.length === 0 ? "on"
-             : panel.btConnected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ")
-          unfolded: Settings.section === "bluetooth"
-          onClicked: if (panel.adapter) panel.adapter.enabled = !panel.adapter.enabled
-          onChevronClicked: Settings.unfold("bluetooth")
-        }
-      }
 
-      // the Wi-Fi networks
-      Fold {
-        open: Settings.section === "wifi"
-        title: panel.wifi.scanning ? "Networks · scanning…" : "Networks"
-        buttons: [
-          { label: "\u{f0450}  scan", act: () => Settings.scanWifi() },
-          { label: "iwctl", act: () => { Settings.open = false
-              Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"]) } },
-        ]
-        error: Settings.error
-        empty: !panel.wifiOn ? "Wi-Fi is off" : (panel.wifi.networks ?? []).length === 0 ? "No networks found" : ""
+        // the Wi-Fi networks
+        Fold {
+          open: Settings.section === "wifi"
+          title: panel.wifi.scanning ? "Networks · scanning…" : "Networks"
+          buttons: [
+            { label: "\u{f0450}  scan", act: () => Settings.scanWifi() },
+            { label: "iwctl", act: () => { Settings.open = false
+                Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"]) } },
+          ]
+          error: Settings.error
+          empty: !panel.wifiOn ? "Wi-Fi is off" : (panel.wifi.networks ?? []).length === 0 ? "No networks found" : ""
 
-        Repeater {
-          model: panel.wifiOn ? (panel.wifi.networks ?? []).slice(0, 8) : []
-          Column {
-            required property var modelData
-            width: parent.width
-            SettingsRow {
-              icon: panel.wifiIcon(modelData.signal)
-              title: modelData.name
-              active: modelData.connected
-              accent: Theme.greenB
-              note: modelData.connected ? "connected"
-                  : Settings.busy === modelData.name ? "connecting…"
-                  : modelData.known ? "saved"
-                  : modelData.type === "open" ? "open" : "\u{f033e}"
-              action: modelData.connected ? "disconnect" : modelData.known ? "forget" : ""
-              onClicked: Settings.connect(modelData)
-              onActionClicked: modelData.connected ? Settings.disconnect() : Settings.forget(modelData)
-            }
-            // the password, for a network iwd doesn't know yet
-            Rectangle {
-              visible: Settings.asking === modelData.name
+          Repeater {
+            model: panel.wifiOn ? (panel.wifi.networks ?? []).slice(0, 8) : []
+            Column {
+              required property var modelData
               width: parent.width
-              height: visible ? 36 : 0
-              color: "transparent"
+              SettingsRow {
+                icon: panel.wifiIcon(modelData.signal)
+                title: modelData.name
+                active: modelData.connected
+                accent: Theme.greenB
+                note: modelData.connected ? "connected"
+                    : Settings.busy === modelData.name ? "connecting…"
+                    : modelData.known ? "saved"
+                    : modelData.type === "open" ? "open" : "\u{f033e}"
+                action: modelData.connected ? "disconnect" : modelData.known ? "forget" : ""
+                onClicked: Settings.connect(modelData)
+                onActionClicked: modelData.connected ? Settings.disconnect() : Settings.forget(modelData)
+              }
+              // the password, for a network iwd doesn't know yet
               Rectangle {
-                x: 40
-                width: parent.width - 48
-                height: 28
-                anchors.verticalCenter: parent.verticalCenter
-                color: Theme.bg1
-                border.width: 1
-                border.color: pass.activeFocus ? Theme.yellow : Theme.bg3
-                TextInput {
-                  id: pass
-                  anchors.fill: parent
-                  anchors.leftMargin: 10
-                  anchors.rightMargin: 10
-                  verticalAlignment: TextInput.AlignVCenter
-                  echoMode: TextInput.Password
-                  color: Theme.fg1
-                  font.family: Theme.font
-                  font.pixelSize: 13
-                  clip: true
-                  text: Settings.password
-                  onTextEdited: Settings.password = text
-                  onAccepted: Settings.connect(modelData)
-                  Keys.onEscapePressed: Settings.asking = ""
-                  onVisibleChanged: if (visible) forceActiveFocus()
-                  Text {
-                    visible: pass.text === ""
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Password, then Enter"
-                    color: Theme.bg4
-                    font: pass.font
+                visible: Settings.asking === modelData.name
+                width: parent.width
+                height: visible ? 36 : 0
+                color: "transparent"
+                Rectangle {
+                  x: 40
+                  width: parent.width - 48
+                  height: 28
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: Theme.bg1
+                  border.width: 1
+                  border.color: pass.activeFocus ? Theme.yellow : Theme.bg3
+                  TextInput {
+                    id: pass
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    verticalAlignment: TextInput.AlignVCenter
+                    echoMode: TextInput.Password
+                    color: Theme.fg1
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    clip: true
+                    text: Settings.password
+                    onTextEdited: Settings.password = text
+                    onAccepted: Settings.connect(modelData)
+                    Keys.onEscapePressed: Settings.asking = ""
+                    onVisibleChanged: if (visible) forceActiveFocus()
+                    Text {
+                      visible: pass.text === ""
+                      anchors.verticalCenter: parent.verticalCenter
+                      text: "Password, then Enter"
+                      color: Theme.bg4
+                      font: pass.font
+                    }
                   }
                 }
               }
             }
           }
         }
-      }
 
-      // the Bluetooth devices
-      Fold {
-        open: Settings.section === "bluetooth"
-        title: panel.adapter?.discovering ? "Devices · searching…" : "Devices"
-        buttons: [
-          { label: panel.adapter?.discovering ? "stop" : "\u{f0450}  search",
-            act: () => { if (panel.adapter && panel.btOn) panel.adapter.discovering = !panel.adapter.discovering } },
-          { label: "blueman", act: () => { Settings.open = false; Quickshell.execDetached(["blueman-manager"]) } },
-        ]
-        empty: !panel.adapter ? "No Bluetooth adapter" : !panel.btOn ? "Bluetooth is off"
-             : panel.btDevices.length === 0 ? "No devices yet: search to find some" : ""
+        // the Bluetooth devices
+        Fold {
+          open: Settings.section === "bluetooth"
+          title: panel.adapter?.discovering ? "Devices · searching…" : "Devices"
+          buttons: [
+            { label: panel.adapter?.discovering ? "stop" : "\u{f0450}  search",
+              act: () => { if (panel.adapter && panel.btOn) panel.adapter.discovering = !panel.adapter.discovering } },
+            { label: "blueman", act: () => { Settings.open = false; Quickshell.execDetached(["blueman-manager"]) } },
+          ]
+          empty: !panel.adapter ? "No Bluetooth adapter" : !panel.btOn ? "Bluetooth is off"
+               : panel.btDevices.length === 0 ? "No devices yet: search to find some" : ""
 
-        Repeater {
-          model: panel.btOn ? panel.btDevices.slice(0, 8) : []
-          SettingsRow {
-            required property BluetoothDevice modelData
-            icon: panel.btIcon(modelData)
-            title: modelData.name || modelData.address
-            active: modelData.connected
-            accent: Theme.blueB
-            dim: !modelData.paired
-            note: modelData.state === BluetoothDeviceState.Connecting ? "connecting…"
-                : modelData.state === BluetoothDeviceState.Disconnecting ? "disconnecting…"
-                : modelData.pairing ? "pairing…"
-                : modelData.connected
-                  ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "% · " : "") + "connected"
-                : modelData.paired ? "paired" : "new"
-            action: modelData.connected ? "disconnect" : modelData.paired ? "forget" : ""
-            onClicked: {
-              if (modelData.connected) return
-              if (modelData.paired) modelData.connect()
-              else { modelData.trusted = true; modelData.pair() }
+          Repeater {
+            model: panel.btOn ? panel.btDevices.slice(0, 8) : []
+            SettingsRow {
+              required property BluetoothDevice modelData
+              icon: panel.btIcon(modelData)
+              title: modelData.name || modelData.address
+              active: modelData.connected
+              accent: Theme.blueB
+              dim: !modelData.paired
+              note: modelData.state === BluetoothDeviceState.Connecting ? "connecting…"
+                  : modelData.state === BluetoothDeviceState.Disconnecting ? "disconnecting…"
+                  : modelData.pairing ? "pairing…"
+                  : modelData.connected
+                    ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "% · " : "") + "connected"
+                  : modelData.paired ? "paired" : "new"
+              action: modelData.connected ? "disconnect" : modelData.paired ? "forget" : ""
+              onClicked: {
+                if (modelData.connected) return
+                if (modelData.paired) modelData.connect()
+                else { modelData.trusted = true; modelData.pair() }
+              }
+              onActionClicked: modelData.connected ? modelData.disconnect() : modelData.forget()
             }
-            onActionClicked: modelData.connected ? modelData.disconnect() : modelData.forget()
           }
         }
       }
@@ -502,39 +512,43 @@ PanelWindow {
         width: parent.width
         spacing: 4
 
-        Slider {
+        Column {
           width: parent.width
-          readonly property int pct: panel.sinkReady ? Math.round(panel.sink.audio.volume * 100) : 0
-          icon: muted ? "\u{f075f}"
-              : panel.isBluetooth(panel.sink) ? "\u{f02cb}"
-              : pct >= 60 ? "\u{f057e}" : pct >= 25 ? "\u{f0580}" : "\u{f057f}"
-          value: pct / 100
-          muted: panel.sinkReady && panel.sink.audio.muted
-          accent: Theme.yellow
-          chevron: true
-          unfolded: Settings.section === "output"
-          onMoved: v => { if (panel.sinkReady) { panel.sink.audio.muted = false; panel.sink.audio.volume = v } }
-          onIconClicked: if (panel.sinkReady) panel.sink.audio.muted = !panel.sink.audio.muted
-          onChevronClicked: Settings.unfold("output")
-        }
+          Slider {
+            width: parent.width
+            readonly property int pct: panel.sinkReady ? Math.round(panel.sink.audio.volume * 100) : 0
+            icon: muted ? "\u{f075f}"
+                : panel.isBluetooth(panel.sink) ? "\u{f02cb}"
+                : pct >= 60 ? "\u{f057e}" : pct >= 25 ? "\u{f0580}" : "\u{f057f}"
+            value: pct / 100
+            muted: panel.sinkReady && panel.sink.audio.muted
+            accent: Theme.yellow
+            chevron: true
+            unfolded: Settings.section === "output"
+            onMoved: v => { if (panel.sinkReady) { panel.sink.audio.muted = false; panel.sink.audio.volume = v } }
+            onIconClicked: if (panel.sinkReady) panel.sink.audio.muted = !panel.sink.audio.muted
+            onChevronClicked: Settings.unfold("output")
+          }
 
-        // the outputs
-        Fold {
-          open: Settings.section === "output"
-          title: "Output"
-          buttons: [
-            { label: "pavucontrol", act: () => { Settings.open = false; Quickshell.execDetached(["pavucontrol"]) } },
-          ]
-          Repeater {
-            model: panel.outputs
-            SettingsRow {
-              required property PwNode modelData
-              icon: panel.isBluetooth(modelData) ? "\u{f02cb}" : "\u{f04c3}"
-              title: modelData.nickname || modelData.description || modelData.name
-              active: modelData === panel.sink
-              accent: Theme.yellowB
-              note: active ? "\u{f012c}" : ""
-              onClicked: Pipewire.preferredDefaultAudioSink = modelData
+          // the outputs
+          Fold {
+            gap: 4
+            open: Settings.section === "output"
+            title: "Output"
+            buttons: [
+              { label: "pavucontrol", act: () => { Settings.open = false; Quickshell.execDetached(["pavucontrol"]) } },
+            ]
+            Repeater {
+              model: panel.outputs
+              SettingsRow {
+                required property PwNode modelData
+                icon: panel.isBluetooth(modelData) ? "\u{f02cb}" : "\u{f04c3}"
+                title: modelData.nickname || modelData.description || modelData.name
+                active: modelData === panel.sink
+                accent: Theme.yellowB
+                note: active ? "\u{f012c}" : ""
+                onClicked: Pipewire.preferredDefaultAudioSink = modelData
+              }
             }
           }
         }

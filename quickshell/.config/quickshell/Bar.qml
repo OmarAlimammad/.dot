@@ -1,7 +1,8 @@
 // Bar.qml — the top bar, laid out like waybar:
 //   left:   scratchpad + workspaces, Spotify
 //   center: clock
-//   right:  notifications bell, settings gear | network | volume | battery
+//   right:  the toggles that are on, notifications bell, Wi-Fi volume battery
+//           (click: the settings panel), the gear (the settings panel)
 
 import QtQuick
 import Quickshell
@@ -57,14 +58,13 @@ PanelWindow {
     Row {
       anchors.right: parent.right
       height: parent.height
+      Indicators {}
       Inbox {}
-      Controls {}
-      Separator {}
+      Item { width: 6; height: 1 }
       Network {}
-      Separator {}
       Volume {}
-      Separator {}
       Battery {}
+      Controls {}
     }
   }
 }

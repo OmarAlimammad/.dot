@@ -88,7 +88,9 @@ Singleton {
 
   readonly property string wifiScript: Quickshell.shellPath("scripts/wifi.sh")
 
-  function refreshWifi() { if (!wifiRead.running) wifiRead.running = true }
+  // Not while a password is being typed: the list would be rebuilt under it.
+  function refreshWifi() { if (!wifiRead.running && asking === "") wifiRead.running = true }
+  property string wifiText: ""        // the last status, to spot changes
   function scanWifi() { Quickshell.execDetached([wifiScript, "scan"]); scanRefresh.restart() }
 
   Process {
@@ -96,7 +98,9 @@ Singleton {
     command: [root.wifiScript, "status"]
     stdout: StdioCollector {
       onStreamFinished: {
-        try { root.wifi = JSON.parse(text) } catch (e) {}
+        // only when something changed: a new list rebuilds the rows
+        if (text === root.wifiText) return
+        try { root.wifi = JSON.parse(text); root.wifiText = text } catch (e) {}
       }
     }
   }

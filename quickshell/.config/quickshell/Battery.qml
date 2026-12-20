@@ -33,7 +33,8 @@ Module {
   }
 
   text: capacity + (charging ? " \u{f0e7}" : "")
-  padRight: Theme.pad + 8      // the bar's right edge (margin-right in waybar)
+  padLeft: 6
+  padRight: 6
   color: critical ? Theme.fg0
        : warning ? Theme.yellowB
        : plugged ? Theme.blueB

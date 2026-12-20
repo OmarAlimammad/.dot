@@ -20,6 +20,8 @@ Module {
   // Keep the sink's and the mic's volume and mute state live.
   PwObjectTracker { objects: [root.sink, root.source] }
 
+  padLeft: 6
+  padRight: 6
   text: muted ? "Muted" : volume + (bluetooth ? " \u{f00af}" : "")
   color: muted ? Theme.bg3 : Theme.yellow
 

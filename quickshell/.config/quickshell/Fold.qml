@@ -12,16 +12,18 @@ Item {
   property var buttons: []             // [{ label, act }]
   property string error: ""
   property string empty: ""            // shown instead of the rows when set
+  property int gap: 12                 // space above it, part of the slide
   default property alias rows: list.data
 
   width: parent?.width ?? 0
-  height: open ? body.implicitHeight : 0
+  height: open ? body.implicitHeight + gap : 0
   visible: height > 0
   clip: true
   Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
   Rectangle {
     id: body
+    y: root.gap
     width: parent.width
     implicitHeight: inner.implicitHeight + 12
     color: Theme.bg0h
