@@ -98,6 +98,7 @@ Row {
   }
 
   Module {
+    id: gear
     readonly property bool any: Toggles.on.length > 0 || Notifs.dnd
     text: "\u{f0493}"
     color: any ? Theme.yellowB : Theme.fg4
@@ -113,5 +114,36 @@ Row {
     ]
     tipHint: "click  menu (SUPER + S)"
     onClicked: root.run("pkill -x rofi || " + root.s + "toggles.sh")
+
+    // Turns slowly while hovered. On leave it eases on to the next tooth
+    // (the cog repeats every 45°), so it stops where it looks like it started.
+    NumberAnimation {
+      id: spin
+      target: gear
+      property: "textRotation"
+      duration: 2400
+      loops: Animation.Infinite
+    }
+    NumberAnimation {
+      id: settle
+      target: gear
+      property: "textRotation"
+      duration: 350
+      easing.type: Easing.OutCubic
+    }
+    onHoveredChanged: {
+      if (hovered) {
+        settle.stop()
+        textRotation %= 360
+        spin.from = textRotation
+        spin.to = textRotation + 360
+        spin.restart()
+      } else {
+        spin.stop()
+        settle.from = textRotation
+        settle.to = Math.ceil(textRotation / 45) * 45
+        settle.restart()
+      }
+    }
   }
 }

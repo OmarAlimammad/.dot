@@ -12,6 +12,7 @@ Item {
   property string icon: ""            // drawn before the text, same colour
   property color color: Theme.fg1
   property real textOpacity: 1
+  property real textRotation: 0       // degrees, around the text's center
   property int padLeft: Theme.pad
   property int padRight: Theme.pad
   property int minWidth: 0            // wider than the text: the text is centered
@@ -68,6 +69,8 @@ Item {
       font.bold: true
       anchors.verticalCenter: parent.verticalCenter
       renderType: Text.NativeRendering
+      rotation: root.textRotation
+      antialiasing: true
       Behavior on color { ColorAnimation { duration: 150 } }
     }
   }
