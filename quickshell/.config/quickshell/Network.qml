@@ -20,8 +20,11 @@ Module {
     return (i === 0 ? v.toFixed(0) : v.toFixed(1)) + " " + units[i]
   }
 
-  text: net.type === "wifi" ? "\u{f1eb}" : net.type === "ethernet" ? "\u{f0200}" : "\u{f05aa}"
-  color: net.type === "disconnected" ? Theme.redB : Theme.fg1
+  // Material Design icons, like the rest of the bar (one size); the signal
+  // strength is in the card
+  minWidth: 34
+  text: net.type === "ethernet" ? "\u{f0200}" : net.type === "wifi" ? "\u{f05a9}" : "\u{f05aa}"
+  color: net.type === "disconnected" ? Theme.redB : Theme.green
 
   tipIcon: text
   tipAccent: net.type === "disconnected" ? Theme.redB : Theme.greenB

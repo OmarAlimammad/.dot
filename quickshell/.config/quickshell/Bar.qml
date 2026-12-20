@@ -62,6 +62,7 @@ PanelWindow {
       Volume {}
       Battery {}
       Controls {}
+      Item { width: 10; height: 1 }   // the bar's right edge
     }
   }
 }

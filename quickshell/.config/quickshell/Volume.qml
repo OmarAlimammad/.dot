@@ -1,5 +1,5 @@
-// Volume.qml — a speaker icon whose waves show the default output's volume
-// (crossed out when muted, headphones on Bluetooth; the % is in the card).
+// Volume.qml — a speaker icon for the default output (crossed out when
+// muted, headphones on Bluetooth; the % is in the card).
 // Wheel = ±1%, up to 100%.
 // Click opens the settings panel, right-click mutes. Straight from PipeWire.
 
@@ -21,11 +21,11 @@ Module {
   // Keep the sink's and the mic's volume and mute state live.
   PwObjectTracker { objects: [root.sink, root.source] }
 
-  // icons only: the speaker's waves show the level (headphones on Bluetooth)
-  text: muted ? "\u{f075f}"
-      : bluetooth ? "\u{f02cb}"
-      : volume >= 60 ? "\u{f057e}" : volume >= 25 ? "\u{f0580}" : "\u{f057f}"
-  color: muted ? Theme.bg4 : Theme.fg1
+  // one speaker (crossed out when muted, headphones on Bluetooth): the
+  // level glyphs differ in size, so the level is in the card instead
+  minWidth: 34
+  text: muted ? "\u{f075f}" : bluetooth ? "\u{f02cb}" : "\u{f057e}"
+  color: muted ? Theme.bg4 : Theme.yellow
 
   tipIcon: text
   tipAccent: Theme.yellowB

@@ -33,18 +33,65 @@ Module {
     }
   }
 
-  // icons only: the battery's fill in tens, with a bolt while plugged in
-  readonly property int tens: Math.max(1, Math.min(10, Math.round(capacity / 10)))
-  text: plugged
-        ? ["\u{f089c}", "\u{f0086}", "\u{f0087}", "\u{f0088}", "\u{f089d}",
-           "\u{f0089}", "\u{f089e}", "\u{f008a}", "\u{f008b}", "\u{f0085}"][tens - 1]
-        : tens === 10 ? "\u{f0079}"
-        : String.fromCodePoint(0xf007a + tens - 1)
+  // icons only: a small horizontal battery drawn below (the glyphs are
+  // vertical and grow with the bolt, so they never matched the others).
+  // On battery it's filled to the charge; plugged in, it's an outline with
+  // a bolt inside.
+  minWidth: 34
+  text: ""
   color: critical ? Theme.fg0
        : warning ? Theme.yellowB
-       : Theme.fg1
+       : Theme.blueB
 
-  tipIcon: text
+  Item {
+    id: cell
+    anchors.centerIn: parent
+    width: 19
+    height: 11
+
+    Rectangle {                      // the body
+      id: body
+      width: 17
+      height: 11
+      radius: 2
+      color: "transparent"
+      border.width: 2
+      border.color: root.color
+      Behavior on border.color { ColorAnimation { duration: 150 } }
+
+      Rectangle {                    // the charge
+        visible: !root.plugged
+        x: 3
+        y: 3
+        width: Math.max(1, Math.round((parent.width - 6) * Math.min(1, root.capacity / 100)))
+        height: parent.height - 6
+        color: root.color
+        Behavior on width { NumberAnimation { duration: 300 } }
+      }
+    }
+    Rectangle {                      // the tip
+      x: 17
+      y: 3
+      width: 2
+      height: 5
+      color: root.color
+    }
+    Text {                           // the bolt
+      visible: root.plugged
+      anchors.centerIn: body
+      text: "\u{f140b}"
+      color: root.color
+      font.family: Theme.font
+      font.pixelSize: 12
+      font.bold: true
+      renderType: Text.NativeRendering
+    }
+  }
+
+  tipIcon: charging ? "\u{f0084}"
+         : capacity >= 95 ? "\u{f0079}"
+         : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(capacity / 10) - 1)))
+
   tipAccent: critical ? Theme.redB : warning ? Theme.yellowB : Theme.blueB
   tipTitle: "Battery · " + capacity + "%"
   tipMeter: capacity / 100
