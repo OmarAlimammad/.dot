@@ -9,9 +9,9 @@ hl.config({
     border_size      = 2,
 
     col              = {
-      -- gruvbox yellow, the accent the OSD and the panels use: the focused
-      -- window stands out; the rest fade into bg1. (Before: gray 928374.)
-      active_border   = "rgba(d79921ff)",
+      -- gruvbox gray: focused window is a light gray frame, the rest fade into bg1
+      -- (yellow d79921 was tried on 2026-12-20 and rejected)
+      active_border   = "rgba(928374ff)",
       inactive_border = "rgba(3c3836ff)",
     },
 
