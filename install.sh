@@ -14,7 +14,8 @@ packages=(
   wl-clipboard cliphist
   hyprlock hypridle hyprshot hyprsunset
   hyprpm cmake meson cpio pkgconf git
-  brave-bin spotify-adblock
+  brave-bin
+  cliamp-bin yt-dlp                    # music: YouTube Music in the terminal
   vesktop-bin
   yazi fzf
   libreoffice-fresh
@@ -31,7 +32,7 @@ cd ..
 
 paru -Syu --needed --noconfirm "${packages[@]}"
 
-stow ghostty hypr nvim quickshell tmux yazi zsh
+stow cliamp ghostty hypr nvim quickshell tmux yazi zsh
 
 # Wi-Fi (iwd), Bluetooth and power profiles run as services
 sudo systemctl enable --now iwd bluetooth power-profiles-daemon

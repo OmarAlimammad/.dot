@@ -199,7 +199,7 @@ New columns open 95% wide.
 | `SUPER + Space` | switch keyboard layout us ↔ az |
 | `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
-| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) |
+| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, now playing (cliamp) and the toggles (do not disturb, caffeine, night light, grayscale, layout) |
 | `SUPER + B` | show / hide the bar |
 | `SUPER + M` | notification history |
 
@@ -229,7 +229,7 @@ Do-not-disturb is the bell in the bar.
 | `modules/windowrules.lua` | window rules |
 | `modules/layerrules.lua` | layer rules (blur behind the bar, OSD, menus, notifications) |
 | `hyprlock.conf` | lock screen (clock, date, now playing with clickable controls, password box, keyboard layout) |
-| `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify only) |
+| `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (cliamp only) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell's OSD); `osd.sh show` for the toggles |
 | `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
@@ -264,7 +264,7 @@ down in one place (`SettingsPanel.qml`):
   disconnect / forget. `iwctl` and blueman are a button away.
 - do not disturb · caffeine · night light · grayscale · layout
 - volume (▾ = pick the output), microphone and brightness sliders; click an icon to mute
-- Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
+- cliamp (YouTube Music): cover, controls, a seek bar to click, and cava bars dancing behind it
 - lock · suspend · log out · reboot · shut down (all but lock: click twice; the first click asks "Sure?")
 
 **Keyboard**: ↑ ↓ (or `j` `k`, Tab) move between rows and ← → (`h` `l`) along a row,
@@ -283,7 +283,7 @@ critical ones (low battery). `qs ipc call notifs panel` opens the panel from a k
 
 It's QML in `quickshell/.config/quickshell/`, one file per module (`Bar.qml` lays them
 out, `Theme.qml` has the colours). Quickshell reloads itself when you save a file.
-Volume, battery, workspaces and Spotify come straight from PipeWire, UPower, Hyprland
+Volume, battery, workspaces and cliamp come straight from PipeWire, UPower, Hyprland
 and MPRIS; the toggles are rechecked when a script runs `qs ipc call bar refresh`.
 
 Everything is quickshell now: the bar, OSD, notifications, menus (`emoji.txt` is

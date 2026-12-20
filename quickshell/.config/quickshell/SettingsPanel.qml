@@ -6,7 +6,7 @@
 //   [ Wi-Fi ▾ ] [ Bluetooth ▾ ]         ▾ unfolds the networks / devices
 //   do not disturb · caffeine · night light · grayscale · layout
 //   volume ▾ (the outputs) · microphone · brightness
-//   Spotify: cover, track, controls, seek bar, cava bars behind
+//   cliamp (YouTube Music): cover, track, controls, seek bar, cava bars behind
 //   lock · suspend · log out · reboot · shut down (all but lock: click twice)
 //
 // Click outside or press Esc to close.
@@ -117,10 +117,11 @@ PanelWindow {
          : signal >= 25 ? "\u{f0922}" : "\u{f091f}"
   }
 
-  // ── Spotify ────────────────────────────────────────────────────────────────
+  // ── cliamp ─────────────────────────────────────────────────────────────────
+  // a second cliamp (TUI next to a --daemon) registers as cliamp.instance<pid>
   readonly property MprisPlayer player: {
     for (const p of Mpris.players.values)
-      if (p.dbusName === "org.mpris.MediaPlayer2.spotify") return p
+      if (p.dbusName?.startsWith("org.mpris.MediaPlayer2.cliamp")) return p
     return null
   }
   readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
@@ -128,7 +129,7 @@ PanelWindow {
     s = Math.max(0, Math.floor(s))
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
   }
-  // Spotify only reports the position when asked
+  // MPRIS players only report the position when asked
   Timer {
     running: panel.playing
     repeat: true
@@ -738,7 +739,7 @@ PanelWindow {
         }
       }
 
-      // ── Spotify ──────────────────────────────────────────────────────────
+      // ── cliamp ───────────────────────────────────────────────────────────
       Rectangle {
         id: media
         visible: panel.player !== null && (panel.player.trackTitle ?? "") !== ""

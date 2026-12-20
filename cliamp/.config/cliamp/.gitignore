@@ -1,0 +1,6 @@
+# cliamp writes its log, socket, plugins and credentials here: keep only the config
+*
+!.gitignore
+!config.toml
+!themes/
+!themes/*.toml

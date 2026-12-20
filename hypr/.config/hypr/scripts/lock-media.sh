@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Now-playing text and controls for hyprlock (hyprlock.conf calls this every second).
-# Prints nothing when Spotify is not running, so the lock screen stays clean.
+# Prints nothing when cliamp is not running, so the lock screen stays clean.
 #
 # usage: lock-media.sh title | artist | prev | toggle | next
 
-# Spotify only, same as waybar (browser video, mpv, … are ignored)
-PLAYER=(-p spotify)
+# cliamp only, same as the settings panel (browser video, mpv, … are ignored)
+PLAYER=(-p cliamp)
 
 status=$(playerctl "${PLAYER[@]}" status 2>/dev/null)
 [ "$status" = "Playing" ] || [ "$status" = "Paused" ] || exit 0
