@@ -1,9 +1,0 @@
-# cliamp: terminal music player, YouTube Music instead of Spotify
-# docs: https://github.com/bjarneo/cliamp/tree/main/docs
-
-theme = "gruvbox"
-provider = "ytmusic"          # open straight into YouTube Music (plugin: cliamp/provider-ytmusic)
-visualizer = "Bars"
-
-[plugins.ytmusic]
-cookies_from = "brave"        # your library / playlists come from the YouTube sign-in in Brave

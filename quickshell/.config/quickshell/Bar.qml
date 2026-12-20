@@ -1,5 +1,5 @@
 // Bar.qml — the top bar:
-//   left:   scratchpad + workspaces (now playing is in the settings panel)
+//   left:   scratchpad + workspaces (Spotify is in the settings panel)
 //   center: clock
 //   right:  notifications bell, volume | battery | the gear at the edge
 //           (all but the bell open the settings panel; Wi-Fi is in there)
