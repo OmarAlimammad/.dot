@@ -51,7 +51,7 @@ Row {
         tipIcon: text
         tipTitle: "Caffeine · " + root.onOff(Toggles.caffeine)
         tip: Toggles.caffeine ? "The screen won't dim, lock or sleep" : "Dims at 2 min, locks at 3"
-        onClicked: root.run(root.s + "caffeine.sh --toggle")
+        onClicked: Toggles.toggleCaffeine()
       }
 
       Module {

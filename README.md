@@ -238,11 +238,11 @@ Do-not-disturb is the bell in the bar.
 | `scripts/powermenu.sh` | the power menu (`SUPER + M`) |
 | `scripts/menu.sh` | opens a menu (`apps`, `clipboard`, `emoji`, `keybinds`, `toggles`, `power`): quickshell's, or rofi's when quickshell is off |
 | `scripts/toggles.sh` | the rofi toggles menu (fallback) |
-| `scripts/caffeine.sh` | stops/starts hypridle and tells the bar to update |
+| `scripts/caffeine.sh` | caffeine on/off: asks quickshell, which holds an idle inhibitor so hypridle waits; without quickshell it stops/starts hypridle |
 | `scripts/dnd.sh` | do-not-disturb toggle + the bell in the bar |
 | `scripts/sunset.sh` | night light toggle |
 | `scripts/grayscale.sh` | grayscale shader toggle |
-| `scripts/battery.sh` | low-battery notification at 30% |
+| `scripts/battery.sh` | low-battery notification at 30%, only in waybar mode (quickshell's `BatteryWatch.qml` does it otherwise) |
 
 ### Rules worth knowing (in `modules/windowrules.lua`)
 - pavucontrol, blueman, nwg-look and the Wi-Fi terminal open **floating and centered**.

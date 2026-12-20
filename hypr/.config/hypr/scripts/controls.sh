@@ -10,7 +10,11 @@
 # redrawn on RTMIN+8; the layout icon on RTMIN+10, which Hyprland also sends on
 # every workspace switch (helpers.lua), since the layout is per workspace.
 
-caffeine_on()  { ! pgrep -x hypridle >/dev/null; }   # caffeine = hypridle stopped
+caffeine_on() { # quickshell's caffeine, or (waybar mode) hypridle stopped
+  local s
+  if s=$(qs ipc call caffeine state 2>/dev/null); then [ "$s" = true ]
+  else ! pgrep -x hypridle >/dev/null; fi
+}
 dnd_on() {     # quickshell's do-not-disturb, or mako's when it isn't running
   local s
   if s=$(qs ipc call notifs dnd 2>/dev/null); then [ "$s" = true ]

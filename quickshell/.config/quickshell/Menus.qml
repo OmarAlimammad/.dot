@@ -248,7 +248,7 @@ Singleton {
       act: () => { Notifs.toggleDnd(); return true } },
     { icon: "\u{f0f4}", title: "Caffeine", on: Toggles.caffeine,
       sub: Toggles.caffeine ? "no dimming, lock or sleep" : "dims at 2 min, locks at 3",
-      act: () => { root.run(root.scripts + "caffeine.sh --toggle"); return true } },
+      act: () => { Toggles.toggleCaffeine(); return true } },
     { icon: "\u{f0594}", title: "Night light", on: Toggles.night,
       sub: Toggles.night ? "warm screen, 3500K" : "normal colours",
       act: () => { root.run(root.scripts + "sunset.sh"); return true } },

@@ -1,78 +1,63 @@
 #!/usr/bin/env bash
+# Caffeine: keep the screen from dimming, locking and sleeping.
+#
+# With quickshell running, caffeine is quickshell's: it holds a Wayland idle
+# inhibitor and hypridle (still running) waits; quickshell shows the OSD.
+# Without quickshell (waybar mode) the old way: stop hypridle / start it again.
+#
+# usage: caffeine.sh [--toggle] | --enable | --disable | --status | --waybar
 
-# Caffeine/Idle Inhibitor toggle script for Hyprland
-# Allows manual toggling of hypridle to keep the system awake.
+osd() { "$HOME/.config/hypr/scripts/osd.sh" show "$1"; }
+
+# "true" / "false" from quickshell; fails when quickshell isn't running
+qs_state() { qs ipc call caffeine state 2>/dev/null; }
+
+is_on() {
+  local s
+  if s=$(qs_state); then [ "$s" = true ]
+  else ! pgrep -x hypridle >/dev/null
+  fi
+}
 
 enable_caffeine() {
-    if pgrep -x "hypridle" > /dev/null; then
-        pkill -x hypridle
-        # Wait (at most 2 s) for it to exit, or waybar redraws too early and
-        # still shows caffeine off.
-        for _ in $(seq 40); do pgrep -x hypridle >/dev/null || break; sleep 0.05; done
-    fi
-    "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0176  caffeine on · no lock or sleep'
+  if qs_state >/dev/null; then qs ipc call caffeine set true >/dev/null; return; fi
+  if pgrep -x hypridle >/dev/null; then
+    pkill -x hypridle
+    # Wait (at most 2 s) for it to exit, or waybar redraws too early and
+    # still shows caffeine off.
+    for _ in $(seq 40); do pgrep -x hypridle >/dev/null || break; sleep 0.05; done
+  fi
+  osd $'\U000f0176  caffeine on'
 }
 
 disable_caffeine() {
-    if ! pgrep -x "hypridle" > /dev/null; then
-        # Start hypridle in the background, fully detached
-        nohup hypridle >/dev/null 2>&1 &
-        disown
-        # Wait a tiny bit to make sure it starts successfully
-        sleep 0.1
-    fi
-    "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0176  caffeine off'
-}
-
-toggle_caffeine() {
-    if pgrep -x "hypridle" > /dev/null; then
-        enable_caffeine
-    else
-        disable_caffeine
-    fi
+  if qs_state >/dev/null; then qs ipc call caffeine set false >/dev/null; return; fi
+  if ! pgrep -x hypridle >/dev/null; then
+    setsid -f hypridle >/dev/null 2>&1 </dev/null
+    sleep 0.1
+  fi
+  osd $'\U000f0176  caffeine off'
 }
 
 # Redraw the controls drawer: waybar (signal 8, see controls.sh) or quickshell.
-refresh_waybar() {
-    pkill -RTMIN+8 -x waybar 2>/dev/null
-    qs ipc call bar refresh >/dev/null 2>&1   # quickshell (bar.sh)
+refresh_bar() {
+  pkill -RTMIN+8 -x waybar 2>/dev/null
+  qs ipc call bar refresh >/dev/null 2>&1
 }
 
-status_caffeine() {
-    if pgrep -x "hypridle" > /dev/null; then
-        echo "Inactive" # Caffeine is inactive (hypridle is running)
+case "${1:---toggle}" in
+  --enable)  enable_caffeine; refresh_bar ;;
+  --disable) disable_caffeine; refresh_bar ;;
+  --status)  if is_on; then echo Active; else echo Inactive; fi ;;
+  --waybar)
+    if is_on; then
+      echo '{"text": "", "alt": "active", "class": "active", "tooltip": "Caffeine Active"}'
     else
-        echo "Active" # Caffeine is active (hypridle is paused/stopped)
+      echo '{"text": "", "alt": "inactive", "class": "inactive", "tooltip": "Caffeine Inactive"}'
     fi
-}
-
-status_json() {
-    if pgrep -x "hypridle" > /dev/null; then
-        # Caffeine is inactive (hypridle is running)
-        echo '{"text": "", "alt": "inactive", "class": "inactive", "tooltip": "Caffeine Inactive"}'
-    else
-        # Caffeine is active (hypridle is stopped)
-        echo '{"text": "", "alt": "active", "class": "active", "tooltip": "Caffeine Active"}'
-    fi
-}
-
-case "$1" in
-    --enable)
-        enable_caffeine
-        refresh_waybar
-        ;;
-    --disable)
-        disable_caffeine
-        refresh_waybar
-        ;;
-    --status)
-        status_caffeine
-        ;;
-    --waybar)
-        status_json
-        ;;
-    --toggle|*)
-        toggle_caffeine
-        refresh_waybar
-        ;;
+    ;;
+  --toggle|*)
+    if is_on; then disable_caffeine; else enable_caffeine; fi
+    refresh_bar
+    ;;
 esac

@@ -9,6 +9,7 @@
 //   osd popup "<icon>  <text>" <n>  show the OSD (n = 0-100, -1 for no bar)
 //   notifs dnd / toggleDnd / setDnd <true|false> / panel / clear / dismiss
 //   menu toggle <apps|clipboard|emoji|keybinds|toggles|power> / close
+//   caffeine state / toggle / set <true|false>
 
 import QtQuick
 import Quickshell
@@ -21,6 +22,8 @@ ShellRoot {
   }
 
   Popups {}
+
+  BatteryWatch {}
 
   LazyLoader {
     active: Notifs.panelOpen
@@ -50,6 +53,14 @@ ShellRoot {
     function panel(): void { Notifs.panelOpen = !Notifs.panelOpen }
     function clear(): void { Notifs.clearAll() }
     function dismiss(): void { Notifs.dismissLatest() }
+  }
+
+  // caffeine.sh (and controls.sh's caffeine_on) use these when quickshell runs
+  IpcHandler {
+    target: "caffeine"
+    function state(): string { return Toggles.caffeine ? "true" : "false" }
+    function toggle(): void { Toggles.toggleCaffeine() }
+    function set(on: bool): void { Toggles.setCaffeine(on) }
   }
 
   // apps / clipboard / emoji / keybinds / toggles / power (see Menus.qml)

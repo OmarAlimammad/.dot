@@ -2,10 +2,15 @@ pragma Singleton
 // Toggles.qml — what the controls drawer shows: caffeine, night light,
 // grayscale and the workspace layout. (Do not disturb lives in Notifs.qml.)
 //
-// The checks are the ones in hypr/scripts/controls.sh (sourced, so they live in
-// one place), run in a single shell. They rerun when a toggle script calls
-// `qs ipc call bar refresh`, when the bar starts, and every 30 s as a fallback.
-// The layout needs no shell: it comes from Hyprland's own workspace data.
+// Caffeine is quickshell's own: while it is on, the bar holds a Wayland idle
+// inhibitor (Bar.qml), and hypridle, which keeps running, simply waits: no
+// dimming, lock or sleep. (Without quickshell, caffeine.sh stops hypridle.)
+//
+// Night light and grayscale are checked with the functions in
+// hypr/scripts/controls.sh (sourced, so they live in one place), in one shell.
+// The check reruns when a toggle script calls `qs ipc call bar refresh`, when
+// the bar starts, and every 30 s as a fallback. The layout needs no shell: it
+// comes from Hyprland's own workspace data.
 
 import QtQuick
 import Quickshell
@@ -15,9 +20,21 @@ import Quickshell.Hyprland
 Singleton {
   id: root
 
-  property bool caffeine: false
+  // Caffeine survives config reloads (not restarts).
+  PersistentProperties {
+    id: persist
+    reloadableId: "toggles"
+    property bool caffeine: false
+  }
+  readonly property bool caffeine: persist.caffeine
   property bool night: false
   property bool grayscale: false
+
+  function setCaffeine(on) {
+    persist.caffeine = on
+    Osd.show(on ? "\u{f0176}  caffeine on" : "\u{f0176}  caffeine off", -1)
+  }
+  function toggleCaffeine() { setCaffeine(!persist.caffeine) }
 
   readonly property string layout: {
     const l = Hyprland.focusedWorkspace?.lastIpcObject?.tiledLayout
@@ -46,19 +63,32 @@ Singleton {
   Process {
     id: check
     command: ["bash", "-c",
-      'source "$0"; for f in caffeine_on night_on grayscale_on; do "$f" && echo 1 || echo 0; done',
+      'source "$0"; for f in night_on grayscale_on; do "$f" && echo 1 || echo 0; done',
       root.scripts + "controls.sh"]
     stdout: StdioCollector {
       onStreamFinished: {
         const v = text.trim().split("\n")
-        if (v.length === 3) {
-          root.caffeine = v[0] === "1"
-          root.night = v[1] === "1"
-          root.grayscale = v[2] === "1"
+        if (v.length === 2) {
+          root.night = v[0] === "1"
+          root.grayscale = v[1] === "1"
         }
       }
     }
     onExited: if (root.again) { root.again = false; running = true }
+  }
+
+  // hypridle must run for the inhibitor to mean anything. If it isn't running
+  // when quickshell starts, caffeine was on the old way (hypridle stopped, or
+  // waybar mode): keep caffeine on, the new way, and start hypridle again.
+  Process {
+    id: idleCheck
+    running: true
+    command: ["pgrep", "-x", "hypridle"]
+    onExited: code => {
+      if (code === 0) return
+      persist.caffeine = true
+      Quickshell.execDetached(["hypridle"])
+    }
   }
 
   Timer {
