@@ -203,6 +203,7 @@ New columns open 95% wide.
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
 | `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) |
 | `SUPER + B` | show / hide the bar |
+| `SUPER + M` | notification history |
 
 Do-not-disturb is the bell in the bar.
 
@@ -266,7 +267,7 @@ toggle is on), with small dots between. Hover them for a card with the details.
 
 **Settings panel**: `SUPER + S`, or click the gear, volume or battery and every control drops
 down in one place (`SettingsPanel.qml`):
-- battery and time left; the power profile (saver · balanced · performance)
+- battery and time left, and the notifications button (how many; click = the history); the power profile (saver · balanced · performance)
 - Wi-Fi and Bluetooth tiles: click = on / off, ▾ = the networks / devices. Click a network
   to join it (a new one asks for its password), a device to connect or pair it; hover for
   disconnect / forget. `iwctl` and blueman are a button away.
@@ -274,6 +275,11 @@ down in one place (`SettingsPanel.qml`):
 - volume (▾ = pick the output), microphone and brightness sliders; click an icon to mute
 - Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
 - lock · suspend · log out · reboot · shut down (all but lock: click twice; the first click asks "Sure?")
+
+**Keyboard**: ↑ ↓ (or `j` `k`, Tab) move between rows and ← → (`h` `l`) along a row,
+with a yellow outline on what's chosen (from the first arrow press); Enter clicks it.
+On a slider ← → change it; on the volume Enter mutes and Space unfolds the outputs.
+Esc backs out of a "Sure?" or a password first, then closes.
 
 Click outside or press Esc to close. `qs ipc call settings toggle` (or
 `unfold wifi|bluetooth|output`) opens it from a keybind.

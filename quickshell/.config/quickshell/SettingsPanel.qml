@@ -1,7 +1,7 @@
 // SettingsPanel.qml — every control in one place, dropping down in the
 // top-right corner (state in Settings.qml):
 //
-//   battery and time left
+//   battery and time left · the notifications button (the history)
 //   power profile: saver | balanced | performance
 //   [ Wi-Fi ▾ ] [ Bluetooth ▾ ]         ▾ unfolds the networks / devices
 //   do not disturb · caffeine · night light · grayscale · layout
@@ -10,6 +10,11 @@
 //   lock · suspend · log out · reboot · shut down (all but lock: click twice)
 //
 // Click outside or press Esc to close.
+//
+// Keyboard: ↑ ↓ (or j k, Tab) move between rows, ← → (h l) along a row and
+// change a slider, Enter clicks what has the yellow outline. On the volume,
+// Enter mutes and Space unfolds the outputs. The outline shows from the first
+// arrow press.
 
 import QtQuick
 import Quickshell
@@ -142,6 +147,129 @@ PanelWindow {
     onRunningChanged: if (!running) panel.bars = []
   }
 
+  // ── actions (the mouse and the keyboard both use these) ─────────────────────
+  function openNotifs() { Notifs.panelOpen = true }      // closes this panel
+  function wifiToggle() { if (wifi.available) Settings.setWifiPower(!wifi.powered) }
+  function btToggle() { if (adapter) adapter.enabled = !adapter.enabled }
+  function netAction(n) { n.connected ? Settings.disconnect() : Settings.forget(n) }
+  function devClick(d) {
+    if (d.connected) return
+    if (d.paired) d.connect()
+    else { d.trusted = true; d.pair() }
+  }
+  function devAction(d) { d.connected ? d.disconnect() : d.forget() }
+  function setVolume(v) {
+    if (sinkReady) { sink.audio.muted = false; sink.audio.volume = Math.max(0, Math.min(1, v)) }
+  }
+  function toggleMute() { if (sinkReady) sink.audio.muted = !sink.audio.muted }
+  function setMic(v) {
+    if (sourceReady) { source.audio.muted = false; source.audio.volume = Math.max(0, Math.min(1, v)) }
+  }
+  function toggleMic() { if (sourceReady) source.audio.muted = !source.audio.muted }
+
+  readonly property var wifiButtons: [
+    { label: "\u{f0450}  scan", act: () => Settings.scanWifi() },
+    { label: "iwctl", act: () => { Settings.open = false
+        Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"]) } },
+  ]
+  readonly property var btButtons: [
+    { label: adapter?.discovering ? "stop" : "\u{f0450}  search",
+      act: () => { if (adapter && btOn) adapter.discovering = !adapter.discovering } },
+    { label: "blueman", act: () => { Settings.open = false; Quickshell.execDetached(["blueman-manager"]) } },
+  ]
+  readonly property var outButtons: [
+    { label: "pavucontrol", act: () => { Settings.open = false; Quickshell.execDetached(["pavucontrol"]) } },
+  ]
+  readonly property var toggleActs: [
+    () => Notifs.toggleDnd(), () => Toggles.toggleCaffeine(), () => Toggles.toggleNight(),
+    () => Toggles.toggleGrayscale(), () => Toggles.toggleLayout(),
+  ]
+  readonly property var mediaButtons: [
+    { icon: "\u{f04ae}", act: () => player.previous() },
+    { icon: playing ? "\u{f03e4}" : "\u{f040a}", act: () => player.togglePlaying(), big: true },
+    { icon: "\u{f04ad}", act: () => player.next() },
+  ]
+  readonly property var powerItems: [
+    { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "pidof hyprlock || hyprlock", confirm: false },
+    { key: "suspend", icon: "\u{f04b2}", title: "Suspend", cmd: "systemctl suspend", confirm: true },
+    { key: "logout", icon: "\u{f0343}", title: "Log out", cmd: 'loginctl terminate-user "$USER"', confirm: true },
+    { key: "reboot", icon: "\u{f0709}", title: "Reboot", cmd: "systemctl reboot", confirm: true },
+    { key: "shutdown", icon: "\u{f0425}", title: "Shut down", cmd: "systemctl poweroff", confirm: true },
+  ]
+
+  // what the unfolded lists show (the keyboard walks these)
+  readonly property var shownNets: wifiOn && Settings.section === "wifi" ? (wifi.networks ?? []).slice(0, 8) : []
+  readonly property var shownDevs: btOn && Settings.section === "bluetooth" ? btDevices.slice(0, 8) : []
+  readonly property var shownOuts: Settings.section === "output" ? outputs : []
+
+  // ── keyboard ───────────────────────────────────────────────────────────────
+  // The rows top to bottom, each with how many stops it has. The outline is
+  // on (navId, navC); navId "" = not shown yet.
+  readonly property var navRows: {
+    const r = [{ id: "notif", n: 1 }, { id: "profile", n: profiles.items.length }, { id: "net", n: 4 }]
+    if (Settings.section === "wifi") {
+      r.push({ id: "wifibtn", n: wifiButtons.length })
+      shownNets.forEach((x, i) => r.push({ id: "wifi:" + i, n: x.connected || x.known ? 2 : 1 }))
+    }
+    if (Settings.section === "bluetooth") {
+      r.push({ id: "btbtn", n: btButtons.length })
+      shownDevs.forEach((d, i) => r.push({ id: "bt:" + i, n: d.connected || d.paired ? 2 : 1 }))
+    }
+    r.push({ id: "toggles", n: 5 }, { id: "vol", n: 1, slider: true })
+    if (Settings.section === "output") {
+      r.push({ id: "outbtn", n: outButtons.length })
+      shownOuts.forEach((o, i) => r.push({ id: "out:" + i, n: 1 }))
+    }
+    if (sourceReady) r.push({ id: "mic", n: 1, slider: true })
+    if (Settings.brightness >= 0) r.push({ id: "bright", n: 1, slider: true })
+    if (media.visible) r.push({ id: "media", n: 3 })
+    r.push({ id: "power", n: 5 })
+    return r
+  }
+  property string navId: ""
+  property int navC: 0
+  function nf(id, c) { return navId === id && navC === (c ?? 0) }
+
+  function moveRow(d) {
+    if (navId === "") { navId = navRows[d > 0 ? 0 : navRows.length - 1].id; navC = 0; return }
+    let i = navRows.findIndex(r => r.id === navId)
+    i = Math.max(0, Math.min(navRows.length - 1, (i < 0 ? 0 : i) + d))
+    navId = navRows[i].id
+    navC = Math.min(navC, navRows[i].n - 1)
+  }
+  function side(d) {
+    const row = navRows.find(r => r.id === navId)
+    if (!row) { moveRow(1); return }
+    if (row.id === "vol") setVolume((sinkReady ? sink.audio.volume : 0) + d * 0.05)
+    else if (row.id === "mic") setMic((sourceReady ? source.audio.volume : 0) + d * 0.05)
+    else if (row.id === "bright") Settings.setBrightness(Settings.brightness + d * 5)
+    else navC = Math.max(0, Math.min(row.n - 1, navC + d))
+  }
+  function activate(space) {
+    const id = navId, c = navC
+    const at = (list, prefix) => list[parseInt(id.slice(prefix.length))]
+    if (id === "notif") openNotifs()
+    else if (id === "profile") PowerProfiles.profile = profiles.items[c].p
+    else if (id === "net") [wifiToggle, () => Settings.unfold("wifi"), btToggle, () => Settings.unfold("bluetooth")][c]()
+    else if (id === "wifibtn") wifiButtons[c].act()
+    else if (id === "btbtn") btButtons[c].act()
+    else if (id === "outbtn") outButtons[c].act()
+    else if (id.startsWith("wifi:")) { const n = at(shownNets, "wifi:"); if (n) c === 0 ? Settings.connect(n) : netAction(n) }
+    else if (id.startsWith("bt:")) { const d = at(shownDevs, "bt:"); if (d) c === 0 ? devClick(d) : devAction(d) }
+    else if (id.startsWith("out:")) { const o = at(shownOuts, "out:"); if (o) Pipewire.preferredDefaultAudioSink = o }
+    else if (id === "toggles") toggleActs[c]()
+    else if (id === "vol") space ? Settings.unfold("output") : toggleMute()
+    else if (id === "mic") toggleMic()
+    else if (id === "media") mediaButtons[c].act()
+    else if (id === "power") Settings.power(powerItems[c].key, powerItems[c].cmd, powerItems[c].confirm)
+  }
+
+  // the password box gives the keys back when it goes away
+  Connections {
+    target: Settings
+    function onAskingChanged() { if (Settings.asking === "") box.forceActiveFocus() }
+  }
+
   // ───────────────────────────────────────────────────────────────────────────
   Rectangle {
     id: box
@@ -151,6 +279,17 @@ PanelWindow {
     border.width: Theme.border
     border.color: Theme.bg1
     focus: true
+    Keys.onPressed: e => {
+      const k = e.key
+      if (k === Qt.Key_Down || k === Qt.Key_J || k === Qt.Key_Tab) panel.moveRow(1)
+      else if (k === Qt.Key_Up || k === Qt.Key_K || k === Qt.Key_Backtab) panel.moveRow(-1)
+      else if (k === Qt.Key_Left || k === Qt.Key_H) panel.side(-1)
+      else if (k === Qt.Key_Right || k === Qt.Key_L) panel.side(1)
+      else if (k === Qt.Key_Return || k === Qt.Key_Enter) panel.activate(false)
+      else if (k === Qt.Key_Space) panel.activate(true)
+      else return
+      e.accepted = true
+    }
     // Esc steps back first: a "Sure?" or a password prompt; then it closes.
     Keys.onEscapePressed: {
       if (Settings.confirming !== "") Settings.confirming = ""
@@ -218,6 +357,45 @@ PanelWindow {
           }
         }
 
+        // the notifications: the bell, how many, and the history on click
+        Rectangle {
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          width: notifRow.implicitWidth + 22
+          height: 34
+          color: nm.containsMouse ? Theme.bg2 : Theme.bg1
+          border.width: panel.nf("notif") ? 2 : 0
+          border.color: Theme.yellowB
+          Row {
+            id: notifRow
+            anchors.centerIn: parent
+            spacing: 7
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              text: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
+              color: Notifs.dnd ? Theme.orangeB : Notifs.history.length > 0 ? Theme.fg1 : Theme.fg4
+              font.family: Theme.font
+              font.pixelSize: 16
+              renderType: Text.NativeRendering
+            }
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              text: Notifs.history.length > 0 ? Notifs.history.length : "none"
+              color: Notifs.history.length > 0 ? Theme.fg1 : Theme.gray
+              font.family: Theme.font
+              font.pixelSize: 12
+              font.bold: Notifs.history.length > 0
+              renderType: Text.NativeRendering
+            }
+          }
+          MouseArea {
+            id: nm
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: panel.openNotifs()
+          }
+        }
       }
 
       // ── power profile ────────────────────────────────────────────────────
@@ -234,10 +412,13 @@ PanelWindow {
           model: profiles.items
           Rectangle {
             required property var modelData
+            required property int index
             readonly property bool on: PowerProfiles.profile === modelData.p
             width: (profiles.width - (profiles.items.length - 1) * profiles.spacing) / profiles.items.length
             height: 30
             color: on ? Theme.bg2 : pm.containsMouse ? Theme.bg2 : Theme.bg1
+            border.width: panel.nf("profile", index) ? 2 : 0
+            border.color: Theme.yellowB
             Rectangle {
               anchors.bottom: parent.bottom
               width: parent.width
@@ -297,7 +478,9 @@ PanelWindow {
                : panel.wifiNow ? panel.wifiNow.name
                : panel.wifi.state === "connecting" ? "connecting…" : "not connected"
             unfolded: Settings.section === "wifi"
-            onClicked: if (panel.wifi.available) Settings.setWifiPower(!panel.wifi.powered)
+            focused: panel.nf("net", 0)
+            chevFocused: panel.nf("net", 1)
+            onClicked: panel.wifiToggle()
             onChevronClicked: Settings.unfold("wifi")
           }
           Tile {
@@ -312,7 +495,9 @@ PanelWindow {
                : panel.btConnected.length === 0 ? "on"
                : panel.btConnected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ")
             unfolded: Settings.section === "bluetooth"
-            onClicked: if (panel.adapter) panel.adapter.enabled = !panel.adapter.enabled
+            focused: panel.nf("net", 2)
+            chevFocused: panel.nf("net", 3)
+            onClicked: panel.btToggle()
             onChevronClicked: Settings.unfold("bluetooth")
           }
         }
@@ -321,20 +506,21 @@ PanelWindow {
         Fold {
           open: Settings.section === "wifi"
           title: panel.wifi.scanning ? "Networks · scanning…" : "Networks"
-          buttons: [
-            { label: "\u{f0450}  scan", act: () => Settings.scanWifi() },
-            { label: "iwctl", act: () => { Settings.open = false
-                Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"]) } },
-          ]
+          buttons: panel.wifiButtons
+          focusIndex: panel.navId === "wifibtn" ? panel.navC : -1
           error: Settings.error
           empty: !panel.wifiOn ? "Wi-Fi is off" : (panel.wifi.networks ?? []).length === 0 ? "No networks found" : ""
 
           Repeater {
             model: panel.wifiOn ? (panel.wifi.networks ?? []).slice(0, 8) : []
             Column {
+              id: netItem
               required property var modelData
+              required property int index
               width: parent.width
               SettingsRow {
+                focused: panel.nf("wifi:" + netItem.index, 0)
+                actionFocused: panel.nf("wifi:" + netItem.index, 1)
                 icon: panel.wifiIcon(modelData.signal)
                 title: modelData.name
                 active: modelData.connected
@@ -345,7 +531,7 @@ PanelWindow {
                     : modelData.type === "open" ? "open" : "\u{f033e}"
                 action: modelData.connected ? "disconnect" : modelData.known ? "forget" : ""
                 onClicked: Settings.connect(modelData)
-                onActionClicked: modelData.connected ? Settings.disconnect() : Settings.forget(modelData)
+                onActionClicked: panel.netAction(modelData)
               }
               // the password, for a network iwd doesn't know yet
               Rectangle {
@@ -395,11 +581,8 @@ PanelWindow {
         Fold {
           open: Settings.section === "bluetooth"
           title: panel.adapter?.discovering ? "Devices · searching…" : "Devices"
-          buttons: [
-            { label: panel.adapter?.discovering ? "stop" : "\u{f0450}  search",
-              act: () => { if (panel.adapter && panel.btOn) panel.adapter.discovering = !panel.adapter.discovering } },
-            { label: "blueman", act: () => { Settings.open = false; Quickshell.execDetached(["blueman-manager"]) } },
-          ]
+          buttons: panel.btButtons
+          focusIndex: panel.navId === "btbtn" ? panel.navC : -1
           empty: !panel.adapter ? "No Bluetooth adapter" : !panel.btOn ? "Bluetooth is off"
                : panel.btDevices.length === 0 ? "No devices yet: search to find some" : ""
 
@@ -407,6 +590,9 @@ PanelWindow {
             model: panel.btOn ? panel.btDevices.slice(0, 8) : []
             SettingsRow {
               required property BluetoothDevice modelData
+              required property int index
+              focused: panel.nf("bt:" + index, 0)
+              actionFocused: panel.nf("bt:" + index, 1)
               icon: panel.btIcon(modelData)
               title: modelData.name || modelData.address
               active: modelData.connected
@@ -419,12 +605,8 @@ PanelWindow {
                     ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "% · " : "") + "connected"
                   : modelData.paired ? "paired" : "new"
               action: modelData.connected ? "disconnect" : modelData.paired ? "forget" : ""
-              onClicked: {
-                if (modelData.connected) return
-                if (modelData.paired) modelData.connect()
-                else { modelData.trusted = true; modelData.pair() }
-              }
-              onActionClicked: modelData.connected ? modelData.disconnect() : modelData.forget()
+              onClicked: panel.devClick(modelData)
+              onActionClicked: panel.devAction(modelData)
             }
           }
         }
@@ -440,6 +622,7 @@ PanelWindow {
           width: toggles.tileWidth
           icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
           title: "Quiet"
+          focused: panel.nf("toggles", 0)
           on: Notifs.dnd
           accent: Theme.orangeB
           onClicked: Notifs.toggleDnd()
@@ -448,6 +631,7 @@ PanelWindow {
           width: toggles.tileWidth
           icon: "\u{f0f4}"
           title: "Caffeine"
+          focused: panel.nf("toggles", 1)
           on: Toggles.caffeine
           accent: Theme.yellowB
           onClicked: Toggles.toggleCaffeine()
@@ -456,6 +640,7 @@ PanelWindow {
           width: toggles.tileWidth
           icon: "\u{f0594}"
           title: "Night"
+          focused: panel.nf("toggles", 2)
           on: Toggles.night
           accent: Theme.purpleB
           onClicked: Toggles.toggleNight()
@@ -464,6 +649,7 @@ PanelWindow {
           width: toggles.tileWidth
           icon: "\u{f0301}"
           title: "Gray"
+          focused: panel.nf("toggles", 3)
           on: Toggles.grayscale
           accent: Theme.fg1
           onClicked: Toggles.toggleGrayscale()
@@ -472,6 +658,7 @@ PanelWindow {
           width: toggles.tileWidth
           icon: Toggles.layout === "scrolling" ? "\u{f056c}" : "\u{f0574}"
           title: Toggles.layout === "scrolling" ? "Scrolling" : "Dwindle"
+          focused: panel.nf("toggles", 4)
           on: true
           accent: Theme.aquaB
           onClicked: Toggles.toggleLayout()
@@ -496,8 +683,9 @@ PanelWindow {
             accent: Theme.yellow
             chevron: true
             unfolded: Settings.section === "output"
-            onMoved: v => { if (panel.sinkReady) { panel.sink.audio.muted = false; panel.sink.audio.volume = v } }
-            onIconClicked: if (panel.sinkReady) panel.sink.audio.muted = !panel.sink.audio.muted
+            focused: panel.nf("vol")
+            onMoved: v => panel.setVolume(v)
+            onIconClicked: panel.toggleMute()
             onChevronClicked: Settings.unfold("output")
           }
 
@@ -506,13 +694,14 @@ PanelWindow {
             gap: 4
             open: Settings.section === "output"
             title: "Output"
-            buttons: [
-              { label: "pavucontrol", act: () => { Settings.open = false; Quickshell.execDetached(["pavucontrol"]) } },
-            ]
+            buttons: panel.outButtons
+            focusIndex: panel.navId === "outbtn" ? panel.navC : -1
             Repeater {
               model: panel.outputs
               SettingsRow {
                 required property PwNode modelData
+                required property int index
+                focused: panel.nf("out:" + index)
                 icon: panel.isBluetooth(modelData) ? "\u{f02cb}" : "\u{f04c3}"
                 title: modelData.nickname || modelData.description || modelData.name
                 active: modelData === panel.sink
@@ -532,8 +721,9 @@ PanelWindow {
           value: panel.sourceReady ? panel.source.audio.volume : 0
           muted: off
           accent: Theme.aquaB
-          onMoved: v => { panel.source.audio.muted = false; panel.source.audio.volume = v }
-          onIconClicked: panel.source.audio.muted = !panel.source.audio.muted
+          focused: panel.nf("mic")
+          onMoved: v => panel.setMic(v)
+          onIconClicked: panel.toggleMic()
         }
 
         Slider {
@@ -542,6 +732,7 @@ PanelWindow {
           icon: Settings.brightness >= 66 ? "\u{f00e0}" : Settings.brightness >= 33 ? "\u{f00df}" : "\u{f00de}"
           value: Settings.brightness / 100
           accent: Theme.orangeB
+          focused: panel.nf("bright")
           onMoved: v => Settings.setBrightness(v * 100)
           onDragged: down => Settings.dragging = down
         }
@@ -640,16 +831,15 @@ PanelWindow {
               x: -6
               spacing: 2
               Repeater {
-                model: [
-                  { icon: "\u{f04ae}", act: () => panel.player.previous() },
-                  { icon: panel.playing ? "\u{f03e4}" : "\u{f040a}", act: () => panel.player.togglePlaying(), big: true },
-                  { icon: "\u{f04ad}", act: () => panel.player.next() },
-                ]
+                model: panel.mediaButtons
                 Rectangle {
                   required property var modelData
+                  required property int index
                   width: 30
                   height: 28
                   color: cm.containsMouse ? Theme.bg3 : "transparent"
+                  border.width: panel.nf("media", index) ? 2 : 0
+                  border.color: Theme.yellowB
                   Text {
                     anchors.centerIn: parent
                     text: modelData.icon
@@ -716,17 +906,13 @@ PanelWindow {
         spacing: 6
         readonly property real tileWidth: (width - 4 * spacing) / 5
         Repeater {
-          model: [
-            { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "pidof hyprlock || hyprlock", confirm: false },
-            { key: "suspend", icon: "\u{f04b2}", title: "Suspend", cmd: "systemctl suspend", confirm: true },
-            { key: "logout", icon: "\u{f0343}", title: "Log out", cmd: 'loginctl terminate-user "$USER"', confirm: true },
-            { key: "reboot", icon: "\u{f0709}", title: "Reboot", cmd: "systemctl reboot", confirm: true },
-            { key: "shutdown", icon: "\u{f0425}", title: "Shut down", cmd: "systemctl poweroff", confirm: true },
-          ]
+          model: panel.powerItems
           Tile {
             required property var modelData
+            required property int index
             readonly property bool asking: Settings.confirming === modelData.key
             width: powerRow.tileWidth
+            focused: panel.nf("power", index)
             icon: modelData.icon
             title: asking ? "Sure?" : modelData.title
             on: asking

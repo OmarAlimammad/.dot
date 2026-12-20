@@ -16,6 +16,8 @@ Rectangle {
   property color accent: Theme.yellowB
   property bool wide: false
   property bool unfolded: false
+  property bool focused: false         // keyboard focus on the tile
+  property bool chevFocused: false     // … on its ▾
 
   signal clicked()
   signal chevronClicked()
@@ -32,6 +34,17 @@ Rectangle {
     color: root.accent
     opacity: root.on ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: 150 } }
+  }
+
+  // keyboard focus (SettingsPanel's arrow keys): a yellow outline
+  Rectangle {
+    z: 10
+    anchors.fill: parent
+    anchors.rightMargin: root.wide ? chev.width : 0
+    color: "transparent"
+    border.width: 2
+    border.color: Theme.yellowB
+    visible: root.focused
   }
 
   MouseArea {
@@ -110,6 +123,14 @@ Rectangle {
       font.pixelSize: 16
       renderType: Text.NativeRendering
       Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    }
+    Rectangle {
+      z: 10
+      anchors.fill: parent
+      color: "transparent"
+      border.width: 2
+      border.color: Theme.yellowB
+      visible: root.chevFocused
     }
     MouseArea {
       id: chevMouse

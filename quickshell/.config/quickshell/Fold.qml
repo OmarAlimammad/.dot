@@ -13,6 +13,7 @@ Item {
   property string error: ""
   property string empty: ""            // shown instead of the rows when set
   property int gap: 12                 // space above it, part of the slide
+  property int focusIndex: -1          // the header button with keyboard focus
   default property alias rows: list.data
 
   width: parent?.width ?? 0
@@ -54,9 +55,12 @@ Item {
             model: root.buttons
             Rectangle {
               required property var modelData
+              required property int index
               width: bt.implicitWidth + 14
               height: 22
-              color: bm.containsMouse ? Theme.bg3 : Theme.bg1
+              color: bm.containsMouse || index === root.focusIndex ? Theme.bg3 : Theme.bg1
+              border.width: index === root.focusIndex ? 2 : 0
+              border.color: Theme.yellowB
               Text {
                 id: bt
                 anchors.centerIn: parent

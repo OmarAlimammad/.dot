@@ -14,6 +14,7 @@ Item {
   property string label: muted ? "muted" : Math.round(value * 100) + "%"
   property bool chevron: false
   property bool unfolded: false
+  property bool focused: false         // keyboard focus: ←/→ change it
 
   signal moved(real v)
   signal iconClicked()
@@ -21,6 +22,15 @@ Item {
   signal dragged(bool down)
 
   implicitHeight: 30
+
+  Rectangle {
+    z: 10
+    anchors.fill: parent
+    color: "transparent"
+    border.width: 2
+    border.color: Theme.yellowB
+    visible: root.focused
+  }
 
   // the icon: a small square button
   Rectangle {

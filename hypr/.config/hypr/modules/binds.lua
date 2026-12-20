@@ -70,6 +70,7 @@ bind(mainMod .. " + SLASH",  menu("keybinds"), "Show this keybind list")
 bind(mainMod .. " + ESCAPE", exec("pidof hyprlock || hyprlock"), "Lock screen")
 bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss || makoctl dismiss"), "Dismiss notification")
 bind(mainMod .. " + S",      menu("settings"), "Settings panel: Wi-Fi, Bluetooth, sound, toggles, lock / power off")
+bind(mainMod .. " + M",      exec("qs ipc call notifs panel || makoctl restore"), "Notification history")
 bind(mainMod .. " + B",      exec("qs ipc call bar toggle || pkill -SIGUSR1 -x waybar"), "Show / hide the bar")
 
 bind(mainMod .. " + Q", hl.dsp.window.close(), "Close window")
