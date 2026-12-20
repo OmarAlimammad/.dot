@@ -14,5 +14,6 @@ else
     notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd $'\U000f0301  grayscale on'
 fi
 
-# Redraw the controls drawer in waybar (signal 8, see controls.sh).
+# Redraw the controls drawer: waybar (signal 8, see controls.sh) or quickshell.
 pkill -RTMIN+8 -x waybar 2>/dev/null
+qs ipc call bar refresh >/dev/null 2>&1   # quickshell (bar.sh)

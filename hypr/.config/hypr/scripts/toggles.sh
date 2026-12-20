@@ -22,5 +22,6 @@ case "$chosen" in
   "$caffeine")   "$dir/caffeine.sh" ;;
   "$night")      "$dir/sunset.sh" ;;
   "$grayscale")  "$dir/grayscale.sh" ;;
-  "$layoutline") hyprctl eval 'toggle_layout()' >/dev/null ;;   # defined in modules/helpers.lua
+  "$layoutline") hyprctl eval 'toggle_layout()' >/dev/null   # defined in modules/helpers.lua
+                 qs ipc call bar refresh >/dev/null 2>&1 ;;
 esac

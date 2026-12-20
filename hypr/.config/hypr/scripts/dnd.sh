@@ -25,7 +25,8 @@ case "${1:---toggle}" in
       makoctl mode -a do-not-disturb >/dev/null
       osd $'\U000f009b  do not disturb'
     fi
-    # Redraw the controls drawer in waybar (signal 8, see controls.sh).
+    # Redraw the controls drawer: waybar (signal 8, see controls.sh) or quickshell.
     pkill -RTMIN+8 -x waybar 2>/dev/null
+    qs ipc call bar refresh >/dev/null 2>&1   # quickshell (bar.sh)
     ;;
 esac

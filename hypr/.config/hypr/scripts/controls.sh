@@ -20,7 +20,10 @@ grayscale_on() {
 }
 current_layout() { hyprctl activeworkspace -j | jq -r '.tiledLayout // "scrolling"'; }
 
-refresh_bar() { pkill -RTMIN+8 -x waybar 2>/dev/null; pkill -RTMIN+10 -x waybar 2>/dev/null; }
+refresh_bar() {
+  pkill -RTMIN+8 -x waybar 2>/dev/null; pkill -RTMIN+10 -x waybar 2>/dev/null
+  qs ipc call bar refresh >/dev/null 2>&1   # quickshell (bar.sh)
+}
 
 osd() { notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd "$1"; }
 
