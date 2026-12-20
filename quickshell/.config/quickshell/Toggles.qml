@@ -55,7 +55,10 @@ Singleton {
   }
   Timer { id: layoutRefresh; interval: 150; onTriggered: root.refresh() }
 
-  readonly property string layout: {
+  // var, not string: on a hot reload the old instance's bindings give back
+  // undefined while it's torn down, and a string property logged a warning
+  // ("Unable to assign [undefined] to QString") on every reload.
+  readonly property var layout: {
     const l = Hyprland.focusedWorkspace?.lastIpcObject?.tiledLayout
     return typeof l === "string" && l !== "" ? l : "scrolling"
   }
