@@ -9,9 +9,7 @@
   ],
   "modules-center": ["clock"],
   "modules-right": [
-    "custom/dnd",
-    "custom/separator",
-    "custom/caffeine",
+    "group/controls",
     "custom/separator",
     "network",
     "custom/separator",
@@ -52,8 +50,9 @@
   "hyprland/workspaces": {
     "tooltip": false,
     "ignore-workspaces": ["^scratch$"],
-    "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
-    "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+    // Same as SUPER + SHIFT + wheel: 1 … 5, empty or not (step_workspace in helpers.lua)
+    "on-scroll-up": "hyprctl eval 'step_workspace(-1)'",
+    "on-scroll-down": "hyprctl eval 'step_workspace(1)'",
     "persistent-workspaces": {
       "*": 5
     }
@@ -76,8 +75,17 @@
   "clock": {
     "format": "{:%a, %d %b %H:%M}",
     "tooltip-format": "<tt>{calendar}</tt>",
+    // Over the clock: wheel = previous / next month, right-click = month / year,
+    // middle-click = back to today
+    "actions": {
+      "on-click-right": "mode",
+      "on-click-middle": "shift_reset",
+      "on-scroll-up": "shift_down",
+      "on-scroll-down": "shift_up"
+    },
     "calendar": {
       "mode": "month",
+      "mode-mon-col": 3,
       "weeks-pos": "",
       "format": {
         "months": "<span color='#d79921'><b>{}</b></span>",
@@ -105,7 +113,10 @@
       "critical": 15
     },
     "format": "{capacity}",
-    "format-charging": "{capacity} "
+    "format-charging": "{capacity} ",
+    // click = next power profile, right-click = power menu
+    "on-click": "~/.config/hypr/scripts/controls.sh --cycle-profile",
+    "on-click-right": "pkill -x rofi || ~/.config/hypr/scripts/powermenu.sh"
   },
 
   "pulseaudio": {
@@ -122,22 +133,72 @@
     "tooltip": false
   },
 
-  "custom/caffeine": {
-    "exec": "~/.config/hypr/scripts/caffeine.sh --waybar",
+  // ── Controls drawer: hover the gear to slide out the toggles (same as SUPER + S).
+  // The gear turns yellow while any toggle is on. All redraw on signal 8,
+  // the layout icon on 10 (sent on every workspace switch). See controls.sh.
+  "group/controls": {
+    "orientation": "horizontal",
+    "drawer": {
+      "transition-duration": 250,
+      "transition-left-to-right": false,
+      "children-class": "control"
+    },
+    "modules": [
+      "custom/gear",
+      "custom/dnd",
+      "custom/caffeine",
+      "custom/night",
+      "custom/grayscale",
+      "custom/layout"
+    ]
+  },
+
+  "custom/gear": {
+    "exec": "~/.config/hypr/scripts/controls.sh --waybar gear",
     "return-type": "json",
     "interval": 30,
     "signal": 8,
-    "format": "{}",
-    "on-click": "~/.config/hypr/scripts/caffeine.sh --toggle"
+    "on-click": "pkill -x rofi || ~/.config/hypr/scripts/toggles.sh"
   },
 
   "custom/dnd": {
     "exec": "~/.config/hypr/scripts/dnd.sh --waybar",
     "return-type": "json",
     "interval": 30,
-    "signal": 9,
-    "format": "{}",
+    "signal": 8,
     "on-click": "~/.config/hypr/scripts/dnd.sh --toggle",
     "on-click-right": "makoctl restore"
+  },
+
+  "custom/caffeine": {
+    "exec": "~/.config/hypr/scripts/caffeine.sh --waybar",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 8,
+    "on-click": "~/.config/hypr/scripts/caffeine.sh --toggle"
+  },
+
+  "custom/night": {
+    "exec": "~/.config/hypr/scripts/controls.sh --waybar night",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 8,
+    "on-click": "~/.config/hypr/scripts/sunset.sh"
+  },
+
+  "custom/grayscale": {
+    "exec": "~/.config/hypr/scripts/controls.sh --waybar grayscale",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 8,
+    "on-click": "~/.config/hypr/scripts/grayscale.sh"
+  },
+
+  "custom/layout": {
+    "exec": "~/.config/hypr/scripts/controls.sh --waybar layout",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 10,
+    "on-click": "hyprctl eval 'toggle_layout()' >/dev/null"
   }
 }

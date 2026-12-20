@@ -13,3 +13,6 @@ else
     hyprctl eval "hl.config({ decoration = { screen_shader = \"$SHADER_PATH\" } })"
     notify-send -a "Grayscale Shader" -i "display" "Grayscale Enabled" "Screen shader turned on."
 fi
+
+# Redraw the controls drawer in waybar (signal 8, see controls.sh).
+pkill -RTMIN+8 -x waybar 2>/dev/null

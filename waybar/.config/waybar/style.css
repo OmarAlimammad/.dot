@@ -42,6 +42,10 @@ tooltip label {
 #custom-spotify-next,
 #custom-caffeine,
 #custom-dnd,
+#custom-gear,
+#custom-night,
+#custom-grayscale,
+#custom-layout,
 #pulseaudio,
 #custom-separator {
   padding: 2px 8px;
@@ -107,6 +111,35 @@ tooltip label {
 #custom-spotify,
 #custom-spotify-next {
   color: #d65d0e;
+}
+
+/* ── controls drawer (gear) ─────────────────────────────────
+   Hover the gear: the toggles slide out to its left. Off = dim, on = colour. */
+
+#custom-gear {
+  color: #a89984;
+}
+
+#custom-gear.active {           /* something in the drawer is on */
+  color: #fabd2f;
+}
+
+#custom-night.off,
+#custom-grayscale.off {
+  color: #7c6f64;
+  opacity: 0.3;
+}
+
+#custom-night.on {
+  color: #d3869b;
+}
+
+#custom-grayscale.on {
+  color: #ebdbb2;
+}
+
+#custom-layout {
+  color: #8ec07c;
 }
 
 #custom-caffeine {

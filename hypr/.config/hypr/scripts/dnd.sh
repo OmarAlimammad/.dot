@@ -25,7 +25,7 @@ case "${1:---toggle}" in
       makoctl mode -a do-not-disturb >/dev/null
       osd $'\U000f009b  do not disturb'
     fi
-    # Tell waybar's custom/dnd module (signal 9) to refresh right away.
-    pkill -RTMIN+9 -x waybar 2>/dev/null
+    # Redraw the controls drawer in waybar (signal 8, see controls.sh).
+    pkill -RTMIN+8 -x waybar 2>/dev/null
     ;;
 esac

@@ -29,7 +29,7 @@ toggle_caffeine() {
     fi
 }
 
-# Tell waybar's custom/caffeine module (signal 8) to refresh right away.
+# Redraw the controls drawer in waybar (signal 8, see controls.sh).
 refresh_waybar() {
     pkill -RTMIN+8 -x waybar 2>/dev/null
 }

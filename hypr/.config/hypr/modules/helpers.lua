@@ -33,7 +33,16 @@ function toggle_layout()
   local next_layout = is_scrolling() and "dwindle" or "scrolling"
   hl.config({ general = { layout = next_layout } })
   notify("Layout", next_layout)
+  refresh_layout_icon()
 end
+
+-- waybar's layout icon (controls drawer, see scripts/controls.sh) shows the
+-- active workspace's layout, so redraw it on a layout change and on every
+-- workspace switch.
+function refresh_layout_icon()
+  hl.dispatch(hl.dsp.exec_cmd("pkill -RTMIN+10 -x waybar"))
+end
+hl.on("workspace.active", refresh_layout_icon)
 
 -- Workspaces are stacked vertically, with the scratchpad directly above 1:
 --
@@ -75,34 +84,18 @@ function vertical_target(dir)
   return id + 1
 end
 
--- SUPER + SHIFT + wheel steps through the workspaces that have windows, plus
--- one empty workspace after the last one (to start something new, up to MAX_WS). The
--- scratchpad is skipped, and it stops at the ends instead of wrapping around.
+-- The mouse wheel (SUPER + SHIFT + wheel, and the wheel over waybar's
+-- workspaces) steps through 1 … MAX_WS, empty or not, like U / I. The
+-- scratchpad is skipped (down from it goes to 1), and it stops at the ends
+-- instead of wrapping around.
 function step_workspace(dir)
-  local cur = hl.get_active_workspace()
-  local cur_id = cur and cur.id and cur.id > 0 and not cur.special and cur.id or nil
-
-  local list, seen, last = {}, {}, 0
-  local function add(id) if not seen[id] then seen[id] = true; table.insert(list, id) end end
-  for _, w in ipairs(hl.get_workspaces()) do
-    if w.id and w.id > 0 and not w.special and w.windows > 0 then
-      add(w.id)
-      if w.id > last then last = w.id end
-    end
-  end
-  if last < MAX_WS then add(last + 1) end  -- the always-there empty one
-  if cur_id then add(cur_id) end      -- keep our place even on another empty one
-  table.sort(list)
-
-  local pos = nil
-  for i, id in ipairs(list) do if id == cur_id then pos = i end end
-
   local target
-  if pos == nil then
-    -- on the scratchpad: down goes to the first workspace, up does nothing
-    if dir > 0 then target = list[1] end
+  if on_scratch() then
+    if dir > 0 then target = 1 end
   else
-    target = list[pos + dir]          -- nil past either end: stay put
+    local ws = hl.get_active_workspace()
+    local id = ws and ws.id
+    if id and id >= 1 and id + dir >= 1 and id + dir <= MAX_WS then target = id + dir end
   end
   if target then go(target) end
 end
@@ -110,3 +103,9 @@ end
 -- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
 -- shows (or gets dimmed) behind it. Always exists, so waybar always shows it.
 hl.workspace_rule({ workspace = SCRATCH, persistent = true })
+
+-- Workspaces 1 … MAX_WS always exist too, empty or not: waybar shows all of
+-- them, the keys and the wheel go to all of them, and so does the overview.
+for i = 1, MAX_WS do
+  hl.workspace_rule({ workspace = tostring(i), persistent = true })
+end

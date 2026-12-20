@@ -115,7 +115,7 @@ bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next w
 bind(mainMod .. " + mouse_up",    hl.dsp.focus({ direction = "left" }),  "Previous window (scroll)")
 bind(mainMod .. " + mouse_right", hl.dsp.focus({ direction = "right" }), "Next window (sideways scroll)")
 bind(mainMod .. " + mouse_left",  hl.dsp.focus({ direction = "left" }),  "Previous window (sideways scroll)")
-bind(mainMod .. " + SHIFT + mouse_down", function() step_workspace(1) end,  "Workspace below (scroll; skips the scratchpad, ends on an empty one)")
+bind(mainMod .. " + SHIFT + mouse_down", function() step_workspace(1) end,  "Workspace below (scroll; 1 to 5, skips the scratchpad)")
 bind(mainMod .. " + SHIFT + mouse_up",   function() step_workspace(-1) end, "Workspace above (scroll)")
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
