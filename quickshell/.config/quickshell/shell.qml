@@ -27,6 +27,8 @@ ShellRoot {
 
   BatteryWatch {}
 
+  LayoutWatch {}                    // the OSD shows the keyboard layout on a switch
+
   LazyLoader {
     active: Notifs.panelOpen
     Panel {}
