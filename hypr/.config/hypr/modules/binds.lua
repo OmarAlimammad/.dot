@@ -39,6 +39,14 @@ local function move_in_column(dir)
   end
 end
 
+-- Focus the window below or above inside the column. At the top or bottom
+-- nothing happens: SUPER + J / K never jumps to another column.
+local function focus_in_column(dir)
+  if has_neighbour(dir) then
+    hl.dispatch(hl.dsp.focus({ direction = dir > 0 and "down" or "up" }))
+  end
+end
+
 -- Workspace above (dir = -1) or below (dir = 1): scratch → 1 → … → 5, no wrapping.
 local function go_vertical(dir)
   local target = vertical_target(dir)
@@ -77,8 +85,8 @@ bind(mainMod .. " + W",     hl.dsp.layout("colresize all 0.95"), "Every column o
 
 bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }),  "Focus column left")
 bind(mainMod .. " + L", hl.dsp.focus({ direction = "right" }), "Focus column right")
-bind(mainMod .. " + J", hl.dsp.focus({ direction = "down" }),  "Focus down in the column")
-bind(mainMod .. " + K", hl.dsp.focus({ direction = "up" }),    "Focus up in the column")
+bind(mainMod .. " + J", function() focus_in_column(1) end,  "Focus down in the column")
+bind(mainMod .. " + K", function() focus_in_column(-1) end, "Focus up in the column")
 bind(mainMod .. " + U", function() go_vertical(-1) end, "Workspace above (the scratchpad is above 1)")
 bind(mainMod .. " + I", function() go_vertical(1) end,  "Workspace below")
 
