@@ -6,10 +6,13 @@ packages=(
   zsh starship eza zoxide
   nvim npm unzip ripgrep
   quickshell waybar awww mako
-  bluez blueman
-  brightnessctl
-  pavucontrol
-  rofi rofi-emoji cliphist
+  upower power-profiles-daemon         # battery + power profile (bar, warning)
+  pipewire-pulse wireplumber pavucontrol
+  iwd bluez blueman
+  brightnessctl playerctl
+  libnotify jq
+  wl-clipboard cliphist
+  rofi rofi-emoji                      # rofi: fallback menus; rofi-emoji: the emoji list
   hyprlock hypridle hyprshot hyprsunset
   hyprpm cmake meson cpio pkgconf git
   brave-bin spotify-adblock
@@ -30,6 +33,9 @@ cd ..
 paru -Syu --needed --noconfirm "${packages[@]}"
 
 stow ghostty hypr mako nvim quickshell rofi tmux waybar yazi zsh
+
+# Wi-Fi (iwd), Bluetooth and power profiles run as services
+sudo systemctl enable --now iwd bluetooth power-profiles-daemon
 
 # Hyprland plugins, built from source by hyprpm. It asks for sudo and to trust
 # each repo; best run from inside Hyprland. The config works without them.
