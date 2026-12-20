@@ -324,7 +324,7 @@ Singleton {
       stdout: StdioCollector {
         onStreamFinished: {
           const by = emoji.byChar
-          const q = fzf.asked.toLowerCase()
+          const q = emoji.fzf.asked.toLowerCase()
           emoji.found = text.split("\n").map(c => by[c]).filter(e => e)
             .map(e => ({ e, r: emoji.rank(e, q) }))
             .sort((a, b) => a.r - b.r || a.e.idx - b.e.idx)
