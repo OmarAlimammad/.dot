@@ -3,14 +3,15 @@
 hl.config({
   general = {
     -- Small gaps turn scrolling columns into separate "cards" on a tape.
-    gaps_in          = 2,
-    gaps_out         = 4,
+    gaps_in          = 4,
+    gaps_out         = 8,
 
     border_size      = 2,
 
     col              = {
-      -- gruvbox gray: focused window is a light gray frame, the rest fade into bg1
-      active_border   = "rgba(928374ff)",
+      -- gruvbox yellow, the accent the OSD and the panels use: the focused
+      -- window stands out; the rest fade into bg1. (Before: gray 928374.)
+      active_border   = "rgba(d79921ff)",
       inactive_border = "rgba(3c3836ff)",
     },
 
@@ -33,8 +34,8 @@ hl.config({
     inactive_opacity   = 0.88,
     fullscreen_opacity = 1,
 
-    -- Unfocused windows are not darkened (set true to dim them).
-    dim_inactive     = false,
+    -- Unfocused windows are darkened a little, so focus shows at a glance.
+    dim_inactive     = true,
     dim_strength     = 0.08,
 
     shadow           = {
