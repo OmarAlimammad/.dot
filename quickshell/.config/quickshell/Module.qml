@@ -23,7 +23,6 @@ Item {
   property string tip: ""             // plain text
   property real tipMeter: -1
   property var tipRows: []
-  property string tipHint: ""
   // A whole custom tooltip (a Component making a Tip): replaces the above.
   property Component tipComponent: null
   readonly property bool hasTip: tipComponent !== null || tipTitle !== "" || tip !== ""
@@ -119,7 +118,6 @@ Item {
       text: root.tip
       meter: root.tipMeter
       rows: root.tipRows
-      hint: root.tipHint
     }
   }
 }

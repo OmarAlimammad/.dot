@@ -39,7 +39,6 @@ Row {
         tipTitle: "Do not disturb · " + root.onOff(Notifs.dnd)
         tip: Notifs.dnd ? "Notifications are kept quiet\n(critical ones still show)"
                         : "Notifications pop up"
-        tipHint: "click  toggle  ·  right-click  history"
         onClicked: Notifs.toggleDnd()
         onRightClicked: Notifs.panelOpen = !Notifs.panelOpen
       }
@@ -52,7 +51,6 @@ Row {
         tipIcon: text
         tipTitle: "Caffeine · " + root.onOff(Toggles.caffeine)
         tip: Toggles.caffeine ? "The screen won't dim, lock or sleep" : "Dims at 2 min, locks at 3"
-        tipHint: "click  toggle"
         onClicked: root.run(root.s + "caffeine.sh --toggle")
       }
 
@@ -64,7 +62,6 @@ Row {
         tipIcon: text
         tipTitle: "Night light · " + root.onOff(Toggles.night)
         tip: Toggles.night ? "Warm screen, 3500K" : "Normal colours"
-        tipHint: "click  toggle"
         onClicked: root.run(root.s + "sunset.sh")
       }
 
@@ -76,7 +73,6 @@ Row {
         tipIcon: text
         tipTitle: "Grayscale · " + root.onOff(Toggles.grayscale)
         tip: Toggles.grayscale ? "The whole screen in gray" : "Normal colours"
-        tipHint: "click  toggle"
         onClicked: root.run(root.s + "grayscale.sh")
       }
 
@@ -87,7 +83,6 @@ Row {
         tipTitle: "Layout · " + Toggles.layout
         tip: Toggles.layout === "scrolling" ? "Windows side by side on a tape"
                                             : "Windows split the screen"
-        tipHint: "click  switch"
         onClicked: {
           Quickshell.execDetached(["hyprctl", "eval", "toggle_layout()"])
           layoutRefresh.restart()
@@ -112,7 +107,6 @@ Row {
       ["Grayscale", root.onOff(Toggles.grayscale)],
       ["Layout", Toggles.layout],
     ]
-    tipHint: "click  menu (SUPER + S)"
     onClicked: root.run("pkill -x rofi || " + root.s + "toggles.sh")
 
     textOpacity: 0                 // drawn below, so it can turn

@@ -66,7 +66,6 @@ Row {
     }
     tipMeter: root.player?.lengthSupported && root.player.length > 0
               ? root.player.position / root.player.length : -1
-    tipHint: "click  play / pause"
     onClicked: root.player.togglePlaying()
 
     // Spotify only reports the position when asked: ask while hovered.

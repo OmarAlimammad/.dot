@@ -54,7 +54,6 @@ Module {
     r.push(["Profile", profile])
     return r
   }
-  tipHint: "click  power profile  ·  right-click  power menu"
 
   // Critical: a red background that breathes in and out.
   Rectangle {

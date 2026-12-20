@@ -35,7 +35,6 @@ Module {
     ["Up", bits(net.up)],
   ]
   tip: net.type === "disconnected" ? "No network" : ""
-  tipHint: "click  iwctl"
 
   onClicked: Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"])
 

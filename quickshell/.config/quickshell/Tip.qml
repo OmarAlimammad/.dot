@@ -4,11 +4,9 @@
 //   │ 󰕾  Speakers               │  icon + title
 //   │ ▬▬▬▬▬▬▬▬▬▬▬───────        │  meter (optional, 0 … 1)
 //   │ Output    Built-in Audio  │  rows: label / value
-//   │ ───────────────────────── │
-//   │ scroll volume · click mixer│  hint: what the mouse does
 //   └───────────────────────────┘
 //
-// Anything put inside it goes between the rows and the hint (the calendar).
+// Anything put inside it goes under the rows (the calendar).
 // Fades and slides in.
 
 import QtQuick
@@ -25,7 +23,6 @@ PopupWindow {
   property real meter: -1
   property color meterColor: accent
   property var rows: []          // [[label, value], …]
-  property string hint: ""
   default property alias content: extra.data
 
   // Centered under the target, 6px below the bar.
@@ -72,13 +69,12 @@ PopupWindow {
       y: 11 + 2
       spacing: 7
 
-      // The widest of the text parts: the meter and the divider stretch to it.
+      // The widest of the text parts: the meter stretches to it.
       readonly property real contentWidth: Math.max(142,
         header.visible ? header.implicitWidth : 0,
         txt.visible ? txt.implicitWidth : 0,
         grid.visible ? grid.implicitWidth : 0,
-        extra.visible ? extra.implicitWidth : 0,
-        hintText.visible ? hintText.implicitWidth : 0)
+        extra.visible ? extra.implicitWidth : 0)
 
       Row {
         id: header
@@ -153,22 +149,6 @@ PopupWindow {
         implicitHeight: childrenRect.height
         width: implicitWidth
         height: implicitHeight
-      }
-
-      // hint
-      Column {
-        visible: tip.hint !== ""
-        spacing: 6
-        Rectangle { width: body.contentWidth; height: 1; color: Theme.bg1 }
-        Text {
-          id: hintText
-          text: tip.hint
-          textFormat: Text.PlainText
-          color: Theme.gray
-          font.family: Theme.font
-          font.pixelSize: 12
-          renderType: Text.NativeRendering
-        }
       }
     }
   }

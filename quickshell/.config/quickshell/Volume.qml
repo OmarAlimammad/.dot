@@ -34,7 +34,6 @@ Module {
     ["Output", bluetooth ? "Bluetooth" : (sink?.description ?? "—")],
     ["Microphone", micMuted ? "muted" : "on"],
   ]
-  tipHint: "scroll  volume  ·  click  mixer  ·  right-click  bluetooth"
 
   function setVolume(v) {
     if (ready) sink.audio.volume = Math.max(0, Math.min(100, v)) / 100

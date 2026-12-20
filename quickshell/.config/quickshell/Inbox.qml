@@ -25,7 +25,6 @@ Module {
       "• " + (n.appName ? n.appName + ": " : "") + (n.summary.length > 40 ? n.summary.substr(0, 39) + "…" : n.summary))
     return (Notifs.dnd ? "Do not disturb is on\n" : "") + latest.join("\n")
   }
-  tipHint: "click  history  ·  right-click  do not disturb"
 
   onClicked: Notifs.panelOpen = !Notifs.panelOpen
   onRightClicked: Notifs.toggleDnd()

@@ -73,7 +73,6 @@ Item {
                const t = w.title || w.lastIpcObject?.class || "window"
                return "• " + (t.length > 46 ? t.substr(0, 45) + "…" : t)
              }).join("\n")
-        tipHint: scratch ? "click  open  ·  SUPER + `" : "click  go  ·  scroll  up / down"
 
         onClicked: root.hypr(scratch ? 'go("name:scratch")' : "go(" + modelData + ")")
         onWheelUp: if (!scratch) root.hypr("step_workspace(-1)")
