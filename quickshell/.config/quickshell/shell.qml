@@ -8,7 +8,8 @@
 //   bar refresh                     a toggle changed: recheck them
 //   osd popup "<icon>  <text>" <n>  show the OSD (n = 0-100, -1 for no bar)
 //   notifs dnd / toggleDnd / setDnd <true|false> / panel / clear / dismiss
-//   menu toggle <apps|clipboard|emoji|keybinds|power> / close
+//   menu toggle <apps|clipboard|emoji|keybinds> / close
+//   bar refresh / toggle
 //   caffeine state / toggle / set <true|false>
 //   settings toggle / unfold <wifi|bluetooth|output>
 
@@ -51,6 +52,7 @@ ShellRoot {
   IpcHandler {
     target: "bar"
     function refresh(): void { Toggles.refresh() }
+    function toggle(): void { Toggles.toggleBar() }
   }
 
   IpcHandler {

@@ -20,12 +20,21 @@ import Quickshell.Hyprland
 Singleton {
   id: root
 
-  // Caffeine survives config reloads (not restarts).
-  PersistentProperties {
-    id: persist
-    reloadableId: "toggles"
-    property bool caffeine: false
+  // Caffeine and the bar's shown / hidden survive reloads and restarts of
+  // quickshell, kept in $XDG_RUNTIME_DIR: a new login starts fresh.
+  FileView {
+    path: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-toggles.json"
+    blockLoading: true                // the values are there before the bar shows
+    onAdapterUpdated: writeAdapter()
+    onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter() }
+    JsonAdapter {
+      id: persist
+      property bool caffeine: false
+      property bool bar: true         // SUPER + B hides / shows it
+    }
   }
+  readonly property bool bar: persist.bar
+  function toggleBar() { persist.bar = !persist.bar }
   readonly property bool caffeine: persist.caffeine
   property bool night: false
   property bool grayscale: false

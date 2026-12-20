@@ -3,7 +3,7 @@
 # Pressing the same key again closes it; another menu key switches to that menu.
 # "settings" is quickshell's settings panel (rofi fallback: the toggles menu).
 #
-# usage: menu.sh apps | clipboard | emoji | keybinds | power | settings
+# usage: menu.sh apps | clipboard | emoji | keybinds | settings
 
 dir="$HOME/.config/hypr/scripts"
 
@@ -24,6 +24,5 @@ case "$1" in
   emoji)     rofi -modi emoji -show emoji ;;
   keybinds)  "$dir/keybinds.sh" ;;
   settings)  "$dir/toggles.sh" ;;
-  power)     "$dir/powermenu.sh" ;;
-  *) echo "usage: menu.sh apps|clipboard|emoji|keybinds|power|settings" >&2; exit 1 ;;
+  *) echo "usage: menu.sh apps|clipboard|emoji|keybinds|settings" >&2; exit 1 ;;
 esac

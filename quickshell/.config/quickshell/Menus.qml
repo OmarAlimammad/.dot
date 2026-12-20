@@ -5,12 +5,10 @@ pragma Singleton
 //   clipboard  SUPER + V   cliphist history, with thumbnails for images
 //   emoji      SUPER + .   a grid; copies the emoji, recent ones first
 //   keybinds   SUPER + /   every bind with a description (from binds.lua)
-//   power      SUPER + M   lock, suspend, log out, reboot, shut down (all
-//                          but lock ask for a second Enter)
 //
 // `qs ipc call menu toggle <mode>` (scripts/menu.sh) opens one, or closes it if
 // it's the one already open. Each item: { icon, image, title, sub, right,
-// keys, on, key, ask, act }; act() returns true to keep the menu open.
+// keys, on, act }; act() returns true to keep the menu open.
 
 import QtQuick
 import Quickshell
@@ -22,29 +20,27 @@ Singleton {
   property string mode: ""            // "" = closed
   readonly property bool open: mode !== ""
   property string query: ""
-  property string confirming: ""      // power: the item waiting for a second Enter
 
   function toggle(m) {
     if (mode === m) { close(); return }
     query = ""
-    confirming = ""
     mode = m
     if (m === "clipboard") clip.reload()
     if (m === "keybinds") binds.reload()
   }
-  function close() { mode = ""; query = ""; confirming = "" }
+  function close() { mode = ""; query = "" }
 
   readonly property string title: ({
     apps: "Apps", clipboard: "Clipboard", emoji: "Emoji",
-    keybinds: "Keybinds", power: "Power",
+    keybinds: "Keybinds",
   })[mode] ?? ""
   readonly property string modeIcon: ({
     apps: "\u{f003b}", clipboard: "\u{f0147}", emoji: "\u{f0785}",
-    keybinds: "\u{f030c}", power: "\u{f0425}",
+    keybinds: "\u{f030c}",
   })[mode] ?? ""
   readonly property bool grid: mode === "emoji"
   readonly property int width: mode === "keybinds" ? 720 : 520
-  readonly property int lines: mode === "keybinds" ? 14 : mode === "power" ? 5 : 8
+  readonly property int lines: mode === "keybinds" ? 14 : 8
 
   readonly property string scripts: Toggles.scripts
   function run(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
@@ -70,7 +66,7 @@ Singleton {
               : mode === "clipboard" ? clip.items
               : mode === "emoji" ? emoji.items
               : mode === "keybinds" ? binds.items
-              : mode === "power" ? powerItems : []
+              : []
     const q = query.trim().toLowerCase()
     if (q === "") return all
     return all.map(it => ({ it, s: score(it, q) }))
@@ -110,11 +106,11 @@ Singleton {
           saved.launches = c
           // Terminal apps (yazi, nvim, btop…): execute() gives them no
           // terminal, so run them in ghostty, like rofi did.
+          // ghostty is told the folder itself: the app starts in your home.
           if (e.runInTerminal)
-            Quickshell.execDetached({
-              command: ["ghostty", "-e"].concat(e.command.filter(a => !/^%[a-zA-Z]$/.test(a))),
-              workingDirectory: e.workingDirectory || Quickshell.env("HOME"),
-            })
+            Quickshell.execDetached(["ghostty",
+              "--working-directory=" + (e.workingDirectory || Quickshell.env("HOME")), "-e"]
+              .concat(e.command.filter(a => !/^%[a-zA-Z]$/.test(a))))
           else
             e.execute()
           return false
@@ -245,26 +241,4 @@ Singleton {
       }
     }
   }
-
-  // ── power: everything but Lock asks for a second Enter ───────────────────
-  // The list never changes (MenuRow shows the asking state itself), so the
-  // rows aren't rebuilt under the mouse while you confirm.
-  function powerItem(key, icon, title, cmd, confirm) {
-    return {
-      key: key, icon: icon, title: title,
-      ask: confirm ? "Enter again to " + title.toLowerCase() + ", Esc to go back" : "",
-      act: () => {
-        if (confirm && root.confirming !== key) { root.confirming = key; return true }
-        root.run(cmd)
-        return false
-      },
-    }
-  }
-  readonly property var powerItems: [
-    powerItem("lock", "\u{f033e}", "Lock", "pidof hyprlock || hyprlock", false),
-    powerItem("suspend", "\u{f04b2}", "Suspend", "systemctl suspend", true),
-    powerItem("logout", "\u{f0343}", "Log out", 'loginctl terminate-user "$USER"', true),
-    powerItem("reboot", "\u{f0709}", "Reboot", "systemctl reboot", true),
-    powerItem("shutdown", "\u{f0425}", "Shut down", "systemctl poweroff", true),
-  ]
 }

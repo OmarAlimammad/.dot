@@ -202,7 +202,7 @@ New columns open 95% wide.
 | `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
 | `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) |
-| `SUPER + M` | power menu (asks before reboot / shutdown / logout) |
+| `SUPER + B` | show / hide the bar |
 
 Do-not-disturb is the bell in the bar.
 
@@ -235,7 +235,7 @@ Do-not-disturb is the bell in the bar.
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell, or mako when it is off); `osd.sh show` for the toggles |
 | `scripts/bar.sh` | switch the bar: `bar.sh quickshell` / `bar.sh waybar` |
 | `scripts/keybinds.sh` | the `SUPER + /` list (reads `hyprctl binds`) |
-| `scripts/powermenu.sh` | the power menu (`SUPER + M`) |
+| `scripts/powermenu.sh` | the rofi power menu (waybar mode only; quickshell has these in the settings panel) |
 | `scripts/menu.sh` | opens a menu (`apps`, `clipboard`, `emoji`, `keybinds`, `toggles`, `power`): quickshell's, or rofi's when quickshell is off |
 | `scripts/toggles.sh` | the rofi toggles menu (fallback) |
 | `scripts/caffeine.sh` | caffeine on/off: asks quickshell, which holds an idle inhibitor so hypridle waits; without quickshell it stops/starts hypridle |
@@ -258,26 +258,28 @@ Do-not-disturb is the bell in the bar.
 ### The bar (quickshell)
 Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
 red = something wants attention). Center: clock (hover for a calendar; wheel =
-month, right-click = year, middle-click = today). Right: the bell · volume (wheel = ±1%,
-right-click = mute) | battery (a bolt while charging; yellow ≤ 30%, pulsing red ≤ 15%;
-right-click = power menu) | the gear at the edge (yellow while any toggle is on). Hover
-them for a card with the details.
+month, right-click = year, middle-click = today). Right: the bell (only with
+notifications) · volume (wheel = ±1%, right-click = mute) · battery (a bolt while
+charging; yellow ≤ 30%, pulsing red ≤ 15%) · the gear at the edge (yellow while any
+toggle is on), with small dots between. Hover them for a card with the details.
+`SUPER + B` hides the bar (and brings it back).
 
-**Settings panel**: `SUPER + S`, or click the gear, Wi-Fi, volume or battery and every control drops
+**Settings panel**: `SUPER + S`, or click the gear, volume or battery and every control drops
 down in one place (`SettingsPanel.qml`):
-- battery and time left, lock, the power menu; the power profile (saver · balanced · performance)
+- battery and time left; the power profile (saver · balanced · performance)
 - Wi-Fi and Bluetooth tiles: click = on / off, ▾ = the networks / devices. Click a network
   to join it (a new one asks for its password), a device to connect or pair it; hover for
   disconnect / forget. `iwctl` and blueman are a button away.
 - do not disturb · caffeine · night light · grayscale · layout
 - volume (▾ = pick the output), microphone and brightness sliders; click an icon to mute
 - Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
+- lock · suspend · log out · reboot · shut down (all but lock: click twice; the first click asks "Sure?")
 
 Click outside or press Esc to close. `qs ipc call settings toggle` (or
 `unfold wifi|bluetooth|output`) opens it from a keybind.
 
 **Notifications** pop up top-right under the bar (newest on top) and stay in the
-history: the bell left of the gear shows how many (click = the history panel,
+history: the bell shows how many (click = the history panel,
 right-click = do not disturb). Click a notification for the app's own action,
 right-click or × to dismiss it. Do not disturb keeps everything quiet except
 critical ones (low battery). `qs ipc call notifs panel` opens the panel from a keybind.

@@ -1,7 +1,7 @@
 // Battery.qml — the charge, with a bolt while charging. Yellow at 30% and below; at 15%
 // and below (on battery) the module pulses red. Hover for the state, time
-// left and power profile. Click opens the settings panel, right-click the
-// power menu. Straight from UPower: no polling.
+// left and power profile. Click opens the settings panel (lock, suspend,
+// reboot … are in there too). Straight from UPower: no polling.
 
 import QtQuick
 import Quickshell
@@ -72,5 +72,4 @@ Module {
   }
 
   onClicked: Settings.toggle()
-  onRightClicked: Menus.toggle("power")
 }

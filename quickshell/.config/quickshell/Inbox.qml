@@ -1,6 +1,7 @@
-// Inbox.qml — the bell in the bar, next to the gear. Shows how many
-// notifications are waiting (hidden when there are none and do-not-disturb is
-// off); crossed out and orange in do-not-disturb. Click = the history panel,
+// Inbox.qml — the bell in the bar, left of the volume. Shows how many
+// notifications are waiting (hidden when there are none, do-not-disturb or
+// not: the gear turns yellow for that); crossed out and orange in
+// do-not-disturb. Click = the history panel,
 // right-click = do not disturb.
 
 import QtQuick
@@ -11,7 +12,7 @@ Module {
 
   readonly property int count: Notifs.history.length
 
-  visible: count > 0 || Notifs.dnd
+  visible: count > 0
   icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
   text: count > 0 ? count : ""
   color: Notifs.dnd ? Theme.orangeB : Notifs.panelOpen ? Theme.fg1 : Theme.fg4

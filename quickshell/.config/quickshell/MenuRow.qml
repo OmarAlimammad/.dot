@@ -13,11 +13,9 @@ Rectangle {
   signal hovered(point scenePos)
   signal chosen()
 
-  // power: this one is waiting for a second Enter
-  readonly property bool asking: !!item.key && Menus.confirming === item.key
-  readonly property bool danger: asking
-  readonly property string title: asking ? item.title + "?" : item.title
-  readonly property string sub: asking ? item.ask : (item.sub ?? "")
+  readonly property bool danger: false
+  readonly property string title: item.title
+  readonly property string sub: item.sub ?? ""
 
   readonly property color accent: danger ? Theme.redB : Theme.yellow
   color: selected ? Theme.bg2 : "transparent"

@@ -29,14 +29,13 @@ PanelWindow {
   readonly property int cols: 10
   property int current: 0
 
-  // Selection back to the top when the list changes; power stops asking.
+  // Selection back to the top when the list changes.
   onItemsChanged: if (current >= items.length) current = Math.max(0, items.length - 1)
   Connections {
     target: Menus
     function onQueryChanged() { win.current = 0 }
     function onModeChanged() { win.current = 0; input.text = ""; input.forceActiveFocus() }
   }
-  onCurrentChanged: if (Menus.confirming !== "" && Menus.mode === "power") Menus.confirming = ""
 
   function move(d) {
     if (items.length === 0) return
@@ -141,10 +140,8 @@ PanelWindow {
           Keys.onPressed: e => {
             const ctrl = e.modifiers & Qt.ControlModifier
             const step = Menus.grid ? win.cols : 1
-            if (e.key === Qt.Key_Escape) {
-              if (Menus.confirming !== "") Menus.confirming = ""
-              else Menus.close()
-            } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.choose(win.current)
+            if (e.key === Qt.Key_Escape) Menus.close()
+            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.choose(win.current)
             else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) win.move(step)
             else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P))) win.move(-step)
             else if (e.key === Qt.Key_PageDown) win.move(step * (Menus.grid ? 5 : Menus.lines))
@@ -159,7 +156,7 @@ PanelWindow {
         Text {
           id: count
           anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-          visible: Menus.query !== "" && Menus.mode !== "power"
+          visible: Menus.query !== ""
           text: win.items.length
           color: Theme.gray
           font.family: Theme.font

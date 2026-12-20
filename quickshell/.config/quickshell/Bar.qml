@@ -19,6 +19,7 @@ PanelWindow {
   color: "transparent"
 
   WlrLayershell.namespace: "quickshell"
+  visible: Toggles.bar                // SUPER + B
   WlrLayershell.layer: WlrLayer.Top
 
   // Caffeine: while it's on, hypridle waits (no dimming, lock or sleep).
@@ -57,7 +58,8 @@ PanelWindow {
     Row {
       anchors.right: parent.right
       height: parent.height
-      Inbox {}
+      Inbox { id: inbox }
+      Separator { visible: inbox.visible }
       Volume {}
       Separator {}
       Battery {}

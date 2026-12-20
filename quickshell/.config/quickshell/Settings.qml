@@ -24,7 +24,18 @@ Singleton {
   }
   function unfold(sec) { section = section === sec ? "" : sec }
 
+  // ── power: everything but Lock asks for a second click ──────────────────
+  property string confirming: ""      // the button waiting for its second click
+  function power(key, cmd, confirm) {
+    if (confirm && confirming !== key) { confirming = key; confirmTimeout.restart(); return }
+    confirming = ""
+    open = false
+    Quickshell.execDetached(["bash", "-c", cmd])
+  }
+  Timer { id: confirmTimeout; interval: 4000; onTriggered: root.confirming = "" }
+
   onOpenChanged: {
+    confirming = ""
     if (!open) { section = ""; password = ""; asking = ""; return }
     Notifs.panelOpen = false
     Menus.close()

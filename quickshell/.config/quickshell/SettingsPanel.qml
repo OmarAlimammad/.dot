@@ -1,12 +1,13 @@
 // SettingsPanel.qml — every control in one place, dropping down in the
 // top-right corner (state in Settings.qml):
 //
-//   battery and time left · lock · power menu
+//   battery and time left
 //   power profile: saver | balanced | performance
 //   [ Wi-Fi ▾ ] [ Bluetooth ▾ ]         ▾ unfolds the networks / devices
 //   do not disturb · caffeine · night light · grayscale · layout
 //   volume ▾ (the outputs) · microphone · brightness
 //   Spotify: cover, track, controls, seek bar, cava bars behind
+//   lock · suspend · log out · reboot · shut down (all but lock: click twice)
 //
 // Click outside or press Esc to close.
 
@@ -170,7 +171,7 @@ PanelWindow {
       width: parent.width - 28
       spacing: 12
 
-      // ── battery · lock · power ───────────────────────────────────────────
+      // ── battery ──────────────────────────────────────────────────────────
       Item {
         width: parent.width
         height: 40
@@ -215,38 +216,6 @@ PanelWindow {
           }
         }
 
-        Row {
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: 6
-          Repeater {
-            model: [
-              { icon: "\u{f033e}", color: Theme.fg1, act: () => panel.run("pidof hyprlock || hyprlock") },
-              { icon: "\u{f0425}", color: Theme.redB, act: () => Menus.toggle("power") },
-            ]
-            Rectangle {
-              required property var modelData
-              width: 34
-              height: 34
-              color: m.containsMouse ? Theme.bg2 : Theme.bg1
-              Text {
-                anchors.centerIn: parent
-                text: modelData.icon
-                color: modelData.color
-                font.family: Theme.font
-                font.pixelSize: 16
-                renderType: Text.NativeRendering
-              }
-              MouseArea {
-                id: m
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: { Settings.open = false; modelData.act() }
-              }
-            }
-          }
-        }
       }
 
       // ── power profile ────────────────────────────────────────────────────
@@ -734,6 +703,33 @@ PanelWindow {
             enabled: panel.player?.canSeek ?? false
             cursorShape: Qt.PointingHandCursor
             onClicked: e => panel.player.position = e.x / width * panel.player.length
+          }
+        }
+      }
+
+      // ── power ────────────────────────────────────────────────────────────
+      Row {
+        id: powerRow
+        width: parent.width
+        spacing: 6
+        readonly property real tileWidth: (width - 4 * spacing) / 5
+        Repeater {
+          model: [
+            { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "pidof hyprlock || hyprlock", confirm: false },
+            { key: "suspend", icon: "\u{f04b2}", title: "Suspend", cmd: "systemctl suspend", confirm: true },
+            { key: "logout", icon: "\u{f0343}", title: "Log out", cmd: 'loginctl terminate-user "$USER"', confirm: true },
+            { key: "reboot", icon: "\u{f0709}", title: "Reboot", cmd: "systemctl reboot", confirm: true },
+            { key: "shutdown", icon: "\u{f0425}", title: "Shut down", cmd: "systemctl poweroff", confirm: true },
+          ]
+          Tile {
+            required property var modelData
+            readonly property bool asking: Settings.confirming === modelData.key
+            width: powerRow.tileWidth
+            icon: modelData.icon
+            title: asking ? "Sure?" : modelData.title
+            on: asking
+            accent: Theme.redB
+            onClicked: Settings.power(modelData.key, modelData.cmd, modelData.confirm)
           }
         }
       }

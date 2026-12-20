@@ -8,7 +8,8 @@
 #        bar.sh restart      restart whichever is running (quickshell reloads
 #                            itself on save, so this is rarely needed)
 
-start() { setsid -f "$@" >/dev/null 2>&1 </dev/null; }
+# From home: apps the bar and the menus start inherit this folder.
+start() { (cd "$HOME" && setsid -f "$@" >/dev/null 2>&1 </dev/null); }
 
 stop_qs() {
   qs kill >/dev/null 2>&1
@@ -39,7 +40,10 @@ case "${1:-}" in
     pgrep -f "$HOME/.config/hypr/scripts/battery.sh" >/dev/null || start "$HOME/.config/hypr/scripts/battery.sh"
     ;;
   restart)
-    if pgrep -x qs >/dev/null; then stop_qs; start qs
+    if pgrep -x qs >/dev/null; then
+      stop_qs; start qs
+      # a notification in the gap starts mako (D-Bus activation): let quickshell have them
+      sleep 1; pkill -x mako 2>/dev/null
     else stop_waybar; start waybar
     fi
     ;;
