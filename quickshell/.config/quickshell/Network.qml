@@ -21,7 +21,7 @@ Module {
   }
 
   text: net.type === "wifi" ? "\u{f1eb}" : net.type === "ethernet" ? "\u{f0200}" : "\u{f05aa}"
-  color: net.type === "disconnected" ? Theme.redB : Theme.green
+  color: net.type === "disconnected" ? Theme.redB : Theme.fg1
 
   tipIcon: text
   tipAccent: net.type === "disconnected" ? Theme.redB : Theme.greenB

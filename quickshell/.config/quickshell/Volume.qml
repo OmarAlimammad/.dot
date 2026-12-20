@@ -1,5 +1,6 @@
-// Volume.qml — the default output's volume ("Muted" when muted, a Bluetooth
-// mark on Bluetooth). Wheel = ±1%, up to 100%.
+// Volume.qml — a speaker icon whose waves show the default output's volume
+// (crossed out when muted, headphones on Bluetooth; the % is in the card).
+// Wheel = ±1%, up to 100%.
 // Click opens the settings panel, right-click mutes. Straight from PipeWire.
 
 import QtQuick
@@ -20,12 +21,13 @@ Module {
   // Keep the sink's and the mic's volume and mute state live.
   PwObjectTracker { objects: [root.sink, root.source] }
 
-  text: muted ? "Muted" : volume + (bluetooth ? " \u{f00af}" : "")
-  color: muted ? Theme.bg3 : Theme.yellow
+  // icons only: the speaker's waves show the level (headphones on Bluetooth)
+  text: muted ? "\u{f075f}"
+      : bluetooth ? "\u{f02cb}"
+      : volume >= 60 ? "\u{f057e}" : volume >= 25 ? "\u{f0580}" : "\u{f057f}"
+  color: muted ? Theme.bg4 : Theme.fg1
 
-  tipIcon: muted ? "\u{f075f}"
-         : bluetooth ? "\u{f02cb}"
-         : volume >= 60 ? "\u{f057e}" : volume >= 25 ? "\u{f0580}" : "\u{f057f}"
+  tipIcon: text
   tipAccent: Theme.yellowB
   tipTitle: sink?.nickname || sink?.description || "Audio"
   tipMeter: muted ? 0 : volume / 100

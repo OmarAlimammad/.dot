@@ -258,10 +258,11 @@ Do-not-disturb is the bell in the bar.
 ### The bar (quickshell)
 Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
 red = something wants attention). Center: clock (hover for a calendar; wheel =
-month, right-click = year, middle-click = today). Right: the bell · Wi-Fi · volume
-(wheel = ±1%, right-click = mute) · battery (yellow ≤ 30%, pulsing red ≤ 15%;
-right-click = power menu) · the gear (yellow while any toggle is on). Hover them for
-a card with the details.
+month, right-click = year, middle-click = today). Right: the bell · then icons only, in one
+colour: Wi-Fi · volume (the speaker's waves show the level; wheel = ±1%, right-click =
+mute) · battery (filled to the charge, a bolt when plugged in; yellow ≤ 30%, pulsing red
+≤ 15%; right-click = power menu) · the gear (yellow while any toggle is on). Hover them
+for a card with the numbers.
 
 **Settings panel**: `SUPER + S`, or click the gear, Wi-Fi, volume or battery and every control drops
 down in one place (`SettingsPanel.qml`):

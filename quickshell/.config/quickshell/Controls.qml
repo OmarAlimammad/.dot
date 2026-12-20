@@ -17,7 +17,7 @@ Item {
     padLeft: 10
     padRight: Theme.pad + 8      // the bar's right edge
     readonly property bool any: Toggles.on.length > 0 || Notifs.dnd
-    color: any ? Theme.yellowB : Settings.open || hovered ? Theme.fg1 : Theme.fg4
+    color: any ? Theme.yellowB : Theme.fg1
     onClicked: Settings.toggle()
 
     textOpacity: 0                 // drawn below, so it can turn
