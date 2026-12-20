@@ -46,6 +46,12 @@ Singleton {
     if (n.transient && n.tracked) n.expire()
   }
 
+  // SUPER + N: the newest popup goes away for good (makoctl dismiss did this)
+  function dismissLatest() {
+    const n = popups.length > 0 ? popups[0] : history[0]
+    if (n) n.dismiss()
+  }
+
   function clearAll() {
     for (const n of [...server.trackedNotifications.values]) n.dismiss()
     popups = []

@@ -8,9 +8,9 @@
 
 local exec = hl.dsp.exec_cmd
 
--- Rofi menus toggle: the key opens the menu, and pressing a menu key again
--- while any rofi menu is open closes it.
-local function menu(cmd) return exec("pkill -x rofi || " .. cmd) end
+-- Menus (quickshell's, or rofi's when it isn't running; scripts/menu.sh):
+-- the key opens the menu, the same key again closes it.
+local function menu(name) return exec(scripts .. "menu.sh " .. name) end
 
 -- Is there a tiled window right below (dir = 1) or above (dir = -1) the
 -- focused one, in the same column? Positions are where windows are heading,
@@ -62,15 +62,15 @@ end
 
 -- ─── SUPER: go somewhere / the common thing ────────────────────────────────
 bind(mainMod .. " + A",      exec("ghostty"), "Terminal")
-bind(mainMod .. " + D",      menu("rofi -show drun -show-icons"), "App launcher")
+bind(mainMod .. " + D",      menu("apps"), "App launcher")
 bind(mainMod .. " + E",      exec("ghostty -e yazi"), "File manager (yazi)")
-bind(mainMod .. " + V",      menu("sel=$(cliphist list | rofi -dmenu -display-columns 2 -p clipboard) && printf '%s\\n' \"$sel\" | cliphist decode | wl-copy"), "Clipboard history")
-bind(mainMod .. " + PERIOD", menu("rofi -modi emoji -show emoji"), "Emoji picker")
-bind(mainMod .. " + SLASH",  menu(scripts .. "keybinds.sh"), "Show this keybind list")
+bind(mainMod .. " + V",      menu("clipboard"), "Clipboard history")
+bind(mainMod .. " + PERIOD", menu("emoji"), "Emoji picker")
+bind(mainMod .. " + SLASH",  menu("keybinds"), "Show this keybind list")
 bind(mainMod .. " + ESCAPE", exec("pidof hyprlock || hyprlock"), "Lock screen")
-bind(mainMod .. " + N",      exec("makoctl dismiss"), "Dismiss notification")
-bind(mainMod .. " + S",      menu(scripts .. "toggles.sh"), "Toggles: night light, caffeine, grayscale, layout")
-bind(mainMod .. " + M",      menu(scripts .. "powermenu.sh"), "Power menu")
+bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss || makoctl dismiss"), "Dismiss notification")
+bind(mainMod .. " + S",      menu("toggles"), "Toggles: night light, caffeine, grayscale, layout")
+bind(mainMod .. " + M",      menu("power"), "Power menu")
 
 bind(mainMod .. " + Q", hl.dsp.window.close(), "Close window")
 bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize (keeps the bar and gaps)")

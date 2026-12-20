@@ -1,0 +1,266 @@
+// Menu.qml — the menu window for every mode in Menus.qml (rofi's job before).
+// A search field and a list (a grid for emoji), centered on the screen.
+//
+//   type          search            Enter / click   choose
+//   ↑ ↓  Tab      move              Esc             back / close
+//   Ctrl + J / K  move              click outside   close
+//   PgUp / PgDn   move a page       ← →             move (emoji grid)
+
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+
+PanelWindow {
+  id: win
+
+  screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
+          ?? Quickshell.screens[0]
+
+  anchors { top: true; bottom: true; left: true; right: true }
+  exclusionMode: ExclusionMode.Ignore
+  WlrLayershell.layer: WlrLayer.Overlay
+  WlrLayershell.namespace: "quickshell-menu"
+  WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+  color: "transparent"
+
+  readonly property var items: Menus.items
+  readonly property int rowH: Menus.mode === "clipboard" ? 46 : 40
+  readonly property int cols: 10
+  property int current: 0
+
+  // Selection back to the top when the list changes; power stops asking.
+  onItemsChanged: if (current >= items.length) current = Math.max(0, items.length - 1)
+  Connections {
+    target: Menus
+    function onQueryChanged() { win.current = 0 }
+    function onModeChanged() { win.current = 0; input.text = ""; input.forceActiveFocus() }
+  }
+  onCurrentChanged: if (Menus.confirming !== "" && Menus.mode === "power") Menus.confirming = ""
+
+  function move(d) {
+    if (items.length === 0) return
+    current = Math.max(0, Math.min(items.length - 1, current + d))
+    if (!Menus.grid) listView.positionViewAtIndex(current, ListView.Contain)
+  }
+  function choose(i) {
+    const it = items[i]
+    if (!it) return
+    if (!it.act()) Menus.close()
+  }
+
+  // Click outside the card: close.
+  MouseArea {
+    anchors.fill: parent
+    onClicked: Menus.close()
+  }
+
+  Rectangle {
+    id: card
+    width: Menus.width
+    // the card's top stays put while the list shrinks as you type
+    readonly property int maxH: search.height + (Menus.grid ? gridHeight : Menus.lines * (win.rowH + 4)) + 2 * 10 + 30
+    readonly property int gridHeight: 6 * 50 + 26
+    x: Math.round((parent.width - width) / 2)
+    y: Math.round((parent.height - maxH) / 2)
+    height: body.implicitHeight + Theme.border * 2
+    color: Theme.barBg
+    border.width: Theme.border
+    border.color: Theme.bg1
+
+    // swallow clicks so they don't close the menu
+    MouseArea { anchors.fill: parent }
+
+    opacity: 0
+    scale: 0.97
+    Component.onCompleted: { opacity = 1; scale = 1 }
+    Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+    Column {
+      id: body
+      x: Theme.border
+      y: Theme.border
+      width: parent.width - 2 * Theme.border
+
+      // ── search ──
+      Rectangle {
+        id: search
+        width: parent.width
+        height: 46
+        color: Theme.bg1
+
+        Text {
+          id: modeIcon
+          x: 14
+          anchors.verticalCenter: parent.verticalCenter
+          text: Menus.modeIcon
+          color: Theme.yellow
+          font.family: Theme.font
+          font.pixelSize: 16
+          renderType: Text.NativeRendering
+        }
+
+        TextInput {
+          id: input
+          anchors { left: modeIcon.right; leftMargin: 12; right: count.left; rightMargin: 12 }
+          anchors.verticalCenter: parent.verticalCenter
+          color: Theme.fg1
+          selectionColor: Theme.bg3
+          selectedTextColor: Theme.fg0
+          font.family: Theme.font
+          font.pixelSize: 14
+          clip: true
+          focus: true
+          cursorDelegate: Rectangle { width: 2; color: Theme.yellow }
+          renderType: Text.NativeRendering
+          onTextChanged: Menus.query = text
+          Component.onCompleted: forceActiveFocus()
+
+          Text {
+            visible: input.text === ""
+            text: "Search " + Menus.title.toLowerCase() + "…"
+            color: Theme.bg4
+            font: input.font
+            renderType: Text.NativeRendering
+          }
+
+          Keys.onPressed: e => {
+            const ctrl = e.modifiers & Qt.ControlModifier
+            const step = Menus.grid ? win.cols : 1
+            if (e.key === Qt.Key_Escape) {
+              if (Menus.confirming !== "") Menus.confirming = ""
+              else Menus.close()
+            } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.choose(win.current)
+            else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) win.move(step)
+            else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P))) win.move(-step)
+            else if (e.key === Qt.Key_PageDown) win.move(step * (Menus.grid ? 5 : Menus.lines))
+            else if (e.key === Qt.Key_PageUp) win.move(-step * (Menus.grid ? 5 : Menus.lines))
+            else if (Menus.grid && e.key === Qt.Key_Right) win.move(1)
+            else if (Menus.grid && e.key === Qt.Key_Left) win.move(-1)
+            else return
+            e.accepted = true
+          }
+        }
+
+        Text {
+          id: count
+          anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+          visible: Menus.query !== "" && Menus.mode !== "power" && Menus.mode !== "toggles"
+          text: win.items.length
+          color: Theme.gray
+          font.family: Theme.font
+          font.pixelSize: 12
+          renderType: Text.NativeRendering
+        }
+      }
+
+      // ── list ──
+      Item {
+        width: parent.width
+        height: Menus.grid ? card.gridHeight : listView.height + 20
+        visible: win.items.length > 0
+
+        ListView {
+          id: listView
+          visible: !Menus.grid
+          x: 10; y: 10
+          width: parent.width - 20
+          height: Math.min(win.items.length, Menus.lines) * (win.rowH + 4) - 4
+          clip: true
+          spacing: 4
+          model: Menus.grid ? [] : win.items
+          currentIndex: win.current
+          boundsBehavior: Flickable.StopAtBounds
+          highlightMoveDuration: 0
+          delegate: MenuRow {
+            required property var modelData
+            required property int index
+            width: listView.width
+            height: win.rowH
+            item: modelData
+            selected: index === win.current
+            onHovered: win.current = index
+            onChosen: win.choose(index)
+          }
+        }
+
+        GridView {
+          id: gridView
+          visible: Menus.grid
+          x: 10; y: 10
+          width: parent.width - 20
+          height: 6 * 50
+          clip: true
+          cellWidth: width / win.cols
+          cellHeight: 50
+          model: Menus.grid ? win.items : []
+          currentIndex: win.current
+          boundsBehavior: Flickable.StopAtBounds
+          highlightMoveDuration: 0
+          delegate: Rectangle {
+            required property var modelData
+            required property int index
+            readonly property bool selected: index === win.current
+            width: gridView.cellWidth
+            height: gridView.cellHeight
+            color: selected ? Theme.bg2 : cellMouse.containsMouse ? Theme.bg1 : "transparent"
+            Text {
+              anchors.centerIn: parent
+              text: modelData.icon
+              font.pixelSize: 26
+            }
+            Rectangle {
+              visible: parent.selected
+              anchors.bottom: parent.bottom
+              width: parent.width; height: 3
+              color: Theme.yellow
+            }
+            MouseArea {
+              id: cellMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              onPositionChanged: win.current = index
+              onClicked: win.choose(index)
+            }
+          }
+        }
+
+        // emoji: the selected one's name
+        Text {
+          visible: Menus.grid
+          x: 14
+          y: gridView.y + gridView.height + 6
+          width: parent.width - 28
+          text: win.items[win.current]?.title ?? ""
+          color: Theme.gray
+          elide: Text.ElideRight
+          font.family: Theme.font
+          font.pixelSize: 12
+          renderType: Text.NativeRendering
+        }
+      }
+
+      // ── nothing found ──
+      Text {
+        visible: win.items.length === 0
+        width: parent.width
+        topPadding: 18
+        bottomPadding: 18
+        horizontalAlignment: Text.AlignHCenter
+        text: Menus.mode === "clipboard" && Menus.query === "" ? "Clipboard history is empty" : "Nothing found"
+        color: Theme.gray
+        font.family: Theme.font
+        font.pixelSize: 13
+        renderType: Text.NativeRendering
+      }
+    }
+
+    // Keep the grid's selection in view.
+    Connections {
+      target: win
+      function onCurrentChanged() { if (Menus.grid) gridView.positionViewAtIndex(win.current, GridView.Contain) }
+    }
+  }
+}

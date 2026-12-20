@@ -73,5 +73,5 @@ Module {
   }
 
   onClicked: Quickshell.execDetached([Toggles.scripts + "controls.sh", "--cycle-profile"])
-  onRightClicked: Quickshell.execDetached(["bash", "-c", "pkill -x rofi || " + Toggles.scripts + "powermenu.sh"])
+  onRightClicked: Menus.toggle("power")
 }

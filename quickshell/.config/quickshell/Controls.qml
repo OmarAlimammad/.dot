@@ -107,7 +107,7 @@ Row {
       ["Grayscale", root.onOff(Toggles.grayscale)],
       ["Layout", Toggles.layout],
     ]
-    onClicked: root.run("pkill -x rofi || " + root.s + "toggles.sh")
+    onClicked: Menus.toggle("toggles")
 
     textOpacity: 0                 // drawn below, so it can turn
 

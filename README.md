@@ -12,7 +12,7 @@ so editing a file here edits the live config.
 ├── quickshell/ bar, on-screen display, notifications (QML) → ~/.config/quickshell
 ├── waybar/    the old bar, kept to switch back to (bar.sh)   → ~/.config/waybar
 ├── mako/      notifications + OSD when quickshell is off      → ~/.config/mako
-├── rofi/      launcher / menus theme                         → ~/.config/rofi
+├── rofi/      the old menus, used when quickshell is off      → ~/.config/rofi
 ├── ghostty/   terminal                                       → ~/.config/ghostty
 ├── yazi/      file manager (gruvbox flavor)                  → ~/.config/yazi
 ├── tmux/      tmux (prefix Alt+S)                            → ~/.tmux.conf
@@ -131,7 +131,10 @@ The binds follow a few rules, so most of them can be guessed:
 - **`SUPER + SHIFT`** does the same, but takes the window along.
 - **`H / L`** columns, **`J / K`** inside a column, **`U / I`** workspace above / below.
 - Apps and window actions sit under the left hand.
-- Rofi menus toggle: press the key again (or any other menu key) to close the open menu.
+- Menus toggle: press the key again to close the open menu; another menu key switches to that menu.
+  In a menu: type to search, ↑ ↓ / Tab / Ctrl+J K to move, Enter to choose, Esc or a click outside to close.
+  Apps you open most come first; recent emoji come first; the toggles menu stays open so you
+  can flip several; log out / reboot / shut down ask for a second Enter.
 
 They live in `hypr/.config/hypr/modules/binds.lua`. There are 5 numbered
 workspaces (`MAX_WS` in `modules/helpers.lua`) plus the scratchpad.
@@ -225,7 +228,7 @@ Do-not-disturb is the bell in the bar.
 | `modules/binds.lua` | every keybind |
 | `modules/binds-old.lua` | the keybinds before the Dec 2026 rewrite, kept to switch back to |
 | `modules/windowrules.lua` | window rules |
-| `modules/layerrules.lua` | layer rules (blur behind the bar, OSD, rofi, mako) |
+| `modules/layerrules.lua` | layer rules (blur behind the bar, OSD, menus, notifications) |
 | `hyprlock.conf` | lock screen (clock, date, now playing with clickable controls, password box, keyboard layout) |
 | `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify only, like waybar) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
@@ -233,7 +236,8 @@ Do-not-disturb is the bell in the bar.
 | `scripts/bar.sh` | switch the bar: `bar.sh quickshell` / `bar.sh waybar` |
 | `scripts/keybinds.sh` | the `SUPER + /` list (reads `hyprctl binds`) |
 | `scripts/powermenu.sh` | the power menu (`SUPER + M`) |
-| `scripts/toggles.sh` | the `SUPER + S` toggles menu (rofi) |
+| `scripts/menu.sh` | opens a menu (`apps`, `clipboard`, `emoji`, `keybinds`, `toggles`, `power`): quickshell's, or rofi's when quickshell is off |
+| `scripts/toggles.sh` | the rofi toggles menu (fallback) |
 | `scripts/caffeine.sh` | stops/starts hypridle and tells the bar to update |
 | `scripts/dnd.sh` | do-not-disturb toggle + the bell in the bar |
 | `scripts/sunset.sh` | night light toggle |
@@ -249,7 +253,7 @@ Do-not-disturb is the bell in the bar.
   with the wallpaper blurred behind them. Ghostty does this itself
   (`background-opacity` / `background-blur` in its config) so terminal text stays
   fully solid. Fullscreen, video players, image viewers, games and PiP stay solid.
-- The bar, OSD, rofi and notifications are slightly see-through with **blur** behind them.
+- The bar, OSD, menus and notifications are slightly see-through with **blur** behind them.
 
 ### The bar (quickshell)
 Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
