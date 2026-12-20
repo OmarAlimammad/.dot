@@ -6,7 +6,8 @@ pragma Singleton
 //                          Ctrl + T moves the selected text to templates
 //   templates  SUPER + ,   saved snippets (scripts/templates.sh): Enter
 //                          copies one, Del deletes it
-//   emoji      SUPER + .   a grid; copies the emoji, recent ones first
+//   emoji      SUPER + .   a grid; copies the emoji, recent ones first;
+//                          fzf does the search
 //   keybinds   SUPER + /   every bind with a description (from binds.lua)
 //
 // `qs ipc call menu toggle <mode>` (binds.lua) opens one, or closes it if
@@ -34,7 +35,9 @@ Singleton {
     if (m === "templates") tpl.reload()
     if (m === "keybinds") binds.reload()
   }
-  function close() { mode = ""; query = "" }
+  function close() { mode = ""; query = ""; emoji.found = null }
+  // emoji: fzf does the search (5000 of them is too much for JS on every key)
+  onQueryChanged: if (mode === "emoji") emoji.search(query.trim())
 
   readonly property string title: ({
     apps: "Apps", clipboard: "Clipboard", emoji: "Emoji",
@@ -84,6 +87,7 @@ Singleton {
               : []
     const q = query.trim().toLowerCase()
     if (q === "") return all
+    if (mode === "emoji") return emoji.found ?? all
     return all.map(it => ({ it, s: score(it, q) }))
               .filter(x => x.s >= 0)
               .sort((a, b) => b.s - a.s)
@@ -274,16 +278,61 @@ Singleton {
   }
 
   // ── emoji (emoji.txt: rofi-emoji's list) ─────────────────────────────────────────────
+  // Search: `fzf --filter` finds the ones whose name or keywords hold every
+  // word typed (exact, any case); rank() puts the best first. One fzf at a
+  // time: typing while it runs asks again with the latest text when it's done.
   QtObject {
     id: emoji
     property var all: []
+    property var byChar: ({})
+    property var found: null            // fzf's answer; null = none yet
+    property string want: ""            // the text fzf should answer
     readonly property var items: {
       const recent = saved.recentEmoji
-      if (recent.length === 0 || root.query.trim() !== "") return all
-      const byChar = {}
-      for (const e of all) byChar[e.icon] = e
+      if (recent.length === 0) return all
       const first = recent.map(c => byChar[c]).filter(e => e)
       return first.concat(all.filter(e => !recent.includes(e.icon)))
+    }
+
+    // name = the text: 0; the text as a whole word of the name: 1; a keyword:
+    // 2; the name starts with it: 3; a word of the name does: 4; the rest: 5.
+    // Ties keep emoji.txt's order (plain before the skin tones).
+    function rank(e, q) {
+      const n = e.name
+      if (n === q) return 0
+      if ((" " + n + " ").includes(" " + q + " ")) return 1
+      if (e.kw.includes(q)) return 2
+      if (n.startsWith(q)) return 3
+      if (n.includes(" " + q)) return 4
+      return 5
+    }
+
+    function search(q) {
+      want = q
+      if (q !== "" && !fzf.running) start()
+    }
+    function start() {
+      fzf.asked = want
+      fzf.command = ["bash", "-c",
+        'fzf --exact -i --filter "$1" --delimiter "\t" --nth 4,5 < "$0" | cut -f1',
+        file.path, want]
+      fzf.running = true
+    }
+
+    property Process fzf: Process {
+      property string asked
+      stdout: StdioCollector {
+        onStreamFinished: {
+          const by = emoji.byChar
+          const q = fzf.asked.toLowerCase()
+          emoji.found = text.split("\n").map(c => by[c]).filter(e => e)
+            .map(e => ({ e, r: emoji.rank(e, q) }))
+            .sort((a, b) => a.r - b.r || a.e.idx - b.e.idx)
+            .map(x => x.e)
+        }
+      }
+      // typed on while it ran: once more with the latest text
+      onExited: if (emoji.want !== "" && emoji.want !== asked) emoji.start()
     }
 
     property FileView file: FileView {
@@ -296,6 +345,7 @@ Singleton {
           const char = f[0]
           out.push({
             icon: char, image: "", title: f[3], sub: f[1], search: (f[4] ?? "") + " " + f[2],
+            idx: out.length, name: f[3].toLowerCase(), kw: (f[4] ?? "").toLowerCase().split(" | "),
             act: () => {
               Quickshell.execDetached(["wl-copy", char])
               const r = [char].concat(saved.recentEmoji.filter(c => c !== char)).slice(0, 27)
@@ -305,6 +355,9 @@ Singleton {
             },
           })
         }
+        const by = {}
+        for (const e of out) by[e.icon] = e
+        emoji.byChar = by
         emoji.all = out
       }
     }
