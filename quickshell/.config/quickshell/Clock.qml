@@ -35,9 +35,6 @@ Module {
       accent: Theme.purpleB
       // Month view: the month's own heading is enough; year view: the year.
       title: root.yearView ? String(root.shown.getFullYear()) : ""
-      hint: root.shift !== 0 ? "middle-click  back to today"
-          : root.yearView ? "scroll  year  ·  right-click  month"
-          : "scroll  month  ·  right-click  year"
 
       Loader {
         sourceComponent: root.yearView ? yearCal : monthCal
