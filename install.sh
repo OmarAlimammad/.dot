@@ -5,7 +5,7 @@ packages=(
   ghostty tmux
   zsh starship eza zoxide
   nvim npm unzip ripgrep
-  waybar awww mako
+  quickshell waybar awww mako
   bluez blueman
   brightnessctl
   pavucontrol
@@ -29,7 +29,7 @@ cd ..
 
 paru -Syu --needed --noconfirm "${packages[@]}"
 
-stow ghostty hypr mako nvim rofi tmux waybar yazi zsh
+stow ghostty hypr mako nvim quickshell rofi tmux waybar yazi zsh
 
 # Hyprland plugins, built from source by hyprpm. It asks for sudo and to trust
 # each repo; best run from inside Hyprland. The config works without them.

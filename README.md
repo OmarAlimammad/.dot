@@ -9,8 +9,9 @@ so editing a file here edits the live config.
 ```
 ~/.dot
 ├── hypr/      Hyprland, hyprlock, hypridle, helper scripts   → ~/.config/hypr
-├── waybar/    status bar (config.jsonc, style.css, media.sh) → ~/.config/waybar
-├── mako/      notifications + on-screen volume/brightness    → ~/.config/mako
+├── quickshell/ the bar and the on-screen display (QML)      → ~/.config/quickshell
+├── waybar/    the old bar, kept to switch back to (bar.sh)   → ~/.config/waybar
+├── mako/      notifications (+ the OSD when quickshell is off) → ~/.config/mako
 ├── rofi/      launcher / menus theme                         → ~/.config/rofi
 ├── ghostty/   terminal                                       → ~/.config/ghostty
 ├── yazi/      file manager (gruvbox flavor)                  → ~/.config/yazi
@@ -224,16 +225,17 @@ Do-not-disturb is the bell in the bar.
 | `modules/binds.lua` | every keybind |
 | `modules/binds-old.lua` | the keybinds before the Dec 2026 rewrite, kept to switch back to |
 | `modules/windowrules.lua` | window rules |
-| `modules/layerrules.lua` | layer rules (blur behind the bar, rofi, mako) |
+| `modules/layerrules.lua` | layer rules (blur behind the bar, OSD, rofi, mako) |
 | `hyprlock.conf` | lock screen (clock, date, now playing with clickable controls, password box, keyboard layout) |
 | `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify only, like waybar) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
-| `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar |
+| `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell, or mako when it is off); `osd.sh show` for the toggles |
+| `scripts/bar.sh` | switch the bar: `bar.sh quickshell` / `bar.sh waybar` |
 | `scripts/keybinds.sh` | the `SUPER + /` list (reads `hyprctl binds`) |
 | `scripts/powermenu.sh` | the power menu (`SUPER + M`) |
 | `scripts/toggles.sh` | the `SUPER + S` toggles menu (rofi) |
-| `scripts/caffeine.sh` | stops/starts hypridle and tells waybar to update |
-| `scripts/dnd.sh` | do-not-disturb toggle + the bell in waybar |
+| `scripts/caffeine.sh` | stops/starts hypridle and tells the bar to update |
+| `scripts/dnd.sh` | do-not-disturb toggle + the bell in the bar |
 | `scripts/sunset.sh` | night light toggle |
 | `scripts/grayscale.sh` | grayscale shader toggle |
 | `scripts/battery.sh` | low-battery notification at 30% |
@@ -247,13 +249,23 @@ Do-not-disturb is the bell in the bar.
   with the wallpaper blurred behind them. Ghostty does this itself
   (`background-opacity` / `background-blur` in its config) so terminal text stays
   fully solid. Fullscreen, video players, image viewers, games and PiP stay solid.
-- Waybar, rofi and notifications are slightly see-through with **blur** behind them.
+- The bar, OSD, rofi and notifications are slightly see-through with **blur** behind them.
 
-### Waybar
+### The bar (quickshell)
 Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
 red = something wants attention) and Spotify controls. Center: clock (hover for
-a calendar). Right: do-not-disturb bell (click to toggle: orange crossed bell = on;
-right-click brings back the last notification) · caffeine · Wi-Fi · volume · battery (yellow ≤ 30%, blinking red ≤ 15%).
+a calendar; wheel = month, right-click = year, middle-click = today). Right: the gear
+(yellow while any toggle is on; hover to slide out do-not-disturb · caffeine · night
+light · grayscale · layout, click for the `SUPER + S` menu) · Wi-Fi · volume · battery
+(yellow ≤ 30%, blinking red ≤ 15%; click = power profile, right-click = power menu).
+
+It's QML in `quickshell/.config/quickshell/`, one file per module (`Bar.qml` lays them
+out, `Theme.qml` has the colours). Quickshell reloads itself when you save a file.
+Volume, battery, workspaces and Spotify come straight from PipeWire, UPower, Hyprland
+and MPRIS; the toggles are rechecked when a script runs `qs ipc call bar refresh`.
+
+The old waybar is still there: `~/.config/hypr/scripts/bar.sh waybar` switches to it
+(and the OSD falls back to mako), `bar.sh quickshell` switches back.
 
 ### Terminal side
 - **zsh** keeps 50k lines of history shared between terminals, has tab completion
@@ -331,6 +343,16 @@ git -C ~/.dot show pre-rice:hypr/.config/hypr/hyprland.lua
 
 There's also a full tarball from before any changes:
 `~/dotfiles-backup-pre-rice-2026-12-15.tar.gz`.
+
+### Undoing quickshell
+
+For one session, `~/.config/hypr/scripts/bar.sh waybar` (everything else keeps
+working: the OSD goes back to mako). For good, put `waybar` back in place of `qs` in
+`modules/autostart.lua`. The tag `pre-quickshell` is the last commit before it:
+
+```sh
+git -C ~/.dot diff pre-quickshell -- hypr/   # what quickshell changed in the Hyprland config
+```
 
 ---
 

@@ -2,7 +2,9 @@
 
 hl.on("hyprland.start", function()
   hl.exec_cmd("hypridle")
-  hl.exec_cmd("waybar")
+  -- The bar and the OSD. To go back to waybar: scripts/bar.sh waybar (this
+  -- session), or put "waybar" here (every login).
+  hl.exec_cmd("qs")
   hl.exec_cmd("mako")
   hl.exec_cmd("awww-daemon")
   -- Wait until the wallpaper daemon answers instead of racing it.
