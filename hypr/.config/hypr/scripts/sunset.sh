@@ -12,12 +12,12 @@ if running
 then
   pkill -x hyprsunset
   wait_until eval '! running'
-  notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd $'\U000f0599  night light off'
+  "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0599  night light off'
 else
   hyprsunset -t 3500 >/dev/null 2>&1 &
   disown
   wait_until running
-  notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd $'\U000f0594  night light on · 3500K'
+  "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0594  night light on · 3500K'
 fi
 
 # Redraw the controls drawer: waybar (signal 8, see controls.sh) or quickshell.

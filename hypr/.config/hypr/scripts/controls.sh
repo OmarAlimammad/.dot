@@ -25,7 +25,7 @@ refresh_bar() {
   qs ipc call bar refresh >/dev/null 2>&1   # quickshell (bar.sh)
 }
 
-osd() { notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd "$1"; }
+osd() { "$HOME/.config/hypr/scripts/osd.sh" show "$1"; }
 
 # Sourced by toggles.sh: only the functions above.
 [[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0

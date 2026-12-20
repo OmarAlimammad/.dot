@@ -20,7 +20,10 @@ Singleton {
   property bool night: false
   property bool grayscale: false
 
-  readonly property string layout: Hyprland.focusedWorkspace?.lastIpcObject?.tiledLayout ?? "scrolling"
+  readonly property string layout: {
+    const l = Hyprland.focusedWorkspace?.lastIpcObject?.tiledLayout
+    return typeof l === "string" && l !== "" ? l : "scrolling"
+  }
 
   readonly property var on: {
     const l = []

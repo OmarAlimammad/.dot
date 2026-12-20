@@ -23,9 +23,9 @@ function by_layout(scrolling_dsp, other_dsp)
   end
 end
 
+-- A short message in the OSD ("Layout · dwindle"), see scripts/osd.sh
 function notify(title, body)
-  hl.dispatch(hl.dsp.exec_cmd(
-    "notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd '" .. title .. "' '" .. body .. "'"))
+  hl.dispatch(hl.dsp.exec_cmd(scripts .. "osd.sh show '" .. title .. " · " .. body .. "'"))
 end
 
 -- Escape hatch: flip between scrolling and dwindle

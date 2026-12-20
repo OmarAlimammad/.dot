@@ -7,7 +7,7 @@
 
 is_on() { makoctl mode | grep -qx do-not-disturb; }
 
-osd() { notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd "$1"; }
+osd() { "$HOME/.config/hypr/scripts/osd.sh" show "$1"; }
 
 case "${1:---toggle}" in
   --waybar)

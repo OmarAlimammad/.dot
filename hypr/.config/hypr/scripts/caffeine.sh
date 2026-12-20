@@ -10,7 +10,7 @@ enable_caffeine() {
         # still shows caffeine off.
         for _ in $(seq 40); do pgrep -x hypridle >/dev/null || break; sleep 0.05; done
     fi
-    notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd $'\U000f0176  caffeine on · no lock or sleep'
+    "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0176  caffeine on · no lock or sleep'
 }
 
 disable_caffeine() {
@@ -21,7 +21,7 @@ disable_caffeine() {
         # Wait a tiny bit to make sure it starts successfully
         sleep 0.1
     fi
-    notify-send -a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd $'\U000f0176  caffeine off'
+    "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0176  caffeine off'
 }
 
 toggle_caffeine() {
