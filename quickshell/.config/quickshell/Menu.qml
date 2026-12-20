@@ -43,6 +43,17 @@ PanelWindow {
     current = Math.max(0, Math.min(items.length - 1, current + d))
     if (!Menus.grid) listView.positionViewAtIndex(current, ListView.Contain)
   }
+  // Hover selects only when the mouse really moved: rows redrawn under a
+  // resting pointer (a toggle flipping, the list changing) mustn't steal the
+  // selection.
+  property point lastMouse: Qt.point(-1, -1)
+  function hoverAt(i, p) {
+    const first = lastMouse.x < 0
+    const moved = p.x !== lastMouse.x || p.y !== lastMouse.y
+    lastMouse = p
+    if (!first && moved) current = i   // the first event only says where it rests
+  }
+
   function choose(i) {
     const it = items[i]
     if (!it) return
@@ -182,7 +193,7 @@ PanelWindow {
             height: win.rowH
             item: modelData
             selected: index === win.current
-            onHovered: win.current = index
+            onHovered: p => win.hoverAt(index, p)
             onChosen: win.choose(index)
           }
         }
@@ -222,7 +233,7 @@ PanelWindow {
               id: cellMouse
               anchors.fill: parent
               hoverEnabled: true
-              onPositionChanged: win.current = index
+              onPositionChanged: e => win.hoverAt(index, mapToItem(null, e.x, e.y))
               onClicked: win.choose(index)
             }
           }

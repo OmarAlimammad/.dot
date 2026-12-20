@@ -6,11 +6,12 @@ pragma Singleton
 //   emoji      SUPER + .   a grid; copies the emoji, recent ones first
 //   keybinds   SUPER + /   every bind with a description (from binds.lua)
 //   toggles    SUPER + S   do not disturb, caffeine, night light, grayscale, layout
-//   power      SUPER + M   lock, suspend, log out, reboot, shut down
+//   power      SUPER + M   lock, suspend, log out, reboot, shut down (all
+//                          but lock ask for a second Enter)
 //
 // `qs ipc call menu toggle <mode>` (scripts/menu.sh) opens one, or closes it if
 // it's the one already open. Each item: { icon, image, title, sub, right,
-// keys, on, danger, act }; act() returns true to keep the menu open.
+// keys, on, key, ask, act }; act() returns true to keep the menu open.
 
 import QtQuick
 import Quickshell
@@ -264,13 +265,13 @@ Singleton {
   ]
   Timer { id: layoutRefresh; interval: 150; onTriggered: Toggles.refresh() }
 
-  // ── power (log out / reboot / shut down ask for a second Enter) ───────────
+  // ── power: everything but Lock asks for a second Enter ───────────────────
+  // The list never changes (MenuRow shows the asking state itself), so the
+  // rows aren't rebuilt under the mouse while you confirm.
   function powerItem(key, icon, title, cmd, confirm) {
-    const asking = root.confirming === key
     return {
-      icon: icon, title: asking ? title + "?" : title,
-      sub: asking ? "Enter again to " + title.toLowerCase() + ", Esc to go back" : "",
-      danger: asking,
+      key: key, icon: icon, title: title,
+      ask: confirm ? "Enter again to " + title.toLowerCase() + ", Esc to go back" : "",
       act: () => {
         if (confirm && root.confirming !== key) { root.confirming = key; return true }
         root.run(cmd)
@@ -280,7 +281,7 @@ Singleton {
   }
   readonly property var powerItems: [
     powerItem("lock", "\u{f033e}", "Lock", "pidof hyprlock || hyprlock", false),
-    powerItem("suspend", "\u{f04b2}", "Suspend", "systemctl suspend", false),
+    powerItem("suspend", "\u{f04b2}", "Suspend", "systemctl suspend", true),
     powerItem("logout", "\u{f0343}", "Log out", 'loginctl terminate-user "$USER"', true),
     powerItem("reboot", "\u{f0709}", "Reboot", "systemctl reboot", true),
     powerItem("shutdown", "\u{f0425}", "Shut down", "systemctl poweroff", true),

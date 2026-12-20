@@ -10,10 +10,16 @@ Rectangle {
 
   required property var item
   property bool selected: false
-  signal hovered()
+  signal hovered(point scenePos)
   signal chosen()
 
-  readonly property color accent: item.danger ? Theme.redB : Theme.yellow
+  // power: this one is waiting for a second Enter
+  readonly property bool asking: !!item.key && Menus.confirming === item.key
+  readonly property bool danger: asking
+  readonly property string title: asking ? item.title + "?" : item.title
+  readonly property string sub: asking ? item.ask : (item.sub ?? "")
+
+  readonly property color accent: danger ? Theme.redB : Theme.yellow
   color: selected ? Theme.bg2 : "transparent"
 
   Rectangle {
@@ -45,7 +51,7 @@ Rectangle {
       visible: !row.item.image && !!row.item.icon
       anchors.centerIn: parent
       text: row.item.icon ?? ""
-      color: row.item.danger ? Theme.redB : row.item.on ? Theme.yellowB : Theme.fg4
+      color: row.danger ? Theme.redB : row.item.on ? Theme.yellowB : Theme.fg4
       font.family: Theme.font
       font.pixelSize: 16
       renderType: Text.NativeRendering
@@ -62,19 +68,19 @@ Rectangle {
     Text {
       id: titleText
       width: Math.min(implicitWidth, parent.width)
-      text: row.item.title
+      text: row.title
       textFormat: Text.PlainText
-      color: row.item.danger ? Theme.redB : row.selected ? Theme.fg0 : Theme.fg1
+      color: row.danger ? Theme.redB : row.selected ? Theme.fg0 : Theme.fg1
       elide: Text.ElideRight
       font.family: Theme.font
       font.pixelSize: 14
-      font.bold: row.selected || !!row.item.danger
+      font.bold: row.selected || row.danger
       renderType: Text.NativeRendering
     }
     Text {
-      visible: !!row.item.sub
+      visible: row.sub !== ""
       width: Math.max(0, parent.width - titleText.width - parent.spacing)
-      text: row.item.sub ?? ""
+      text: row.sub
       textFormat: Text.PlainText
       color: Theme.gray
       elide: Text.ElideRight
@@ -145,7 +151,7 @@ Rectangle {
   MouseArea {
     anchors.fill: parent
     hoverEnabled: true
-    onPositionChanged: row.hovered()
+    onPositionChanged: e => row.hovered(mapToItem(null, e.x, e.y))
     onClicked: row.chosen()
   }
 }
