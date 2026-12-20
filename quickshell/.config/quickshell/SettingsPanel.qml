@@ -151,8 +151,10 @@ PanelWindow {
     border.width: Theme.border
     border.color: Theme.bg1
     focus: true
+    // Esc steps back first: a "Sure?" or a password prompt; then it closes.
     Keys.onEscapePressed: {
-      if (Settings.asking !== "") Settings.asking = ""
+      if (Settings.confirming !== "") Settings.confirming = ""
+      else if (Settings.asking !== "") Settings.asking = ""
       else Settings.open = false
     }
 
