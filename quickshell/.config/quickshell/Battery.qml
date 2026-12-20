@@ -1,5 +1,4 @@
-// Battery.qml — a battery icon filled to the charge, with a bolt while plugged
-// in (the % is in the card and the settings panel). Yellow at 30% and below; at 15%
+// Battery.qml — the charge, with a bolt while charging. Yellow at 30% and below; at 15%
 // and below (on battery) the module pulses red. Hover for the state, time
 // left and power profile. Click opens the settings panel, right-click the
 // power menu. Straight from UPower: no polling.
@@ -33,65 +32,16 @@ Module {
     }
   }
 
-  // icons only: a small horizontal battery drawn below (the glyphs are
-  // vertical and grow with the bolt, so they never matched the others).
-  // On battery it's filled to the charge; plugged in, it's an outline with
-  // a bolt inside.
-  minWidth: 34
-  text: ""
+  text: capacity + (charging ? " \u{f0e7}" : "")
   color: critical ? Theme.fg0
        : warning ? Theme.yellowB
-       : Theme.blueB
+       : plugged ? Theme.blueB
+       : Theme.blue
 
-  Item {
-    id: cell
-    anchors.centerIn: parent
-    width: 19
-    height: 11
-
-    Rectangle {                      // the body
-      id: body
-      width: 17
-      height: 11
-      radius: 2
-      color: "transparent"
-      border.width: 2
-      border.color: root.color
-      Behavior on border.color { ColorAnimation { duration: 150 } }
-
-      Rectangle {                    // the charge
-        visible: !root.plugged
-        x: 3
-        y: 3
-        width: Math.max(1, Math.round((parent.width - 6) * Math.min(1, root.capacity / 100)))
-        height: parent.height - 6
-        color: root.color
-        Behavior on width { NumberAnimation { duration: 300 } }
-      }
-    }
-    Rectangle {                      // the tip
-      x: 17
-      y: 3
-      width: 2
-      height: 5
-      color: root.color
-    }
-    Text {                           // the bolt
-      visible: root.plugged
-      anchors.centerIn: body
-      text: "\u{f140b}"
-      color: root.color
-      font.family: Theme.font
-      font.pixelSize: 12
-      font.bold: true
-      renderType: Text.NativeRendering
-    }
-  }
-
+  // the card's icon: 󰁺 … 󰁹 in tens, 󰂄 while charging
   tipIcon: charging ? "\u{f0084}"
          : capacity >= 95 ? "\u{f0079}"
          : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(capacity / 10) - 1)))
-
   tipAccent: critical ? Theme.redB : warning ? Theme.yellowB : Theme.blueB
   tipTitle: "Battery · " + capacity + "%"
   tipMeter: capacity / 100
@@ -108,7 +58,7 @@ Module {
   Rectangle {
     id: pulse
     z: -1
-    width: parent.width
+    width: parent.width - 8
     height: parent.height
     color: Theme.redB
     opacity: 0

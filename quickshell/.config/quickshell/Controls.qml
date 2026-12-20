@@ -1,5 +1,5 @@
 // Controls.qml — the gear at the bar's right edge: opens the settings panel
-// (SettingsPanel.qml) and turns 60° while it's open. Orange while any toggle
+// (SettingsPanel.qml) and turns 60° while it's open. Yellow while any toggle
 // (do not disturb, caffeine, night light, grayscale) is on, so a forgotten one
 // shows.
 
@@ -14,9 +14,10 @@ Item {
   Module {
     id: gear
     text: "\u{f0493}"
-    minWidth: 34
+    padLeft: 10
+    padRight: Theme.pad + 8      // the bar's right edge
     readonly property bool any: Toggles.on.length > 0 || Notifs.dnd
-    color: any ? Theme.orangeB : Theme.aquaB
+    color: any ? Theme.yellowB : Settings.open || hovered ? Theme.fg1 : Theme.fg4
     onClicked: Settings.toggle()
 
     textOpacity: 0                 // drawn below, so it can turn
@@ -34,7 +35,7 @@ Item {
       readonly property rect box: cogMetrics.tightBoundingRect
       readonly property real cx: box.x + box.width / 2
       readonly property real cy: baselineOffset + box.y + box.height / 2
-      x: Math.round(gear.width / 2 - cx)
+      x: Math.round(gear.padLeft + (gear.width - gear.padLeft - gear.padRight) / 2 - cx)
       y: Math.round(gear.height / 2 - cy)
       text: gear.text
       color: gear.color
