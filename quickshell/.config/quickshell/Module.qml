@@ -78,6 +78,7 @@ Item {
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
     onClicked: e => {
+      tipDelay.stop(); tipLoader.active = false   // the click opens something: out of its way
       if (e.button === Qt.RightButton) root.rightClicked()
       else if (e.button === Qt.MiddleButton) root.middleClicked()
       else root.clicked()
@@ -99,7 +100,8 @@ Item {
 
   Timer {
     id: tipDelay
-    onTriggered: tipLoader.active = root.hasTip
+    // no tooltips over the settings panel (it shows all of it anyway)
+    onTriggered: tipLoader.active = root.hasTip && !Settings.open
   }
 
   LazyLoader {

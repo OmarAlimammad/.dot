@@ -1,0 +1,728 @@
+// SettingsPanel.qml — every control in one place, dropping down in the
+// top-right corner (state in Settings.qml):
+//
+//   battery and time left · lock · power menu
+//   power profile: saver | balanced | performance
+//   [ Wi-Fi ▾ ] [ Bluetooth ▾ ]         ▾ unfolds the networks / devices
+//   do not disturb · caffeine · night light · grayscale · layout
+//   volume ▾ (the outputs) · microphone · brightness
+//   Spotify: cover, track, controls, seek bar, cava bars behind
+//
+// Click outside or press Esc to close.
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import Quickshell.Services.Mpris
+import Quickshell.Bluetooth
+
+PanelWindow {
+  id: panel
+
+  screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
+          ?? Quickshell.screens[0]
+
+  anchors { top: true; right: true }
+  margins { top: 4; right: 4 }
+  exclusionMode: ExclusionMode.Normal
+  exclusiveZone: 0
+  WlrLayershell.layer: WlrLayer.Top
+  WlrLayershell.namespace: "quickshell-settings"
+  WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+  implicitWidth: 400
+  implicitHeight: box.implicitHeight
+  color: "transparent"
+
+  HyprlandFocusGrab {
+    active: true
+    windows: [panel]
+    onCleared: Settings.open = false
+  }
+
+  function run(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
+
+  // ── audio ──────────────────────────────────────────────────────────────────
+  readonly property PwNode sink: Pipewire.defaultAudioSink
+  readonly property PwNode source: Pipewire.defaultAudioSource
+  readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+  PwObjectTracker { objects: [panel.sink, panel.source].concat(panel.outputs) }
+
+  readonly property bool sinkReady: sink?.ready ?? false
+  readonly property bool sourceReady: (source?.ready ?? false) && source.audio !== null
+  function isBluetooth(n) { return (n?.properties["device.api"] ?? "") === "bluez5" }
+
+  // ── battery ────────────────────────────────────────────────────────────────
+  readonly property UPowerDevice bat: UPower.displayDevice
+  readonly property int capacity: bat && bat.energyCapacity > 0
+    ? Math.round(bat.energy / bat.energyCapacity * 100) : 0
+  readonly property bool charging: bat?.state === UPowerDeviceState.Charging
+  readonly property bool full: bat?.state === UPowerDeviceState.FullyCharged
+  readonly property bool plugged: !UPower.onBattery
+  function duration(seconds) {
+    const h = Math.floor(seconds / 3600), m = Math.round(seconds % 3600 / 60)
+    return h > 0 ? `${h} h ${m} min` : `${m} min`
+  }
+
+  // ── Bluetooth ──────────────────────────────────────────────────────────────
+  readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
+  readonly property bool btOn: adapter?.enabled ?? false
+  readonly property var btDevices: {
+    if (!adapter) return []
+    const l = adapter.devices.values.filter(d =>
+      d.connected || d.paired || (adapter.discovering && d.name && d.name !== d.address
+                                  && !/^([0-9A-F]{2}[-:]){5}/i.test(d.name)))
+    l.sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired)
+                     || a.name.localeCompare(b.name))
+    return l
+  }
+  readonly property var btConnected: btDevices.filter(d => d.connected)
+  function btIcon(d) {
+    const i = d.icon ?? ""
+    return i.includes("headset") || i.includes("headphone") ? "\u{f02cb}"
+         : i.includes("audio") ? "\u{f04c3}"
+         : i.includes("mouse") ? "\u{f037d}"
+         : i.includes("keyboard") ? "\u{f030c}"
+         : i.includes("phone") ? "\u{f011c}"
+         : i.includes("computer") ? "\u{f0322}"
+         : "\u{f00af}"
+  }
+  function stopBtScan() { if (adapter && adapter.discovering) adapter.discovering = false }
+  Connections {
+    target: Settings
+    function onSectionChanged() { if (Settings.section !== "bluetooth") panel.stopBtScan() }
+  }
+  Component.onDestruction: stopBtScan()
+
+  // ── Wi-Fi ──────────────────────────────────────────────────────────────────
+  readonly property var wifi: Settings.wifi
+  readonly property bool wifiOn: wifi.available && wifi.powered
+  readonly property var wifiNow: (wifi.networks ?? []).find(n => n.connected) ?? null
+  function wifiIcon(signal) {
+    return signal >= 75 ? "\u{f0928}" : signal >= 50 ? "\u{f0925}"
+         : signal >= 25 ? "\u{f0922}" : "\u{f091f}"
+  }
+
+  // ── Spotify ────────────────────────────────────────────────────────────────
+  readonly property MprisPlayer player: {
+    for (const p of Mpris.players.values)
+      if (p.dbusName === "org.mpris.MediaPlayer2.spotify") return p
+    return null
+  }
+  readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
+  function time(s) {
+    s = Math.max(0, Math.floor(s))
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+  }
+  // Spotify only reports the position when asked
+  Timer {
+    running: panel.playing
+    repeat: true
+    interval: 1000
+    onTriggered: panel.player.positionChanged()
+  }
+
+  // cava: bars to dance behind the track, only while it plays
+  property var bars: []
+  Process {
+    running: panel.playing
+    command: ["cava", "-p", Quickshell.shellPath("cava.conf")]
+    stdout: SplitParser {
+      onRead: line => panel.bars = line.split(";").filter(v => v !== "").map(Number)
+    }
+    onRunningChanged: if (!running) panel.bars = []
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  Rectangle {
+    id: box
+    anchors.fill: parent
+    implicitHeight: col.implicitHeight + 32
+    color: Theme.barBg
+    border.width: Theme.border
+    border.color: Theme.bg1
+    focus: true
+    Keys.onEscapePressed: {
+      if (Settings.asking !== "") Settings.asking = ""
+      else Settings.open = false
+    }
+
+    // accent line along the top, like the tooltips
+    Rectangle { width: parent.width; height: Theme.border; color: Theme.yellow }
+
+    opacity: 0
+    transform: Translate { id: slide; y: -8 }
+    Component.onCompleted: { opacity = 1; slide.y = 0 }
+    Behavior on opacity { NumberAnimation { duration: 160 } }
+
+    Column {
+      id: col
+      x: 14
+      y: 16
+      width: parent.width - 28
+      spacing: 12
+
+      // ── battery · lock · power ───────────────────────────────────────────
+      Item {
+        width: parent.width
+        height: 40
+
+        Row {
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: 12
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: panel.charging ? "\u{f0084}"
+                : panel.capacity >= 95 ? "\u{f0079}"
+                : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(panel.capacity / 10) - 1)))
+            color: !panel.plugged && panel.capacity <= 15 ? Theme.redB
+                 : !panel.plugged && panel.capacity <= 30 ? Theme.yellowB : Theme.blueB
+            font.family: Theme.font
+            font.pixelSize: 28
+            renderType: Text.NativeRendering
+          }
+          Column {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 1
+            Text {
+              text: panel.capacity + "%"
+              color: Theme.fg0
+              font.family: Theme.font
+              font.pixelSize: 17
+              font.bold: true
+              renderType: Text.NativeRendering
+            }
+            Text {
+              text: panel.charging
+                    ? "charging" + (panel.bat.timeToFull > 0 ? " · full in " + panel.duration(panel.bat.timeToFull) : "")
+                  : panel.full ? "full"
+                  : panel.plugged ? "plugged in"
+                  : (panel.bat?.timeToEmpty > 0 ? panel.duration(panel.bat.timeToEmpty) + " left" : "on battery")
+                    + (panel.bat?.changeRate > 0 ? " · " + panel.bat.changeRate.toFixed(1) + " W" : "")
+              color: Theme.gray
+              font.family: Theme.font
+              font.pixelSize: 12
+              renderType: Text.NativeRendering
+            }
+          }
+        }
+
+        Row {
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: 6
+          Repeater {
+            model: [
+              { icon: "\u{f033e}", color: Theme.fg1, act: () => panel.run("pidof hyprlock || hyprlock") },
+              { icon: "\u{f0425}", color: Theme.redB, act: () => Menus.toggle("power") },
+            ]
+            Rectangle {
+              required property var modelData
+              width: 34
+              height: 34
+              color: m.containsMouse ? Theme.bg2 : Theme.bg1
+              Text {
+                anchors.centerIn: parent
+                text: modelData.icon
+                color: modelData.color
+                font.family: Theme.font
+                font.pixelSize: 16
+                renderType: Text.NativeRendering
+              }
+              MouseArea {
+                id: m
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: { Settings.open = false; modelData.act() }
+              }
+            }
+          }
+        }
+      }
+
+      // ── power profile ────────────────────────────────────────────────────
+      Row {
+        id: profiles
+        width: parent.width
+        spacing: 4
+        readonly property var items: [
+          { p: PowerProfile.PowerSaver, icon: "\u{f032a}", label: "saver", color: Theme.greenB },
+          { p: PowerProfile.Balanced, icon: "\u{f05d1}", label: "balanced", color: Theme.blueB },
+        ].concat(PowerProfiles.hasPerformanceProfile
+          ? [{ p: PowerProfile.Performance, icon: "\u{f04c5}", label: "performance", color: Theme.orangeB }] : [])
+        Repeater {
+          model: profiles.items
+          Rectangle {
+            required property var modelData
+            readonly property bool on: PowerProfiles.profile === modelData.p
+            width: (profiles.width - (profiles.items.length - 1) * profiles.spacing) / profiles.items.length
+            height: 30
+            color: on ? Theme.bg2 : pm.containsMouse ? Theme.bg2 : Theme.bg1
+            Rectangle {
+              anchors.bottom: parent.bottom
+              width: parent.width
+              height: 2
+              color: modelData.color
+              visible: parent.on
+            }
+            Row {
+              anchors.centerIn: parent
+              spacing: 6
+              Text {
+                text: modelData.icon
+                color: parent.parent.on ? modelData.color : Theme.fg4
+                font.family: Theme.font
+                font.pixelSize: 14
+                renderType: Text.NativeRendering
+              }
+              Text {
+                text: modelData.label
+                color: parent.parent.on ? Theme.fg0 : Theme.gray
+                font.family: Theme.font
+                font.pixelSize: 12
+                font.bold: parent.parent.on
+                renderType: Text.NativeRendering
+              }
+            }
+            MouseArea {
+              id: pm
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: PowerProfiles.profile = modelData.p
+            }
+          }
+        }
+      }
+
+      // ── Wi-Fi · Bluetooth ────────────────────────────────────────────────
+      Row {
+        width: parent.width
+        spacing: 8
+        Tile {
+          wide: true
+          width: (parent.width - parent.spacing) / 2
+          on: panel.wifiOn
+          accent: Theme.greenB
+          icon: !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
+          title: "Wi-Fi"
+          sub: !panel.wifi.available ? "no Wi-Fi device"
+             : !panel.wifi.powered ? "off"
+             : Settings.busy !== "" ? "connecting…"
+             : panel.wifiNow ? panel.wifiNow.name
+             : panel.wifi.state === "connecting" ? "connecting…" : "not connected"
+          unfolded: Settings.section === "wifi"
+          onClicked: if (panel.wifi.available) Settings.setWifiPower(!panel.wifi.powered)
+          onChevronClicked: Settings.unfold("wifi")
+        }
+        Tile {
+          wide: true
+          width: (parent.width - parent.spacing) / 2
+          on: panel.btOn
+          accent: Theme.blueB
+          icon: panel.btOn ? (panel.btConnected.length > 0 ? "\u{f00b1}" : "\u{f00af}") : "\u{f00b2}"
+          title: "Bluetooth"
+          sub: !panel.adapter ? "no adapter"
+             : !panel.btOn ? "off"
+             : panel.btConnected.length === 0 ? "on"
+             : panel.btConnected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ")
+          unfolded: Settings.section === "bluetooth"
+          onClicked: if (panel.adapter) panel.adapter.enabled = !panel.adapter.enabled
+          onChevronClicked: Settings.unfold("bluetooth")
+        }
+      }
+
+      // the Wi-Fi networks
+      Fold {
+        open: Settings.section === "wifi"
+        title: panel.wifi.scanning ? "Networks · scanning…" : "Networks"
+        buttons: [
+          { label: "\u{f0450}  scan", act: () => Settings.scanWifi() },
+          { label: "iwctl", act: () => { Settings.open = false
+              Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"]) } },
+        ]
+        error: Settings.error
+        empty: !panel.wifiOn ? "Wi-Fi is off" : (panel.wifi.networks ?? []).length === 0 ? "No networks found" : ""
+
+        Repeater {
+          model: panel.wifiOn ? (panel.wifi.networks ?? []).slice(0, 8) : []
+          Column {
+            required property var modelData
+            width: parent.width
+            SettingsRow {
+              icon: panel.wifiIcon(modelData.signal)
+              title: modelData.name
+              active: modelData.connected
+              accent: Theme.greenB
+              note: modelData.connected ? "connected"
+                  : Settings.busy === modelData.name ? "connecting…"
+                  : modelData.known ? "saved"
+                  : modelData.type === "open" ? "open" : "\u{f033e}"
+              action: modelData.connected ? "disconnect" : modelData.known ? "forget" : ""
+              onClicked: Settings.connect(modelData)
+              onActionClicked: modelData.connected ? Settings.disconnect() : Settings.forget(modelData)
+            }
+            // the password, for a network iwd doesn't know yet
+            Rectangle {
+              visible: Settings.asking === modelData.name
+              width: parent.width
+              height: visible ? 36 : 0
+              color: "transparent"
+              Rectangle {
+                x: 40
+                width: parent.width - 48
+                height: 28
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.bg1
+                border.width: 1
+                border.color: pass.activeFocus ? Theme.yellow : Theme.bg3
+                TextInput {
+                  id: pass
+                  anchors.fill: parent
+                  anchors.leftMargin: 10
+                  anchors.rightMargin: 10
+                  verticalAlignment: TextInput.AlignVCenter
+                  echoMode: TextInput.Password
+                  color: Theme.fg1
+                  font.family: Theme.font
+                  font.pixelSize: 13
+                  clip: true
+                  text: Settings.password
+                  onTextEdited: Settings.password = text
+                  onAccepted: Settings.connect(modelData)
+                  Keys.onEscapePressed: Settings.asking = ""
+                  onVisibleChanged: if (visible) forceActiveFocus()
+                  Text {
+                    visible: pass.text === ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Password, then Enter"
+                    color: Theme.bg4
+                    font: pass.font
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // the Bluetooth devices
+      Fold {
+        open: Settings.section === "bluetooth"
+        title: panel.adapter?.discovering ? "Devices · searching…" : "Devices"
+        buttons: [
+          { label: panel.adapter?.discovering ? "stop" : "\u{f0450}  search",
+            act: () => { if (panel.adapter && panel.btOn) panel.adapter.discovering = !panel.adapter.discovering } },
+          { label: "blueman", act: () => { Settings.open = false; Quickshell.execDetached(["blueman-manager"]) } },
+        ]
+        empty: !panel.adapter ? "No Bluetooth adapter" : !panel.btOn ? "Bluetooth is off"
+             : panel.btDevices.length === 0 ? "No devices yet: search to find some" : ""
+
+        Repeater {
+          model: panel.btOn ? panel.btDevices.slice(0, 8) : []
+          SettingsRow {
+            required property BluetoothDevice modelData
+            icon: panel.btIcon(modelData)
+            title: modelData.name || modelData.address
+            active: modelData.connected
+            accent: Theme.blueB
+            dim: !modelData.paired
+            note: modelData.state === BluetoothDeviceState.Connecting ? "connecting…"
+                : modelData.state === BluetoothDeviceState.Disconnecting ? "disconnecting…"
+                : modelData.pairing ? "pairing…"
+                : modelData.connected
+                  ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "% · " : "") + "connected"
+                : modelData.paired ? "paired" : "new"
+            action: modelData.connected ? "disconnect" : modelData.paired ? "forget" : ""
+            onClicked: {
+              if (modelData.connected) return
+              if (modelData.paired) modelData.connect()
+              else { modelData.trusted = true; modelData.pair() }
+            }
+            onActionClicked: modelData.connected ? modelData.disconnect() : modelData.forget()
+          }
+        }
+      }
+
+      // ── toggles ──────────────────────────────────────────────────────────
+      Row {
+        id: toggles
+        width: parent.width
+        spacing: 6
+        readonly property real tileWidth: (width - 4 * spacing) / 5
+        Tile {
+          width: toggles.tileWidth
+          icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
+          title: "Quiet"
+          on: Notifs.dnd
+          accent: Theme.orangeB
+          onClicked: Notifs.toggleDnd()
+        }
+        Tile {
+          width: toggles.tileWidth
+          icon: "\u{f0f4}"
+          title: "Caffeine"
+          on: Toggles.caffeine
+          accent: Theme.yellowB
+          onClicked: Toggles.toggleCaffeine()
+        }
+        Tile {
+          width: toggles.tileWidth
+          icon: "\u{f0594}"
+          title: "Night"
+          on: Toggles.night
+          accent: Theme.purpleB
+          onClicked: Toggles.toggleNight()
+        }
+        Tile {
+          width: toggles.tileWidth
+          icon: "\u{f0301}"
+          title: "Gray"
+          on: Toggles.grayscale
+          accent: Theme.fg1
+          onClicked: Toggles.toggleGrayscale()
+        }
+        Tile {
+          width: toggles.tileWidth
+          icon: Toggles.layout === "scrolling" ? "\u{f056c}" : "\u{f0574}"
+          title: Toggles.layout === "scrolling" ? "Scrolling" : "Dwindle"
+          on: true
+          accent: Theme.aquaB
+          onClicked: Toggles.toggleLayout()
+        }
+      }
+
+      // ── sliders ──────────────────────────────────────────────────────────
+      Column {
+        width: parent.width
+        spacing: 4
+
+        Slider {
+          width: parent.width
+          readonly property int pct: panel.sinkReady ? Math.round(panel.sink.audio.volume * 100) : 0
+          icon: muted ? "\u{f075f}"
+              : panel.isBluetooth(panel.sink) ? "\u{f02cb}"
+              : pct >= 60 ? "\u{f057e}" : pct >= 25 ? "\u{f0580}" : "\u{f057f}"
+          value: pct / 100
+          muted: panel.sinkReady && panel.sink.audio.muted
+          accent: Theme.yellow
+          chevron: true
+          unfolded: Settings.section === "output"
+          onMoved: v => { if (panel.sinkReady) { panel.sink.audio.muted = false; panel.sink.audio.volume = v } }
+          onIconClicked: if (panel.sinkReady) panel.sink.audio.muted = !panel.sink.audio.muted
+          onChevronClicked: Settings.unfold("output")
+        }
+
+        // the outputs
+        Fold {
+          open: Settings.section === "output"
+          title: "Output"
+          buttons: [
+            { label: "pavucontrol", act: () => { Settings.open = false; Quickshell.execDetached(["pavucontrol"]) } },
+          ]
+          Repeater {
+            model: panel.outputs
+            SettingsRow {
+              required property PwNode modelData
+              icon: panel.isBluetooth(modelData) ? "\u{f02cb}" : "\u{f04c3}"
+              title: modelData.nickname || modelData.description || modelData.name
+              active: modelData === panel.sink
+              accent: Theme.yellowB
+              note: active ? "\u{f012c}" : ""
+              onClicked: Pipewire.preferredDefaultAudioSink = modelData
+            }
+          }
+        }
+
+        Slider {
+          width: parent.width
+          visible: panel.sourceReady
+          readonly property bool off: panel.sourceReady && panel.source.audio.muted
+          icon: off ? "\u{f036d}" : "\u{f036c}"
+          value: panel.sourceReady ? panel.source.audio.volume : 0
+          muted: off
+          accent: Theme.aquaB
+          onMoved: v => { panel.source.audio.muted = false; panel.source.audio.volume = v }
+          onIconClicked: panel.source.audio.muted = !panel.source.audio.muted
+        }
+
+        Slider {
+          width: parent.width
+          visible: Settings.brightness >= 0
+          icon: Settings.brightness >= 66 ? "\u{f00e0}" : Settings.brightness >= 33 ? "\u{f00df}" : "\u{f00de}"
+          value: Settings.brightness / 100
+          accent: Theme.orangeB
+          onMoved: v => Settings.setBrightness(v * 100)
+          onDragged: down => Settings.dragging = down
+        }
+      }
+
+      // ── Spotify ──────────────────────────────────────────────────────────
+      Rectangle {
+        id: media
+        visible: panel.player !== null && (panel.player.trackTitle ?? "") !== ""
+        width: parent.width
+        height: 92
+        color: Theme.bg1
+        clip: true
+
+        // cava behind everything
+        Row {
+          anchors.bottom: parent.bottom
+          anchors.right: parent.right
+          width: parent.width - 92
+          height: parent.height
+          spacing: 2
+          Repeater {
+            model: panel.bars.length
+            Rectangle {
+              required property int index
+              anchors.bottom: parent.bottom
+              width: (media.width - 92 - (panel.bars.length - 1) * 2) / panel.bars.length
+              height: Math.max(2, (panel.bars[index] ?? 0) / 100 * media.height * 0.7)
+              color: Theme.orange
+              opacity: 0.13
+            }
+          }
+        }
+
+        // the cover
+        Rectangle {
+          id: cover
+          x: 10
+          anchors.verticalCenter: parent.verticalCenter
+          width: 72
+          height: 72
+          color: Theme.bg2
+          Text {
+            anchors.centerIn: parent
+            visible: art.status !== Image.Ready
+            text: "\u{f075a}"
+            color: Theme.bg4
+            font.family: Theme.font
+            font.pixelSize: 26
+            renderType: Text.NativeRendering
+          }
+          Image {
+            id: art
+            anchors.fill: parent
+            source: panel.player?.trackArtUrl ?? ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            sourceSize.width: 144
+            sourceSize.height: 144
+          }
+        }
+
+        Column {
+          anchors.left: cover.right
+          anchors.leftMargin: 12
+          anchors.right: parent.right
+          anchors.rightMargin: 10
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: 2
+
+          Text {
+            width: parent.width
+            text: panel.player?.trackTitle ?? ""
+            elide: Text.ElideRight
+            color: Theme.fg0
+            font.family: Theme.font
+            font.pixelSize: 13
+            font.bold: true
+            renderType: Text.NativeRendering
+          }
+          Text {
+            width: parent.width
+            text: panel.player?.trackArtist ?? ""
+            elide: Text.ElideRight
+            color: Theme.fg4
+            font.family: Theme.font
+            font.pixelSize: 12
+            renderType: Text.NativeRendering
+          }
+
+          Item {
+            width: parent.width
+            height: 32
+            Row {
+              anchors.verticalCenter: parent.verticalCenter
+              x: -6
+              spacing: 2
+              Repeater {
+                model: [
+                  { icon: "\u{f04ae}", act: () => panel.player.previous() },
+                  { icon: panel.playing ? "\u{f03e4}" : "\u{f040a}", act: () => panel.player.togglePlaying(), big: true },
+                  { icon: "\u{f04ad}", act: () => panel.player.next() },
+                ]
+                Rectangle {
+                  required property var modelData
+                  width: 30
+                  height: 28
+                  color: cm.containsMouse ? Theme.bg3 : "transparent"
+                  Text {
+                    anchors.centerIn: parent
+                    text: modelData.icon
+                    color: modelData.big ? Theme.orangeB : Theme.fg1
+                    font.family: Theme.font
+                    font.pixelSize: modelData.big ? 20 : 16
+                    renderType: Text.NativeRendering
+                  }
+                  MouseArea {
+                    id: cm
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: modelData.act()
+                  }
+                }
+              }
+            }
+            Text {
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              visible: (panel.player?.length ?? 0) > 0
+              text: panel.time(panel.player?.position ?? 0) + " / " + panel.time(panel.player?.length ?? 0)
+              color: Theme.gray
+              font.family: Theme.font
+              font.pixelSize: 11
+              renderType: Text.NativeRendering
+            }
+          }
+        }
+
+        // the seek bar along the bottom: click to jump
+        Item {
+          anchors.bottom: parent.bottom
+          width: parent.width
+          height: 8
+          Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: seek.containsMouse ? 4 : 2
+            color: Theme.bg2
+            Rectangle {
+              width: (panel.player?.length ?? 0) > 0
+                     ? Math.min(1, panel.player.position / panel.player.length) * parent.width : 0
+              height: parent.height
+              color: Theme.orangeB
+            }
+          }
+          MouseArea {
+            id: seek
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: panel.player?.canSeek ?? false
+            cursorShape: Qt.PointingHandCursor
+            onClicked: e => panel.player.position = e.x / width * panel.player.length
+          }
+        }
+      }
+    }
+  }
+}

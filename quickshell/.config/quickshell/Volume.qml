@@ -1,6 +1,6 @@
 // Volume.qml — the default output's volume ("Muted" when muted, a Bluetooth
 // mark on Bluetooth). Wheel = ±1%, up to 100%.
-// Click opens pavucontrol, right-click blueman. Straight from PipeWire.
+// Click opens the settings panel, right-click mutes. Straight from PipeWire.
 
 import QtQuick
 import Quickshell
@@ -41,6 +41,6 @@ Module {
 
   onWheelUp: setVolume(volume + 1)
   onWheelDown: setVolume(volume - 1)
-  onClicked: Quickshell.execDetached(["pavucontrol"])
-  onRightClicked: Quickshell.execDetached(["blueman-manager"])
+  onClicked: Settings.toggle()
+  onRightClicked: if (ready) sink.audio.muted = !sink.audio.muted
 }

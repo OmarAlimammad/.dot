@@ -1,7 +1,7 @@
 // Bar.qml — the top bar, laid out like waybar:
 //   left:   scratchpad + workspaces, Spotify
 //   center: clock
-//   right:  notifications bell, controls drawer | network | volume | battery
+//   right:  notifications bell, settings gear | network | volume | battery
 
 import QtQuick
 import Quickshell

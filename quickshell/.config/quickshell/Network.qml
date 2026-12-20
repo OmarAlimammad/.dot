@@ -1,5 +1,6 @@
 // Network.qml — Wi-Fi / ethernet / disconnected icon. The card has the
-// network, signal, address and traffic. Click opens iwctl. Data from
+// network, signal, address and traffic. Click opens the settings panel with
+// the networks unfolded. Data from
 // scripts/net.sh (iwd: quickshell's Networking module needs NetworkManager).
 
 import QtQuick
@@ -36,7 +37,7 @@ Module {
   ]
   tip: net.type === "disconnected" ? "No network" : ""
 
-  onClicked: Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"])
+  onClicked: Settings.toggle("wifi")
 
   Process {
     id: proc

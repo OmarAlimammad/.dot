@@ -36,6 +36,16 @@ Singleton {
   }
   function toggleCaffeine() { setCaffeine(!persist.caffeine) }
 
+  // Night light and grayscale: their scripts (they show the OSD and call
+  // `qs ipc call bar refresh`). The layout: Hyprland's toggle_layout().
+  function toggleNight() { Quickshell.execDetached([scripts + "sunset.sh"]) }
+  function toggleGrayscale() { Quickshell.execDetached([scripts + "grayscale.sh"]) }
+  function toggleLayout() {
+    Quickshell.execDetached(["hyprctl", "eval", "toggle_layout()"])
+    layoutRefresh.restart()
+  }
+  Timer { id: layoutRefresh; interval: 150; onTriggered: root.refresh() }
+
   readonly property string layout: {
     const l = Hyprland.focusedWorkspace?.lastIpcObject?.tiledLayout
     return typeof l === "string" && l !== "" ? l : "scrolling"

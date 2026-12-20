@@ -10,6 +10,7 @@
 //   notifs dnd / toggleDnd / setDnd <true|false> / panel / clear / dismiss
 //   menu toggle <apps|clipboard|emoji|keybinds|toggles|power> / close
 //   caffeine state / toggle / set <true|false>
+//   settings toggle / unfold <wifi|bluetooth|output>
 
 import QtQuick
 import Quickshell
@@ -33,6 +34,18 @@ ShellRoot {
   LazyLoader {
     active: Menus.open
     Menu {}
+  }
+
+  LazyLoader {
+    active: Settings.open
+    SettingsPanel {}
+  }
+
+  // the settings panel: toggle / unfold <wifi|bluetooth|output>
+  IpcHandler {
+    target: "settings"
+    function toggle(): void { Settings.toggle() }
+    function unfold(section: string): void { Settings.toggle(section) }
   }
 
   IpcHandler {

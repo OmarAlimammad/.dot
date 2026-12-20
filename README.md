@@ -259,10 +259,22 @@ Do-not-disturb is the bell in the bar.
 Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
 red = something wants attention) and Spotify controls. Center: clock (hover for
 a calendar; wheel = month, right-click = year, middle-click = today). Right: the gear
-(yellow while any toggle is on; hover to slide out do-not-disturb · caffeine · night
-light · grayscale · layout, click for the `SUPER + S` menu) · Wi-Fi · volume · battery
-(yellow ≤ 30%, pulsing red ≤ 15%; click = power profile, right-click = power menu).
-Hover anything for a card with the details and what the mouse does there.
+(yellow while any toggle is on) · Wi-Fi · volume (wheel = ±1%, right-click = mute) ·
+battery (yellow ≤ 30%, pulsing red ≤ 15%; right-click = power menu). Hover them for
+a card with the details.
+
+**Settings panel**: click the gear, Wi-Fi, volume or battery and every control drops
+down in one place (`SettingsPanel.qml`):
+- battery and time left, lock, the power menu; the power profile (saver · balanced · performance)
+- Wi-Fi and Bluetooth tiles: click = on / off, ▾ = the networks / devices. Click a network
+  to join it (a new one asks for its password), a device to connect or pair it; hover for
+  disconnect / forget. `iwctl` and blueman are a button away.
+- do not disturb · caffeine · night light · grayscale · layout
+- volume (▾ = pick the output), microphone and brightness sliders; click an icon to mute
+- Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
+
+Click outside or press Esc to close. `qs ipc call settings toggle` (or
+`unfold wifi|bluetooth|output`) opens it from a keybind.
 
 **Notifications** pop up top-right under the bar (newest on top) and stay in the
 history: the bell left of the gear shows how many (click = the history panel,

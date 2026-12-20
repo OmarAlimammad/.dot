@@ -9,7 +9,7 @@ packages=(
   upower power-profiles-daemon         # battery + power profile (bar, warning)
   pipewire-pulse wireplumber pavucontrol
   iwd bluez blueman
-  brightnessctl playerctl
+  brightnessctl playerctl cava
   libnotify jq
   wl-clipboard cliphist
   rofi rofi-emoji                      # rofi: fallback menus; rofi-emoji: the emoji list
