@@ -1,5 +1,5 @@
 pragma Singleton
-// Theme.qml — gruvbox dark, the same palette as waybar's style.css.
+// Theme.qml — gruvbox dark.
 
 import QtQuick
 import Quickshell

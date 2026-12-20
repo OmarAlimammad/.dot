@@ -4,10 +4,10 @@ pragma Singleton
 //
 // Caffeine is quickshell's own: while it is on, the bar holds a Wayland idle
 // inhibitor (Bar.qml), and hypridle, which keeps running, simply waits: no
-// dimming, lock or sleep. (Without quickshell, caffeine.sh stops hypridle.)
+// dimming, lock or sleep.
 //
-// Night light and grayscale are checked with the functions in
-// hypr/scripts/controls.sh (sourced, so they live in one place), in one shell.
+// Night light and grayscale are checked in one small shell: is hyprsunset
+// running, is a screen shader set.
 // The check reruns when a toggle script calls `qs ipc call bar refresh`, when
 // the bar starts, and every 30 s as a fallback. The layout needs no shell: it
 // comes from Hyprland's own workspace data.
@@ -82,8 +82,9 @@ Singleton {
   Process {
     id: check
     command: ["bash", "-c",
-      'source "$0"; for f in night_on grayscale_on; do "$f" && echo 1 || echo 0; done',
-      root.scripts + "controls.sh"]
+      'pgrep -x hyprsunset >/dev/null && echo 1 || echo 0; ' +
+      's=$(hyprctl getoption decoration:screen_shader | awk \'/str:/ {print $2}\'); ' +
+      '[ -n "$s" ] && [ "$s" != "[[EMPTY]]" ] && echo 1 || echo 0']
     stdout: StdioCollector {
       onStreamFinished: {
         const v = text.trim().split("\n")
@@ -96,9 +97,9 @@ Singleton {
     onExited: if (root.again) { root.again = false; running = true }
   }
 
-  // hypridle must run for the inhibitor to mean anything. If it isn't running
-  // when quickshell starts, caffeine was on the old way (hypridle stopped, or
-  // waybar mode): keep caffeine on, the new way, and start hypridle again.
+  // hypridle must run for the inhibitor to mean anything: if it isn't
+  // running when quickshell starts (stopped by hand), caffeine stays on the
+  // way it meant, and hypridle starts again.
   Process {
     id: idleCheck
     running: true

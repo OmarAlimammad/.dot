@@ -45,7 +45,7 @@ hl.config({
       color_inactive = "rgba(1d202166)",
     },
 
-    -- Frosted glass: the wallpaper behind windows, the bar, rofi and
+    -- Frosted glass: the wallpaper behind windows, the bar, the menus and
     -- notifications is blurred into soft colour instead of showing through sharp.
     blur             = {
       enabled  = true,

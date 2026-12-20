@@ -8,9 +8,9 @@
 
 local exec = hl.dsp.exec_cmd
 
--- Menus (quickshell's, or rofi's when it isn't running; scripts/menu.sh):
--- the key opens the menu, the same key again closes it.
-local function menu(name) return exec(scripts .. "menu.sh " .. name) end
+-- Quickshell's menus (Menus.qml): the key opens the menu, the same key again
+-- closes it.
+local function menu(name) return exec("qs ipc call menu toggle " .. name) end
 
 -- Is there a tiled window right below (dir = 1) or above (dir = -1) the
 -- focused one, in the same column? Positions are where windows are heading,
@@ -68,10 +68,10 @@ bind(mainMod .. " + V",      menu("clipboard"), "Clipboard history")
 bind(mainMod .. " + PERIOD", menu("emoji"), "Emoji picker")
 bind(mainMod .. " + SLASH",  menu("keybinds"), "Show this keybind list")
 bind(mainMod .. " + ESCAPE", exec("pidof hyprlock || hyprlock"), "Lock screen")
-bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss || makoctl dismiss"), "Dismiss notification")
-bind(mainMod .. " + S",      menu("settings"), "Settings panel: Wi-Fi, Bluetooth, sound, toggles, lock / power off")
-bind(mainMod .. " + M",      exec("qs ipc call notifs panel || makoctl restore"), "Notification history")
-bind(mainMod .. " + B",      exec("qs ipc call bar toggle || pkill -SIGUSR1 -x waybar"), "Show / hide the bar")
+bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss"), "Dismiss notification")
+bind(mainMod .. " + S",      exec("qs ipc call settings toggle"), "Settings panel: Wi-Fi, Bluetooth, sound, toggles, lock / power off")
+bind(mainMod .. " + M",      exec("qs ipc call notifs panel"), "Notification history")
+bind(mainMod .. " + B",      exec("qs ipc call bar toggle"), "Show / hide the bar")
 
 bind(mainMod .. " + Q", hl.dsp.window.close(), "Close window")
 bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize (keeps the bar and gaps)")
@@ -99,7 +99,7 @@ bind(mainMod .. " + GRAVE", function() go(on_scratch() and "previous" or SCRATCH
 bind(mainMod .. " + Z",     toggle_overview, "Overview of all workspaces", { submap_universal = true })
 
 -- ─── SUPER + SHIFT: same keys, take the window along ───────────────────────
-bind(mainMod .. " + SHIFT + N", exec("makoctl restore"), "Restore the last notification")
+bind(mainMod .. " + SHIFT + N", exec("qs ipc call notifs restore"), "Show the newest notification again")
 bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), "Fullscreen")
 
 bind(mainMod .. " + SHIFT + H", by_layout(hl.dsp.layout("swapcol l"), hl.dsp.window.move({ direction = "left" })),  "Move column left")

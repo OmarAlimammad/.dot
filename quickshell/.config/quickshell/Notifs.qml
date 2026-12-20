@@ -1,5 +1,5 @@
 pragma Singleton
-// Notifs.qml — the notification daemon (replaces mako while quickshell runs).
+// Notifs.qml — the notification daemon.
 //
 // Every notification goes to the history (the panel, Panel.qml) and, unless
 // do-not-disturb is on, pops up too (Popups.qml). Critical ones pop up even in
@@ -50,6 +50,12 @@ Singleton {
   function dismissLatest() {
     const n = popups.length > 0 ? popups[0] : history[0]
     if (n) n.dismiss()
+  }
+
+  // SUPER + SHIFT + N: the newest notification pops up again
+  function restore() {
+    const n = history[0]
+    if (n && !popups.includes(n)) popups = [n, ...popups]
   }
 
   function clearAll() {

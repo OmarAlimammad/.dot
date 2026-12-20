@@ -1,4 +1,4 @@
-// Bar.qml — the top bar, laid out like waybar:
+// Bar.qml — the top bar:
 //   left:   scratchpad + workspaces (Spotify is in the settings panel)
 //   center: clock
 //   right:  notifications bell, volume | battery | the gear at the edge

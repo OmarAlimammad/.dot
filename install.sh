@@ -5,14 +5,13 @@ packages=(
   ghostty tmux
   zsh starship eza zoxide
   nvim npm unzip ripgrep
-  quickshell waybar awww mako
+  quickshell awww
   upower power-profiles-daemon         # battery + power profile (bar, warning)
   pipewire-pulse wireplumber pavucontrol
   iwd bluez blueman
   brightnessctl playerctl cava
   libnotify jq
   wl-clipboard cliphist
-  rofi rofi-emoji                      # rofi: fallback menus; rofi-emoji: the emoji list
   hyprlock hypridle hyprshot hyprsunset
   hyprpm cmake meson cpio pkgconf git
   brave-bin spotify-adblock
@@ -32,7 +31,7 @@ cd ..
 
 paru -Syu --needed --noconfirm "${packages[@]}"
 
-stow ghostty hypr mako nvim quickshell rofi tmux waybar yazi zsh
+stow ghostty hypr nvim quickshell tmux yazi zsh
 
 # Wi-Fi (iwd), Bluetooth and power profiles run as services
 sudo systemctl enable --now iwd bluetooth power-profiles-daemon

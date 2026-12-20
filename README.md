@@ -10,9 +10,6 @@ so editing a file here edits the live config.
 ~/.dot
 ├── hypr/      Hyprland, hyprlock, hypridle, helper scripts   → ~/.config/hypr
 ├── quickshell/ bar, on-screen display, notifications (QML) → ~/.config/quickshell
-├── waybar/    the old bar, kept to switch back to (bar.sh)   → ~/.config/waybar
-├── mako/      notifications + OSD when quickshell is off      → ~/.config/mako
-├── rofi/      the old menus, used when quickshell is off      → ~/.config/rofi
 ├── ghostty/   terminal                                       → ~/.config/ghostty
 ├── yazi/      file manager (gruvbox flavor)                  → ~/.config/yazi
 ├── tmux/      tmux (prefix Alt+S)                            → ~/.tmux.conf
@@ -61,7 +58,7 @@ nothing shows or gets dimmed behind it.
 - ``SUPER + ` `` jumps there (it slides down from above) and back to where you were.
 - `SUPER + U` on workspace 1 also goes up into it; `SUPER + I` comes back down.
 - ``SUPER + SHIFT + ` `` sends a window there without following it.
-- In Waybar it's the **Arch logo**, always first in the bar.
+- In the bar it's the **Arch logo**, always first.
 
 One quirk: Hyprland can't put a named workspace in the numbered order, so leaving
 the scratchpad **fades** instead of sliding. (Otherwise going *down* to 1 would
@@ -231,19 +228,12 @@ Do-not-disturb is the bell in the bar.
 | `modules/windowrules.lua` | window rules |
 | `modules/layerrules.lua` | layer rules (blur behind the bar, OSD, menus, notifications) |
 | `hyprlock.conf` | lock screen (clock, date, now playing with clickable controls, password box, keyboard layout) |
-| `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify only, like waybar) |
+| `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify only) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
-| `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell, or mako when it is off); `osd.sh show` for the toggles |
-| `scripts/bar.sh` | switch the bar: `bar.sh quickshell` / `bar.sh waybar` |
-| `scripts/keybinds.sh` | the `SUPER + /` list (reads `hyprctl binds`) |
-| `scripts/powermenu.sh` | the rofi power menu (waybar mode only; quickshell has these in the settings panel) |
-| `scripts/menu.sh` | opens a menu (`apps`, `clipboard`, `emoji`, `keybinds`, `toggles`, `power`): quickshell's, or rofi's when quickshell is off |
-| `scripts/toggles.sh` | the rofi toggles menu (fallback) |
-| `scripts/caffeine.sh` | caffeine on/off: asks quickshell, which holds an idle inhibitor so hypridle waits; without quickshell it stops/starts hypridle |
-| `scripts/dnd.sh` | do-not-disturb toggle + the bell in the bar |
+| `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell's OSD); `osd.sh show` for the toggles |
+| `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
 | `scripts/sunset.sh` | night light toggle |
 | `scripts/grayscale.sh` | grayscale shader toggle |
-| `scripts/battery.sh` | low-battery notification at 30%, only in waybar mode (quickshell's `BatteryWatch.qml` does it otherwise) |
 
 ### Rules worth knowing (in `modules/windowrules.lua`)
 - pavucontrol, blueman, nwg-look and the Wi-Fi terminal open **floating and centered**.
@@ -295,8 +285,9 @@ out, `Theme.qml` has the colours). Quickshell reloads itself when you save a fil
 Volume, battery, workspaces and Spotify come straight from PipeWire, UPower, Hyprland
 and MPRIS; the toggles are rechecked when a script runs `qs ipc call bar refresh`.
 
-The old setup is still there: `~/.config/hypr/scripts/bar.sh waybar` switches to waybar
-+ mako (the OSD and do-not-disturb follow), `bar.sh quickshell` switches back.
+Everything is quickshell now: the bar, OSD, notifications, menus (`emoji.txt` is
+rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
+(tag `pre-cleanup` has them).
 
 ### Terminal side
 - **zsh** keeps 50k lines of history shared between terminals, has tab completion
@@ -366,7 +357,7 @@ Four tags mark the important points:
 ```sh
 # undo all the rice work, keeping history (safe, and itself reversible)
 git -C ~/.dot revert --no-edit pre-rice..rice-end
-hyprctl reload; pkill -SIGUSR2 waybar; makoctl reload
+hyprctl reload
 
 # or just look at the old version of a file
 git -C ~/.dot show pre-rice:hypr/.config/hypr/hyprland.lua
@@ -377,12 +368,13 @@ There's also a full tarball from before any changes:
 
 ### Undoing quickshell
 
-For one session, `~/.config/hypr/scripts/bar.sh waybar` (everything else keeps
-working: the OSD and notifications go back to mako). For good, put `waybar` and `mako`
-back in place of `qs` in `modules/autostart.lua`. The tag `pre-quickshell` is the last commit before it:
+Waybar, mako and rofi were removed after the move (the fallback switch with them).
+To get the fallback back, revert the clean-up: the tag `pre-cleanup` is the last commit
+that still had them, and `pre-quickshell` the last one before quickshell:
 
 ```sh
-git -C ~/.dot diff pre-quickshell -- hypr/   # what quickshell changed in the Hyprland config
+git -C ~/.dot diff pre-cleanup -- hypr/        # what the clean-up removed
+git -C ~/.dot revert --no-edit cleanup   # bring the fallback back (then: cd ~/.dot && stow waybar mako rofi)
 ```
 
 ---

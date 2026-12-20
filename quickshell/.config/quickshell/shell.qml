@@ -1,8 +1,8 @@
 //@ pragma IconTheme Gruvbox-Plus-Dark
 // shell.qml — quickshell's entry point: the bar (one per screen), the OSD,
-// notification popups and the notification panel.
+// notification popups and panel, the menus and the settings panel.
 //
-// Start / stop:  ~/.config/hypr/scripts/bar.sh quickshell | waybar
+// Started by Hyprland (autostart.lua); restart: ~/.config/hypr/scripts/bar.sh
 //
 // IPC (qs ipc call …):
 //   bar refresh                     a toggle changed: recheck them
@@ -68,9 +68,10 @@ ShellRoot {
     function panel(): void { Notifs.panelOpen = !Notifs.panelOpen }
     function clear(): void { Notifs.clearAll() }
     function dismiss(): void { Notifs.dismissLatest() }
+    function restore(): void { Notifs.restore() }
   }
 
-  // caffeine.sh (and controls.sh's caffeine_on) use these when quickshell runs
+  // caffeine from a keybind or a script
   IpcHandler {
     target: "caffeine"
     function state(): string { return Toggles.caffeine ? "true" : "false" }

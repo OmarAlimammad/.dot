@@ -36,11 +36,10 @@ function toggle_layout()
   refresh_layout_icon()
 end
 
--- waybar's layout icon (controls drawer, see scripts/controls.sh) shows the
--- active workspace's layout, so redraw it on a layout change and on every
--- workspace switch.
+-- The settings panel shows the active workspace's layout: tell quickshell
+-- on a layout change and on every workspace switch.
 function refresh_layout_icon()
-  hl.dispatch(hl.dsp.exec_cmd("pkill -RTMIN+10 -x waybar"))
+  hl.dispatch(hl.dsp.exec_cmd("qs ipc call bar refresh"))
 end
 hl.on("workspace.active", refresh_layout_icon)
 
@@ -84,7 +83,7 @@ function vertical_target(dir)
   return id + 1
 end
 
--- The mouse wheel (SUPER + SHIFT + wheel, and the wheel over waybar's
+-- The mouse wheel (SUPER + SHIFT + wheel, and the wheel over the bar's
 -- workspaces) steps through 1 … MAX_WS, empty or not, like U / I. The
 -- scratchpad is skipped (down from it goes to 1), and it stops at the ends
 -- instead of wrapping around.
@@ -101,10 +100,10 @@ function step_workspace(dir)
 end
 
 -- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
--- shows (or gets dimmed) behind it. Always exists, so waybar always shows it.
+-- shows (or gets dimmed) behind it. Always exists, so the bar always shows it.
 hl.workspace_rule({ workspace = SCRATCH, persistent = true })
 
--- Workspaces 1 … MAX_WS always exist too, empty or not: waybar shows all of
+-- Workspaces 1 … MAX_WS always exist too, empty or not: the bar shows all of
 -- them, the keys and the wheel go to all of them, and so does the overview.
 for i = 1, MAX_WS do
   hl.workspace_rule({ workspace = tostring(i), persistent = true })

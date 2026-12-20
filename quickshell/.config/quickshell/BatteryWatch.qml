@@ -1,8 +1,6 @@
-// BatteryWatch.qml — the low-battery warning (was hypr/scripts/battery.sh,
-// which checked every 30 s). Reacts to UPower right away: once the battery
+// BatteryWatch.qml — the low-battery warning. Reacts to UPower right away: once the battery
 // drops to 30% or below while discharging, one critical notification; it can
 // warn again after the charger has been plugged in or the charge is back up.
-// (In waybar mode bar.sh starts battery.sh instead.)
 
 import QtQuick
 import Quickshell

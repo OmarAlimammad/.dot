@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# On-screen display for volume, mic, brightness and the toggles.
-# Drawn by quickshell (Osd.qml) when it runs, else by mako ([app-name=osd] in
-# its config; the synchronous hint makes each value replace the last popup).
+# On-screen display for volume, mic, brightness and the toggles, drawn by
+# quickshell (Osd.qml).
 #
 # usage: osd.sh volume up|down|mute
 #        osd.sh mic mute
@@ -13,11 +12,7 @@ SOURCE=@DEFAULT_AUDIO_SOURCE@
 STEP=5
 
 show() { # show <text> [percent]
-  # qs exits non-zero when quickshell isn't running (waybar mode): use mako.
-  qs ipc call osd popup "$1" "${2:--1}" >/dev/null 2>&1 && return
-  local args=(-a osd -u low -t 1200 -h string:x-canonical-private-synchronous:osd)
-  [ -n "${2:-}" ] && args+=(-h "int:value:$2")
-  notify-send "${args[@]}" "$1"
+  qs ipc call osd popup "$1" "${2:--1}" >/dev/null 2>&1
 }
 
 # "Volume: 0.45 [MUTED]" -> "45 muted"

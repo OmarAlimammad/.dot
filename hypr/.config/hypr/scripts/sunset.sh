@@ -3,9 +3,8 @@
 
 running() { pgrep -x hyprsunset >/dev/null; }
 
-# Wait (at most 2 s) until hyprsunset is running / gone, so waybar redraws the
-# new state: it takes ~200 ms to exit after pkill, and waybar would see it
-# still running and keep showing "on".
+# Wait (at most 2 s) until hyprsunset is running / gone, so the bar sees the
+# new state: it takes ~200 ms to exit after pkill.
 wait_until() { for _ in $(seq 40); do "$@" && return; sleep 0.05; done; }
 
 if running
@@ -20,6 +19,5 @@ else
   "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0594  night light on · 3500K'
 fi
 
-# Redraw the controls drawer: waybar (signal 8, see controls.sh) or quickshell.
-pkill -RTMIN+8 -x waybar 2>/dev/null
-qs ipc call bar refresh >/dev/null 2>&1   # quickshell (bar.sh)
+# Tell quickshell (the gear, the settings panel)
+qs ipc call bar refresh >/dev/null 2>&1

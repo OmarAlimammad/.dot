@@ -1,7 +1,6 @@
 // MenuRow.qml — one row of a menu list: icon or picture, title, a dim second
-// part, and on the right a state pill (toggles), key chips (keybinds) or a
-// word. The selected row is bg2 with a yellow bar on the left (red when the
-// power menu is asking to confirm), like the rofi theme it replaces.
+// part, and on the right key chips (keybinds) or a word. The selected row is
+// bg2 with a yellow bar on the left.
 
 import QtQuick
 

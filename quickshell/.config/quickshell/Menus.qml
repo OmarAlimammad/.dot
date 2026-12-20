@@ -1,12 +1,12 @@
 pragma Singleton
-// Menus.qml — what the menus (Menu.qml) show, replacing the rofi ones:
+// Menus.qml — what the menus (Menu.qml) show:
 //
 //   apps       SUPER + D   app launcher; the apps you open most come first
 //   clipboard  SUPER + V   cliphist history, with thumbnails for images
 //   emoji      SUPER + .   a grid; copies the emoji, recent ones first
 //   keybinds   SUPER + /   every bind with a description (from binds.lua)
 //
-// `qs ipc call menu toggle <mode>` (scripts/menu.sh) opens one, or closes it if
+// `qs ipc call menu toggle <mode>` (binds.lua) opens one, or closes it if
 // it's the one already open. Each item: { icon, image, title, sub, right,
 // keys, on, act }; act() returns true to keep the menu open.
 
@@ -172,7 +172,7 @@ Singleton {
     }
   }
 
-  // ── emoji (rofi-emoji's list) ─────────────────────────────────────────────
+  // ── emoji (emoji.txt: rofi-emoji's list) ─────────────────────────────────────────────
   QtObject {
     id: emoji
     property var all: []
@@ -186,7 +186,7 @@ Singleton {
     }
 
     property FileView file: FileView {
-      path: "/usr/share/rofi-emoji/all_emojis.txt"
+      path: Quickshell.shellPath("emoji.txt")
       onLoaded: {
         const out = []
         for (const line of text().split("\n")) {
