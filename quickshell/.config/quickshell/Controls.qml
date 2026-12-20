@@ -115,8 +115,37 @@ Row {
     tipHint: "click  menu (SUPER + S)"
     onClicked: root.run("pkill -x rofi || " + root.s + "toggles.sh")
 
-    // Turns 60° as the drawer opens, back as it closes (same timing).
-    textRotation: hover.hovered ? 60 : 0
-    Behavior on textRotation { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+    textOpacity: 0                 // drawn below, so it can turn
+
+    // The cog turns 60° as the drawer opens and back as it closes (same
+    // timing). It turns around the middle of the glyph's own shape, not of
+    // its text box (they differ), so it doesn't wobble.
+    TextMetrics {
+      id: cogMetrics
+      font: cog.font
+      text: cog.text
+    }
+    Text {
+      id: cog
+      readonly property rect box: cogMetrics.tightBoundingRect
+      readonly property real cx: box.x + box.width / 2
+      readonly property real cy: baselineOffset + box.y + box.height / 2
+      x: Math.round(gear.width / 2 - cx)
+      y: Math.round(gear.height / 2 - cy)
+      text: gear.text
+      color: gear.color
+      font.family: Theme.font
+      font.pixelSize: Theme.fontSize
+      font.bold: true
+      renderType: Text.QtRendering   // stays smooth while rotated
+      antialiasing: true
+      Behavior on color { ColorAnimation { duration: 150 } }
+      transform: Rotation {
+        origin.x: cog.cx
+        origin.y: cog.cy
+        angle: hover.hovered ? 60 : 0
+        Behavior on angle { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+      }
+    }
   }
 }
