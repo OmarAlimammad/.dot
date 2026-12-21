@@ -22,17 +22,7 @@ PanelWindow {
   visible: Toggles.bar                // SUPER + B
   WlrLayershell.layer: WlrLayer.Top
 
-  Rectangle {
-    anchors.fill: parent
-    color: Theme.barBg
-
-    Rectangle {
-      anchors.bottom: parent.bottom
-      width: parent.width
-      height: Theme.border
-      color: Theme.bg1
-    }
-  }
+  // No background: the modules sit straight on the wallpaper.
 
   Item {
     id: content

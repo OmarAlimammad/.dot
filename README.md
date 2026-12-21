@@ -255,6 +255,7 @@ Do-not-disturb is the bell in the bar.
 - The bar, OSD, menus and notifications are slightly see-through with **blur** behind them.
 
 ### The bar (quickshell)
+The bar has no background: everything sits straight on the wallpaper.
 Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
 red = something wants attention). Center: clock (hover for a calendar; wheel =
 month, right-click = year, middle-click = today). Right: the bell (only with
@@ -302,7 +303,8 @@ rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 lock button all run `scripts/lock.sh`, which locks with quickshell's lock screen
 (`Lock.qml` + `LockSurface.qml`), or with hyprlock if quickshell isn't running.
 
-- The wallpaper pulls out of focus as it locks, and comes back into focus as it unlocks.
+- The wallpaper on screen right now (asked from awww at each lock, so one you are trying
+  out shows too) pulls out of focus as it locks, and comes back into focus as it unlocks.
 - The clock and date; under them, the volume / brightness / toggle OSD while you
   press those keys (they keep working while locked).
 - The password field: a square per character; the border turns yellow while

@@ -35,7 +35,8 @@ Singleton {
   readonly property color orange:  "#d65d0e"
   readonly property color orangeB: "#fe8019"
 
-  // bg0 at 92%: Hyprland blurs what's behind it (layer rule in layerrules.lua)
+  // Cards (OSD, panels, menus, the lock screen): bg0 at 92%, Hyprland blurs
+  // what's behind them (layerrules.lua). The bar itself has no background.
   readonly property color barBg: Qt.rgba(40 / 255, 40 / 255, 40 / 255, 0.92)
 
   readonly property string font: "FiraCode Nerd Font Propo"

@@ -43,7 +43,22 @@ Singleton {
   property date since: new Date()         // when it locked
   signal rejected()                       // a wrong password: the field shakes
 
-  readonly property string wallpaper: Quickshell.env("HOME") + "/.config/hypr/wallpaper.jpg"
+  // The wallpaper on screen right now (awww), reread at every lock, so a
+  // wallpaper you're trying out shows here too; the usual one otherwise.
+  readonly property string defaultWallpaper: Quickshell.env("HOME") + "/.config/hypr/wallpaper.jpg"
+  property string wallpaper: defaultWallpaper
+  Process {
+    id: readWallpaper
+    running: true
+    command: ["awww", "query"]
+    stdout: StdioCollector {
+      // ": eDP-1: 1920x1080, scale: 1, currently displaying: image: /path/to/file"
+      onStreamFinished: {
+        const m = text.match(/image: (.+)$/m)
+        root.wallpaper = m ? m[1].trim() : root.defaultWallpaper
+      }
+    }
+  }
 
   function lock() {
     if (wanted) return
@@ -69,6 +84,7 @@ Singleton {
     messageIsError = false
     since = new Date()
     readLayout.running = true
+    readWallpaper.running = true
     // nothing stays open behind the lock, to greet you after unlocking
     Menus.close()
     Settings.open = false
