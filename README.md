@@ -335,7 +335,7 @@ locked keeps the lock.
 - **tmux**: prefix `Alt+S`, `v`/`f` split, `Alt+H/J/K/L` move between panes, windows
   numbered from 1, no Esc delay (so Esc in nvim is instant), true colour. No status
   bar: the active pane has the gray border, the others bg1. No plugins.
-- **starship**: the Arch logo is yellow, red after a failed command; the folder is on the right.
+- **starship**: the Arch logo is yellow, orange after a failed command; the folder is on the right.
 - **ghostty**: padding around the text, mouse hides while typing.
 
 ---
@@ -362,8 +362,8 @@ What the colours mean, so new things fit in:
 - **yellow**: the accent: what's active or selected (the gear, the menu selection, the
   prompt, the OSD border, the password field while typing)
 - **aqua**: where you are (the current workspace, the prompt's folder) and "working on it"
-- **red**: something's wrong (a failed command, a wrong password, a low battery)
-- **orange**: media (Spotify) and do-not-disturb · **purple**: the time
+- **red**: something's wrong (a wrong password, a low battery)
+- **orange**: media (Spotify), do-not-disturb and a failed command (the prompt) · **purple**: the time
 - **blue**: the battery · **green**: power saving, Wi-Fi / Bluetooth on, unlocked
 
 Text sizes come from the type scale in `Theme.qml` (`textXs` 11 … `display` 28),
