@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Toggle a warm night-light filter.
 
 running() { pgrep -x hyprsunset >/dev/null; }

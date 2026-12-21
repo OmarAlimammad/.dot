@@ -3,10 +3,12 @@
   "runtime-version": "Lua 5.5",
   "workspace.library": ["/usr/share/hypr/stubs"],
   "workspace.checkThirdParty": false,
-    "diagnostics.globals": [
-        "vim",
-        "hl",
-        "scripts"
-    ]
-
+  "diagnostics.globals": [
+    "hl",
+    "scripts",
+    "mainMod", "bind", "notify",
+    "is_scrolling", "by_layout", "toggle_layout", "refresh_layout_icon",
+    "SCRATCH", "MAX_WS", "on_scratch", "go", "vertical_target", "step_workspace",
+    "toggle_overview", "zoom_loaded", "zoom_scroll"
+  ]
 }

@@ -1,4 +1,4 @@
--- layouts.lua — Layouts: scrolling (the default), with dwindle and master as fallbacks.
+-- layouts.lua — Layouts: scrolling (the default), with dwindle as the fallback.
 
 -- Scrolling: windows are columns on an endless horizontal tape.
 -- A lone window fills the screen. Otherwise every column is 95% wide and the
@@ -15,12 +15,9 @@ hl.config({
     wrap_swapcol             = false,
   },
 
-  -- dwindle stays configured so SUPER + T can switch back any time.
+  -- dwindle stays configured: the settings panel's "layout" toggle
+  -- (toggle_layout() in helpers.lua) switches to it and back.
   dwindle = {
     preserve_split = true,
-  },
-
-  master = {
-    new_status = "master",
   },
 })

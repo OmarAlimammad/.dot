@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-
-# Hyprland Grayscale Shader Toggle Script
+# Toggle a grayscale screen shader.
 
 SHADER_PATH="$HOME/.config/hypr/shaders/grayscale.frag"
 

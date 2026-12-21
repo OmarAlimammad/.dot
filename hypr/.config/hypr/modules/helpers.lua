@@ -23,9 +23,14 @@ function by_layout(scrolling_dsp, other_dsp)
   end
 end
 
+-- Quote a string for the shell: 'it'\''s' survives any characters.
+local function shell_quote(s)
+  return "'" .. s:gsub("'", "'\\''") .. "'"
+end
+
 -- A short message in the OSD ("Layout · dwindle"), see scripts/osd.sh
 function notify(title, body)
-  hl.dispatch(hl.dsp.exec_cmd(scripts .. "osd.sh show '" .. title .. " · " .. body .. "'"))
+  hl.dispatch(hl.dsp.exec_cmd(scripts .. "osd.sh show " .. shell_quote(title .. " · " .. body)))
 end
 
 -- Escape hatch: flip between scrolling and dwindle
