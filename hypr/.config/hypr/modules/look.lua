@@ -36,7 +36,7 @@ hl.config({
 
     -- Unfocused windows are darkened a little, so focus shows at a glance.
     dim_inactive     = true,
-    dim_strength     = 0.08,
+    dim_strength     = 0.04,
 
     shadow           = {
       enabled        = true,
