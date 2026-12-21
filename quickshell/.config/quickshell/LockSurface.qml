@@ -8,7 +8,8 @@ pragma ComponentBehavior: Bound
 //
 // Keys: type the password, Enter checks it, Backspace erases a character,
 // Ctrl + Backspace / Ctrl + U / Esc the whole thing; in the preview, Esc on an
-// empty field closes it. The media and volume keys work as always.
+// empty field closes it. Esc, or a click anywhere else, also says "no" to a
+// red power button. The media and volume keys work as always.
 
 import QtQuick
 import QtQuick.Effects
@@ -35,7 +36,8 @@ Item {
     else if (k === Qt.Key_Backspace) Lock.erase(ctrl)
     else if (k === Qt.Key_U && ctrl) Lock.erase(true)
     else if (k === Qt.Key_Escape) {
-      if (Lock.buffer !== "") Lock.erase(true)
+      if (content.asking !== "") content.asking = ""            // "no" to a power button
+      else if (Lock.buffer !== "") Lock.erase(true)
       else if (root.preview) Lock.preview(false)
     }
     else if (event.text !== "" && event.text.charCodeAt(0) >= 32
@@ -488,6 +490,7 @@ Item {
     Timer { id: askTimeout; interval: 4000; onTriggered: content.asking = "" }
 
     Row {
+      id: powerButtons
       anchors.right: parent.right
       anchors.bottom: parent.bottom
       anchors.margins: 24
@@ -537,6 +540,20 @@ Item {
           }
         }
       }
+    }
+  }
+
+  // Every press, wherever it lands, passes through here first: anything but
+  // the red power button itself says "no" to it. The press then goes on to
+  // whatever is underneath, as if this weren't here.
+  MouseArea {
+    anchors.fill: parent
+    onPressed: mouse => {
+      mouse.accepted = false
+      const p = powerButtons.mapFromItem(root, mouse.x, mouse.y)
+      const button = powerButtons.childAt(p.x, p.y)
+      if (!button || !button.asking) content.asking = ""
+      root.forceActiveFocus()
     }
   }
 }

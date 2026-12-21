@@ -26,12 +26,11 @@ import Quickshell.Services.Pam
 Singleton {
   id: root
 
-  // shell.qml's session lock follows `wanted`, and reports back in `locked`
-  // (true once the compositor has really locked).
+  // shell.qml's session lock follows `wanted`; it clears it again when the
+  // lock ends, whatever ended it.
   property bool wanted: false
-  property bool locked: false
   property bool previewing: false
-  readonly property bool active: wanted || locked || previewing
+  readonly property bool active: wanted || previewing
 
   // ── what the surfaces draw ───────────────────────────────────────────────
   property string buffer: ""             // the password being typed; only ever handed to PAM

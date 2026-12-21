@@ -286,6 +286,20 @@ PanelWindow {
       else Settings.open = false
     }
 
+    // Every press in the card passes through here first: anything but the
+    // "Sure?" tile itself says "no" to it, then the press goes on to whatever
+    // is underneath. (A click outside the card closes the panel anyway.)
+    MouseArea {
+      anchors.fill: parent
+      z: 100
+      onPressed: mouse => {
+        mouse.accepted = false
+        const p = powerRow.mapFromItem(box, mouse.x, mouse.y)
+        const tile = powerRow.childAt(p.x, p.y)
+        if (!tile || !tile.asking) Settings.confirming = ""
+      }
+    }
+
     // accent line along the top, like the tooltips
     Rectangle { width: parent.width; height: Theme.border; color: Theme.yellow }
 

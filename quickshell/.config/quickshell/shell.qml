@@ -88,7 +88,8 @@ ShellRoot {
     target: "lock"
     function lock(): void { Lock.lock() }
     function preview(): void { Lock.preview(!Lock.previewing) }
-    function locked(): string { return Lock.locked ? "true" : "false" }
+    // straight from the lock: its change signal isn't reliable after an unlock
+    function locked(): string { return sessionLock.locked ? "true" : "false" }
   }
 
   // The Wayland session lock (state and UI: Lock.qml, LockSurface.qml). It
@@ -106,8 +107,6 @@ ShellRoot {
     target: Lock
     function onWantedChanged() { held.locked = Lock.wanted }
   }
-  // what Lock.qml reports, read from the lock itself (also right after a reload)
-  Binding { target: Lock; property: "locked"; value: sessionLock.locked }
   WlSessionLock {
     id: sessionLock
     locked: held.locked
