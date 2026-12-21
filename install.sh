@@ -1,22 +1,28 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Fresh install: packages, the dotfiles (stow), services and Hyprland plugins.
+#   git clone --recursive <this repo> ~/.dot && ~/.dot/install.sh
+# Safe to run again: it skips what's already done.
+set -euo pipefail
+
+DOT=$(cd "$(dirname "$0")" && pwd)
+cd "$DOT"
 
 packages=(
+  hyprland hyprlock hypridle hyprshot hyprsunset hyprpm
   nvidia-prime nvidia-open nvidia-utils
-  ghostty tmux
-  zsh starship eza zoxide
-  nvim npm unzip ripgrep
   quickshell awww
-  upower power-profiles-daemon         # battery + power profile (bar, warning)
+  ghostty tmux
+  zsh starship eza zoxide fzf
+  neovim npm unzip ripgrep
+  upower power-profiles-daemon          # battery + power profile (bar, warning)
   pipewire-pulse wireplumber pavucontrol
   iwd bluez blueman
   brightnessctl playerctl cava
-  libnotify jq
+  libnotify jq ffmpeg                   # ffmpeg: clipboard image thumbnails
   wl-clipboard cliphist
-  hyprlock hypridle hyprshot hyprsunset
-  hyprpm cmake meson cpio pkgconf git
+  cmake meson cpio pkgconf git          # hyprpm builds the plugins with these
   brave-bin spotify-adblock
-  vesktop-bin
-  yazi fzf
+  yazi
   libreoffice-fresh
   stow nwg-look
   gruvbox-gtk-theme-git
@@ -25,31 +31,94 @@ packages=(
   ttf-firacode-nerd inter-font
 )
 
-cd paru
-makepkg -si
-cd ..
+# ── paru (AUR helper) ────────────────────────────────────────────────────────
+sudo pacman -S --needed --noconfirm base-devel git
+if ! command -v paru >/dev/null; then
+  build=$(mktemp -d)
+  git clone --depth 1 https://aur.archlinux.org/paru-bin.git "$build/paru-bin"
+  (cd "$build/paru-bin" && makepkg -si --noconfirm)
+  rm -rf "$build"
+fi
 
 paru -Syu --needed --noconfirm "${packages[@]}"
 
-stow ghostty hypr nvim quickshell tmux yazi zsh
+# Hyprland's example config opens these; they aren't used here
+for p in kitty dolphin; do
+  if pacman -Qq "$p" >/dev/null 2>&1; then paru -Rns --noconfirm "$p"; fi
+done
 
-# Wi-Fi (iwd), Bluetooth and power profiles run as services
+# ── dotfiles ─────────────────────────────────────────────────────────────────
+git submodule update --init          # zsh/.zsh/fsh (fast-syntax-highlighting)
+
+folded=(ghostty hypr nvim quickshell spotify tmux yazi zsh)  # whole folders become links
+files_only=(fonts gtk)               # only the files: these folders hold other things too
+
+backup="$HOME/.dot-backup-$(date +%Y%m%d-%H%M%S)"
+move_aside() {                       # move_aside <path under $HOME>
+  local target="$HOME/$1"
+  if [ -e "$target" ] && [ ! -L "$target" ]; then
+    mkdir -p "$backup/$(dirname "$1")"
+    mv "$target" "$backup/$1"
+    echo "moved ~/$1 to $backup/"
+  fi
+}
+
+# Stow refuses to replace real files, so anything in the way is moved aside
+# first (e.g. the hyprland.conf Hyprland writes on its first start).
+shopt -s nullglob dotglob
+for pkg in "${folded[@]}"; do
+  # what the package links: its top-level entries, and each one in .config
+  for entry in "$pkg"/*; do
+    name=${entry#"$pkg"/}
+    if [ "$name" = .config ]; then
+      for sub in "$entry"/*; do move_aside ".config/${sub##*/}"; done
+    else
+      move_aside "$name"
+    fi
+  done
+  stow --restow "$pkg"
+done
+shopt -u nullglob dotglob
+for pkg in "${files_only[@]}"; do
+  while IFS= read -r -d '' path; do
+    move_aside "${path#"$pkg"/}"
+  done < <(find "$pkg" \( -type f -o -type l \) -print0)
+  stow --restow --no-folding "$pkg"
+done
+
+fc-cache -f "$HOME/.local/share/fonts"
+
+# GTK 4 / libadwaita apps only take the theme from these files (nwg-look's way)
+theme=/usr/share/themes/Gruvbox-Dark/gtk-4.0
+mkdir -p "$HOME/.config/gtk-4.0"
+for f in assets gtk.css gtk-dark.css; do ln -sfn "$theme/$f" "$HOME/.config/gtk-4.0/$f"; done
+
+# GTK apps that read gsettings instead of settings.ini (needs a D-Bus session)
+{
+  gsettings set org.gnome.desktop.interface gtk-theme 'Gruvbox-Dark'
+  gsettings set org.gnome.desktop.interface icon-theme 'Gruvbox-Plus-Dark'
+  gsettings set org.gnome.desktop.interface cursor-theme 'Simp1e-Gruvbox-Dark'
+  gsettings set org.gnome.desktop.interface font-name 'Inter 11'
+  gsettings set org.gnome.desktop.interface monospace-font-name 'FiraCode Nerd Font 11'
+  gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+} || echo "gsettings failed (no D-Bus session?): run this script again from inside Hyprland"
+
+# zsh is the login shell (ghostty and tmux just start the login shell)
+if [ "$(getent passwd "$USER" | cut -d: -f7)" != /bin/zsh ]; then chsh -s /bin/zsh; fi
+
+# ── services ─────────────────────────────────────────────────────────────────
+# Wi-Fi (iwd), Bluetooth and power profiles
 sudo systemctl enable --now iwd bluetooth power-profiles-daemon
 
-# Hyprland plugins, built from source by hyprpm. It asks for sudo and to trust
-# each repo; best run from inside Hyprland. The config works without them.
+# ── Hyprland plugins ─────────────────────────────────────────────────────────
+# Built from source by hyprpm. It asks for sudo and to trust each repo; best
+# run from inside Hyprland. The config works without them.
 hyprpm update
 hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git
 hyprpm add https://github.com/aastrand/hyprland-macos-zoom.git
 hyprpm add https://github.com/gfhdhytghd/hypr-edgehover
 hyprpm enable scrolloverview   # SUPER + Z overview
 hyprpm enable macos-zoom       # SUPER + back button + wheel: screen zoom
-hyprpm enable hypr-edgehover
-
-sudo cp FiraCodeNerdFont-BoldItalic.ttf /usr/share/fonts/
-sudo cp FiraCodeNerdFont-Italic.ttf     /usr/share/fonts/
-
-paru -Rns kitty dolphin
+hyprpm enable hypr-edgehover   # the gap at the screen edge passes clicks/scrolls to the window next to it
 
 curl -fsSL https://claude.ai/install.sh | bash
-curl -s "https://raw.githubusercontent.com/shvedes/discord-gruvbox/refs/heads/main/install.sh" | bash
