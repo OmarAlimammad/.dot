@@ -19,11 +19,11 @@ zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 # fzf in gruvbox: Ctrl-R history, Ctrl-T files, Alt-C cd
 export FZF_DEFAULT_OPTS="--layout=reverse --border=sharp --height=40% \
   --color=bg:#282828,bg+:#3c3836,fg:#ebdbb2,fg+:#ebdbb2,hl:#d79921,hl+:#fabd2f \
-  --color=info:#8ec07c,prompt:#689d6a,pointer:#fe8019,marker:#fe8019,spinner:#8ec07c,header:#928374,border:#504945"
+  --color=info:#8ec07c,prompt:#689d6a,pointer:#fabd2f,marker:#fabd2f,spinner:#8ec07c,header:#928374,border:#504945"
 source <(fzf --zsh)
 
 alias minecraft="prime-run freesmlauncher & disown"
 alias ls="eza --icons -la"
 
 # Keep last: highlighting must wrap the widgets defined above
-source ~/.zsh/fsh/fsh.plugin.zsh
+source ~/.zsh/fsh/fast-syntax-highlighting.plugin.zsh   # git submodule
