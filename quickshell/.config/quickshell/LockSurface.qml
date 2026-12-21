@@ -3,7 +3,8 @@ pragma ComponentBehavior: Bound
 // in Lock.qml): the wallpaper, pulled out of focus; the clock and date; the
 // password field with the keyboard layout and what went wrong; Spotify with
 // its controls; the volume / brightness OSD; the battery, notifications and
-// when it locked; suspend, reboot and shut down (click twice).
+// when it locked; suspend, reboot and shut down (click twice: the first click
+// turns the button red).
 //
 // Keys: type the password, Enter checks it, Backspace erases a character,
 // Ctrl + Backspace / Ctrl + U / Esc the whole thing; in the preview, Esc on an
@@ -516,26 +517,6 @@ Item {
             font.family: Theme.font
             font.pixelSize: Theme.iconSm
             renderType: Text.NativeRendering
-          }
-
-          // the name above the button on hover; "Sure?" after the first click
-          Rectangle {
-            anchors.bottom: parent.top
-            anchors.bottomMargin: 6
-            anchors.right: parent.right
-            visible: powerMouse.containsMouse || button.asking
-            width: tipText.implicitWidth + 16
-            height: 24
-            color: Theme.barBg
-            Text {
-              id: tipText
-              anchors.centerIn: parent
-              text: button.asking ? button.modelData.title + "? Click again" : button.modelData.title
-              color: button.asking ? Theme.redB : Theme.fg1
-              font.family: Theme.font
-              font.pixelSize: Theme.textSm
-              renderType: Text.NativeRendering
-            }
           }
 
           MouseArea {
