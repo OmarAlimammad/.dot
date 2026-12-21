@@ -1,0 +1,219 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+// Lock.qml — the lock screen: a Wayland session lock with LockSurface.qml on
+// every screen, and the password check through PAM.
+//
+//   qs ipc call lock lock      lock now. SUPER + Esc, hypridle and the settings
+//                              panel run it through hypr/scripts/lock.sh, which
+//                              falls back to hyprlock when quickshell is down.
+//   qs ipc call lock preview   the same screen in an ordinary window, to try it
+//                              out safely: the right password or Esc closes it.
+//   qs ipc call lock locked    "true" / "false"
+//
+// The password goes to PAM's "login" service, as with hyprlock (its
+// /etc/pam.d/hyprlock includes login), so faillock's lockout after too many
+// wrong passwords applies here too; its message shows under the field.
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.Pam
+
+Singleton {
+  id: root
+
+  readonly property bool locked: session.locked
+  property bool previewing: false
+
+  // Survives quickshell reloading itself (a file changed): a fresh Lock would
+  // otherwise start out unlocked. shell.qml creates Lock at startup, so the
+  // reloaded one picks this up straight away.
+  PersistentProperties {
+    id: held
+    reloadableId: "lock"
+    property bool locked: false
+  }
+  readonly property bool active: locked || previewing
+
+  // ── what the surfaces draw ───────────────────────────────────────────────
+  property string buffer: ""             // the password being typed; only ever handed to PAM
+  property bool checking: false           // PAM is looking at it
+  property bool unlocking: false          // it was right: the screen fades out, then unlocks
+  property int failures: 0                // wrong passwords since locking
+  property string message: ""             // under the field: PAM's words, or ours
+  property bool messageIsError: false
+  property string layout: ""              // keyboard layout: "US", "AZ"
+  property date since: new Date()         // when it locked
+  signal rejected()                       // a wrong password: the field shakes
+
+  readonly property string wallpaper: Quickshell.env("HOME") + "/.config/hypr/wallpaper.jpg"
+  readonly property string user: Quickshell.env("USER")
+
+  function lock() {
+    if (locked) return
+    previewing = false
+    reset()
+    held.locked = true
+  }
+
+  function preview(on) {
+    if (locked) return
+    if (on) reset()
+    previewing = on
+  }
+
+  function reset() {
+    if (pam.active) pam.abort()
+    buffer = ""
+    checking = false
+    unlocking = false
+    answered = false
+    failures = 0
+    message = ""
+    messageIsError = false
+    since = new Date()
+    readLayout.running = true
+    // nothing stays open behind the lock, to greet you after unlocking
+    Menus.close()
+    Settings.open = false
+    Notifs.panelOpen = false
+  }
+
+  // ── typing (LockSurface.qml's keys) ──────────────────────────────────────
+  function type(text) {
+    if (checking || unlocking) return
+    if (messageIsError) { message = ""; messageIsError = false }
+    buffer += text
+  }
+
+  function erase(all) {
+    if (checking || unlocking) return
+    buffer = all ? "" : buffer.slice(0, -1)
+  }
+
+  function submit() {
+    if (checking || unlocking || buffer === "") return
+    checking = true
+    answered = false
+    pamError = false
+    message = ""
+    messageIsError = false
+    if (!pam.start()) finish(false, "Couldn't start the password check")
+  }
+
+  // ── PAM ──────────────────────────────────────────────────────────────────
+  property bool answered: false           // the password was handed over this round
+  property bool pamError: false           // PAM explained a failure itself (faillock)
+
+  PamContext {
+    id: pam
+    // config: "login" is the default
+
+    onPamMessage: {
+      if (responseRequired) {
+        if (!root.answered) {
+          root.answered = true
+          respond(root.buffer)
+          return
+        }
+        // A second question (a new password, a one-time code): not
+        // something this screen can answer.
+        abort()
+        root.finish(false, message !== "" ? message : "PAM asked for more than a password")
+        return
+      }
+      if (message === "") return
+      root.message = message
+      root.messageIsError = messageIsError
+      if (messageIsError) root.pamError = true
+    }
+
+    onCompleted: result => root.finish(result === PamResult.Success, "")
+    onError: err => root.finish(false, "Password check failed: " + PamError.toString(err))
+  }
+
+  function finish(ok, why) {
+    if (!checking) return                 // already handled (abort, then completed)
+    checking = false
+    answered = false
+    buffer = ""
+    if (ok) {
+      unlocking = true
+      message = ""
+      messageIsError = false
+      release.restart()
+      return
+    }
+    failures++
+    if (why !== "") { message = why; messageIsError = true }
+    else if (!pamError) { message = "Wrong password"; messageIsError = true }
+    rejected()
+  }
+
+  // The surfaces fade out first (LockSurface.qml), then the lock goes.
+  Timer {
+    id: release
+    interval: 350
+    onTriggered: {
+      held.locked = false
+      root.previewing = false
+      root.unlocking = false
+    }
+  }
+
+  // ── keyboard layout ──────────────────────────────────────────────────────
+  // SUPER + Space doesn't reach Hyprland while locked, but the xkb toggle
+  // behind it still switches, and Hyprland still says so.
+  Process {
+    id: readLayout
+    command: ["bash", "-c",
+      "hyprctl devices -j | jq -r '.keyboards[] | select(.main) | (.layout | split(\",\"))[.active_layout_index]'"]
+    stdout: StdioCollector {
+      onStreamFinished: root.layout = text.trim().toUpperCase()
+    }
+  }
+
+  Connections {
+    target: Hyprland
+    enabled: root.active
+    function onRawEvent(event) {
+      if (event.name === "activelayout") readLayout.running = true
+    }
+  }
+
+  // ── the lock itself, and the preview ─────────────────────────────────────
+  WlSessionLock {
+    id: session
+    locked: held.locked
+
+    WlSessionLockSurface {
+      id: surface
+      color: Theme.bg0h
+      LockSurface {
+        anchors.fill: parent
+      }
+    }
+  }
+
+  LazyLoader {
+    active: root.previewing
+
+    PanelWindow {
+      screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
+              ?? Quickshell.screens[0]
+      anchors { top: true; bottom: true; left: true; right: true }
+      exclusionMode: ExclusionMode.Ignore
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.namespace: "quickshell-lock"
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+      color: Theme.bg0h
+
+      LockSurface {
+        anchors.fill: parent
+        preview: true
+      }
+    }
+  }
+}

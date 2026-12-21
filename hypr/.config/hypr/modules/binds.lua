@@ -68,7 +68,7 @@ bind(mainMod .. " + V",      menu("clipboard"), "Clipboard history (Ctrl + T: mo
 bind(mainMod .. " + COMMA",  menu("templates"), "Templates: saved snippets (Del: delete)")
 bind(mainMod .. " + PERIOD", menu("emoji"), "Emoji picker")
 bind(mainMod .. " + SLASH",  menu("keybinds"), "Show this keybind list")
-bind(mainMod .. " + ESCAPE", exec("pidof hyprlock || hyprlock"), "Lock screen")
+bind(mainMod .. " + ESCAPE", exec(scripts .. "lock.sh"), "Lock screen")
 bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss"), "Dismiss notification")
 bind(mainMod .. " + S",      exec("qs ipc call settings toggle"), "Settings panel: Wi-Fi, Bluetooth, sound, toggles, lock / power off")
 bind(mainMod .. " + M",      exec("qs ipc call notifs panel"), "Notification history")
@@ -115,10 +115,15 @@ for i = 1, MAX_WS do
 end
 bind(mainMod .. " + SHIFT + GRAVE", hl.dsp.window.move({ workspace = SCRATCH, follow = false }), "Send window to the scratchpad")
 
+-- ─── SUPER + CTRL: toggle a setting ────────────────────────────────────────
+bind(mainMod .. " + CTRL + C", exec("qs ipc call caffeine toggle"), "Caffeine: never dim, lock or sleep")
+bind(mainMod .. " + CTRL + N", exec(scripts .. "sunset.sh"), "Night light")
+
 -- ─── Screenshots ───────────────────────────────────────────────────────────
 bind("PRINT",         exec("hyprshot -m region"), "Screenshot: region")
 bind("SHIFT + PRINT", exec("hyprshot -m window"), "Screenshot: window")
 bind("CTRL + PRINT",  exec("hyprshot -m output"), "Screenshot: whole screen")
+bind("ALT + PRINT",   exec("hyprshot -m region --clipboard-only"), "Screenshot: region, clipboard only (no file)")
 
 -- ─── Mouse and touchpad ────────────────────────────────────────────────────
 bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")

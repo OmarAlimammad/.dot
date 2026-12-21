@@ -12,6 +12,7 @@
 //   bar refresh / toggle
 //   caffeine state / toggle / set <true|false>
 //   settings toggle / unfold <wifi|bluetooth|output>
+//   lock lock / preview             the lock screen (Lock.qml)
 
 import QtQuick
 import Quickshell
@@ -79,6 +80,17 @@ ShellRoot {
     function state(): string { return Toggles.caffeine ? "true" : "false" }
     function toggle(): void { Toggles.toggleCaffeine() }
     function set(on: bool): void { Toggles.setCaffeine(on) }
+  }
+
+  // the lock screen (Lock.qml): lock / preview / locked
+  IpcHandler {
+    target: "lock"
+    function lock(): void { Lock.lock() }
+    function preview(): void { Lock.preview(!Lock.previewing) }
+    function locked(): string { return Lock.locked ? "true" : "false" }
+    // Create Lock right away, not on first use: after a reload while locked,
+    // it has to be there to pick the lock back up.
+    Component.onCompleted: Lock.locked
   }
 
   // apps / clipboard / templates / emoji / keybinds (see Menus.qml)
