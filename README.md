@@ -8,14 +8,17 @@ so editing a file here edits the live config.
 
 ```
 ~/.dot
-├── hypr/      Hyprland, hyprlock, hypridle, helper scripts   → ~/.config/hypr
-├── quickshell/ bar, on-screen display, notifications (QML) → ~/.config/quickshell
-├── ghostty/   terminal                                       → ~/.config/ghostty
-├── yazi/      file manager (gruvbox flavor)                  → ~/.config/yazi
-├── tmux/      tmux (prefix Alt+S)                            → ~/.tmux.conf
-├── zsh/       zsh, starship prompt, syntax highlighting      → ~/.zshrc …
-├── nvim/      neovim (not touched by the rice work)
-└── install.sh fresh-install script: packages, stow, Hyprland plugins
+├── hypr/       Hyprland, hypridle, hyprlock (fallback), scripts, wallpaper → ~/.config/hypr
+├── quickshell/ bar, OSD, notifications, menus, lock screen (QML)  → ~/.config/quickshell
+├── ghostty/    terminal                                           → ~/.config/ghostty
+├── yazi/       file manager (gruvbox flavor)                      → ~/.config/yazi
+├── tmux/       tmux (prefix Alt+S)                                → ~/.tmux.conf
+├── zsh/        zsh, starship prompt, syntax highlighting (submodule) → ~/.zshrc …
+├── gtk/        GTK 3/4 + XWayland theme settings (nwg-look's)     → ~/.config/gtk-*/settings.ini …
+├── fonts/      FiraCode Nerd Font italics                         → ~/.local/share/fonts
+├── spotify/    Spotify's launch flags (native Wayland)            → ~/.config/spotify-flags.conf
+├── nvim/       neovim (not touched by the rice work)
+└── install.sh  fresh-install script: packages, stow, services, Hyprland plugins
 ```
 
 ---
@@ -48,7 +51,8 @@ vertically** on top of each other:
 - The **focused column stays centered**, so you always see a strip of the window
   on each side and know what's next. (At the ends of the tape, the first/last
   window sits centered too and you see wallpaper on the empty side: that's the "end".)
-- The focused window has a gray (`#928374`) border; unfocused ones are not darkened.
+- The focused window has a gray (`#928374`) border; unfocused ones are dimmed a little
+  and slightly see-through.
 
 ### The scratchpad
 The scratchpad is a normal workspace called `scratch` that sits **directly above
@@ -194,10 +198,12 @@ New columns open 95% wide.
 ### System
 | Keys | Action |
 |---|---|
-| `SUPER + Esc` | lock screen (shows what's playing, with ⏮ ⏯ ⏭ you can click) |
+| `SUPER + Esc` | lock screen (see [The lock screen](#the-lock-screen)) |
 | `SUPER + N` / `SUPER + SHIFT + N` | dismiss / bring back a notification |
 | `SUPER + Space` | switch keyboard layout us ↔ az |
-| `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` |
+| `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` (and the clipboard) |
+| `ALT + Print` | screenshot a region to the clipboard only, no file |
+| `SUPER + CTRL + C` / `SUPER + CTRL + N` | caffeine (never dim, lock or sleep) / night light |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
 | `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) |
 | `SUPER + B` | show / hide the bar |
@@ -225,12 +231,12 @@ Do-not-disturb is the bell in the bar.
 | `modules/overview.lua` | the `SUPER + Z` overview plugin |
 | `modules/zoom.lua` | the screen zoom plugin |
 | `modules/binds.lua` | every keybind |
-| `modules/binds-old.lua` | the keybinds before the Dec 2026 rewrite, kept to switch back to |
 | `modules/windowrules.lua` | window rules |
 | `modules/layerrules.lua` | layer rules (blur behind the bar, OSD, menus, notifications) |
-| `hyprlock.conf` | lock screen (clock, date, now playing with clickable controls, password box, keyboard layout) |
-| `scripts/lock-media.sh` | the now-playing text / buttons on the lock screen (Spotify only) |
+| `scripts/lock.sh` | lock the screen: quickshell's lock screen, or hyprlock if quickshell isn't running |
+| `hyprlock.conf` | the fallback lock screen (clock, date, password box, keyboard layout) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
+| `wallpaper.jpg` | the wallpaper (autostart and the lock screen use it) |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell's OSD); `osd.sh show` for the toggles |
 | `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
 | `scripts/sunset.sh` | night light toggle |
@@ -241,10 +247,11 @@ Do-not-disturb is the bell in the bar.
 - File open/save dialogs float, centered.
 - Browser **picture-in-picture** floats in the bottom-right corner, pinned to every workspace.
 - While anything is **fullscreen**, the screen never locks or dims (watching videos).
-- Windows are **frosted glass**: slightly see-through (92% focused, 88% unfocused)
-  with the wallpaper blurred behind them. Ghostty does this itself
-  (`background-opacity` / `background-blur` in its config) so terminal text stays
-  fully solid. Fullscreen, video players, image viewers, games and PiP stay solid.
+- The **focused window is solid**, so what you read is never on top of blurred
+  wallpaper; unfocused ones are 94% opaque, with the wallpaper blurred behind them.
+  Ghostty is frosted glass itself (`background-opacity` 0.92 / `background-blur` in
+  its config), so terminal text stays fully solid. Fullscreen, video players,
+  image viewers, games and PiP stay solid.
 - The bar, OSD, menus and notifications are slightly see-through with **blur** behind them.
 
 ### The bar (quickshell)
@@ -286,15 +293,49 @@ out, `Theme.qml` has the colours). Quickshell reloads itself when you save a fil
 Volume, battery, workspaces and Spotify come straight from PipeWire, UPower, Hyprland
 and MPRIS; the toggles are rechecked when a script runs `qs ipc call bar refresh`.
 
-Everything is quickshell now: the bar, OSD, notifications, menus (`emoji.txt` is
+Everything is quickshell now: the bar, OSD, notifications, the lock screen, menus (`emoji.txt` is
 rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 (tag `pre-cleanup` has them).
+
+### The lock screen
+`SUPER + Esc`, hypridle (after 3 minutes, and before sleep) and the settings panel's
+lock button all run `scripts/lock.sh`, which locks with quickshell's lock screen
+(`Lock.qml` + `LockSurface.qml`), or with hyprlock if quickshell isn't running.
+
+- The wallpaper pulls out of focus as it locks, and comes back into focus as it unlocks.
+- The clock and date; under them, the volume / brightness / toggle OSD while you
+  press those keys (they keep working while locked).
+- The password field: a square per character; the border turns yellow while
+  typing, aqua while checking, red with a shake for a wrong password, green
+  on the way in. The keyboard layout is on the right (`SUPER + Space` switches it).
+  Under it: what's going on, including PAM's own messages (e.g. faillock's
+  "account locked" after too many wrong passwords) and how many tries so far.
+- Spotify, when it's playing: cover, title, artist, time, progress, and ⏮ ⏯ ⏭ to click.
+- Bottom left: battery, notifications waiting, and when it locked.
+  Bottom right: suspend · reboot · shut down (click twice).
+- Keys: Enter checks the password, Backspace erases a character,
+  `Ctrl + Backspace` / `Ctrl + U` / Esc the whole thing.
+
+The password is checked by PAM's `login` service, the same rules hyprlock used.
+
+**Try it safely** with `qs ipc call lock preview`: the same screen in an ordinary
+window. Enter checks your password for real (and closes it), Esc on an empty
+field closes it. Nothing is locked, so nothing can go wrong.
+
+**If it ever breaks while locked** (quickshell crashed: a red "lockscreen died"
+screen), switch to a TTY with `CTRL + ALT + F2`, log in and run
+`hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("hyprlock")'`, then go back with
+`CTRL + ALT + F1` and unlock with hyprlock. (`misc.allow_session_lock_restore`
+in `misc.lua` is what lets hyprlock take over.) A quickshell *reload* while
+locked keeps the lock.
 
 ### Terminal side
 - **zsh** keeps 50k lines of history shared between terminals, has tab completion
   with a menu, and fzf: `Ctrl-R` history search, `Ctrl-T` file search, `Alt-C` jump to a folder.
 - **tmux**: prefix `Alt+S`, `v`/`f` split, `Alt+H/J/K/L` move between panes, windows
-  numbered from 1, no Esc delay (so Esc in nvim is instant), true colour.
+  numbered from 1, no Esc delay (so Esc in nvim is instant), true colour. No status
+  bar: the active pane has the gray border, the others bg1. No plugins.
+- **starship**: the Arch logo is yellow, red after a failed command; the folder is on the right.
 - **ghostty**: padding around the text, mouse hides while typing.
 
 ---
@@ -317,6 +358,17 @@ Everything uses gruvbox dark. If you add something, pick from here:
 
 Window borders are gruvbox gray: `#928374` on the focused window, `#3c3836` on the rest.
 
+What the colours mean, so new things fit in:
+- **yellow**: the accent: what's active or selected (the gear, the menu selection, the
+  prompt, the OSD border, the password field while typing)
+- **aqua**: where you are (the current workspace, the prompt's folder) and "working on it"
+- **red**: something's wrong (a failed command, a wrong password, a low battery)
+- **orange**: media (Spotify) and do-not-disturb · **purple**: the time
+- **blue**: the battery · **green**: power saving, Wi-Fi / Bluetooth on, unlocked
+
+Text sizes come from the type scale in `Theme.qml` (`textXs` 11 … `display` 28),
+not from numbers in each file.
+
 ---
 
 ## Tweaking
@@ -329,10 +381,10 @@ If something's wrong, a red bar at the top shows the error and line number.
 | wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.95), (`SUPER + -` / `=` nudge one window) |
 | no strips of neighbours, just fit the window | `scrolling.focus_fit_method = 1` |
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
-| darken unfocused windows | `decoration.dim_inactive = true` (`dim_strength` sets how much) |
-| more / less see-through windows | `decoration.active_opacity` (0.92) / `inactive_opacity` (0.88); `1` = solid |
-| more / less see-through terminal | `background-opacity` in `ghostty/.config/ghostty/config` (0.85) |
-| stronger / softer frosted blur | `decoration.blur.size` (10) / `passes` (3) |
+| darken unfocused windows more / less | `decoration.dim_strength` (0.04); `dim_inactive = false` turns it off |
+| more / less see-through windows | `decoration.active_opacity` (1) / `inactive_opacity` (0.94); `1` = solid |
+| more / less see-through terminal | `background-opacity` in `ghostty/.config/ghostty/config` (0.92) |
+| stronger / softer frosted blur | `decoration.blur.size` (10) / `passes` (2) |
 | a different border | `general.col.active_border` |
 | horizontal workspace animation again | `workspaces` animation style `"slidefade 20%"`, gesture `direction = "horizontal"` |
 | dwindle permanently | `general.layout = "dwindle"` |
@@ -378,19 +430,39 @@ git -C ~/.dot diff pre-cleanup -- hypr/        # what the clean-up removed
 git -C ~/.dot revert --no-edit cleanup   # bring the fallback back (then: cd ~/.dot && stow waybar mako rofi)
 ```
 
+### Undoing the Dec 21 clean-up and the quickshell lock screen
+
+Tag `pre-review` is everything just before; `review` is the last commit of it.
+Each part is its own commit (`git -C ~/.dot log pre-review..review`), so one part
+can be reverted on its own:
+
+```sh
+git -C ~/.dot log --oneline pre-review..review     # the commits
+git -C ~/.dot revert --no-edit <commit>            # undo one of them
+git -C ~/.dot revert --no-edit pre-review..review  # undo all of it
+```
+
+To go back to hyprlock alone without reverting anything, make `scripts/lock.sh`
+just `exec hyprlock`.
+
 ---
 
 ## Fresh install
 
 ```sh
-git clone <this repo> ~/.dot && cd ~/.dot && ./install.sh
+git clone --recursive <this repo> ~/.dot && ~/.dot/install.sh
 ```
 
-It also installs the Hyprland plugins with hyprpm: the overview, the screen
-zoom and [hypr-edgehover](https://github.com/gfhdhytghd/hypr-edgehover).
+It installs the packages (and paru, from the AUR, if it's missing), links every
+package with stow (anything already in the way is moved to `~/.dot-backup-<date>/`
+first), sets the GTK theme and fonts, makes zsh the login shell, enables iwd,
+Bluetooth and power profiles, and installs the Hyprland plugins with hyprpm:
+the overview, the screen zoom and [hypr-edgehover](https://github.com/gfhdhytghd/hypr-edgehover)
+(the gap at the screen edges passes clicks and scrolls on to the window next to it,
+so a window's edge or scrollbar works right at the edge of the screen).
+It's safe to run again.
 
 Optional extras that the config will happily use:
-- `hyprpolkitagent`: password pop-ups for apps that need root (start it in autostart)
 - `wl-clip-persist`: copied text survives closing the app you copied from
 
 ### Notes
