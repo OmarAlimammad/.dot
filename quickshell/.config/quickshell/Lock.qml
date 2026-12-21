@@ -45,7 +45,7 @@ Singleton {
 
   // The wallpaper on screen right now (awww), reread at every lock, so a
   // wallpaper you're trying out shows here too; the usual one otherwise.
-  readonly property string defaultWallpaper: Quickshell.env("HOME") + "/.config/hypr/wallpaper.jpg"
+  readonly property string defaultWallpaper: Quickshell.env("HOME") + "/.config/hypr/wallpaper.png"
   property string wallpaper: defaultWallpaper
   Process {
     id: readWallpaper

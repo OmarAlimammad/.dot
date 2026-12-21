@@ -236,7 +236,7 @@ Do-not-disturb is the bell in the bar.
 | `scripts/lock.sh` | lock the screen: quickshell's lock screen, or hyprlock if quickshell isn't running |
 | `hyprlock.conf` | the fallback lock screen (clock, date, password box, keyboard layout) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
-| `wallpaper.jpg` | the wallpaper (autostart and the lock screen use it) |
+| `wallpaper.png` | the wallpaper: a pixel-art night shrine (autostart and the lock screen use it) |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell's OSD); `osd.sh show` for the toggles |
 | `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
 | `scripts/sunset.sh` | night light toggle |

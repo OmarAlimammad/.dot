@@ -7,7 +7,7 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("awww-daemon")
   -- Wait until the wallpaper daemon answers instead of racing it.
   -- (The lock screen uses the same file: Lock.qml.)
-  hl.exec_cmd("for i in $(seq 50); do awww query >/dev/null 2>&1 && break; sleep 0.1; done; awww img ~/.config/hypr/wallpaper.jpg --transition-type=none")
+  hl.exec_cmd("for i in $(seq 50); do awww query >/dev/null 2>&1 && break; sleep 0.1; done; awww img ~/.config/hypr/wallpaper.png --transition-type=none")
   hl.exec_cmd("wl-paste --type text --watch cliphist store")
   hl.exec_cmd("wl-paste --type image --watch cliphist store")
   -- Load the hyprpm plugins (overview, zoom, edge hover), then reload the
