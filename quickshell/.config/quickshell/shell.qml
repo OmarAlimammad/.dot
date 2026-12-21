@@ -17,6 +17,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 
 ShellRoot {
   Variants {
@@ -88,9 +89,38 @@ ShellRoot {
     function lock(): void { Lock.lock() }
     function preview(): void { Lock.preview(!Lock.previewing) }
     function locked(): string { return Lock.locked ? "true" : "false" }
-    // Create Lock right away, not on first use: after a reload while locked,
-    // it has to be there to pick the lock back up.
-    Component.onCompleted: Lock.locked
+  }
+
+  // The Wayland session lock (state and UI: Lock.qml, LockSurface.qml). It
+  // has to live here in the shell's tree: inside a singleton quickshell never
+  // sets it up, and locking silently does nothing.
+  // `held` survives quickshell reloading itself, so a reload while locked
+  // stays locked: the new lock takes over the old one.
+  PersistentProperties {
+    id: held
+    reloadableId: "session-lock"
+    property bool locked: false
+    onLoaded: Lock.wanted = locked
+  }
+  Connections {
+    target: Lock
+    function onWantedChanged() { held.locked = Lock.wanted }
+  }
+  // what Lock.qml reports, read from the lock itself (also right after a reload)
+  Binding { target: Lock; property: "locked"; value: sessionLock.locked }
+  WlSessionLock {
+    id: sessionLock
+    locked: held.locked
+    // Whatever ended it (unlocking, or the compositor refusing the lock),
+    // stop wanting it too, so the next lock always gets through.
+    onLockStateChanged: if (!locked) Lock.wanted = false
+
+    WlSessionLockSurface {
+      color: Theme.bg0h
+      LockSurface {
+        anchors.fill: parent
+      }
+    }
   }
 
   // apps / clipboard / templates / emoji / keybinds (see Menus.qml)

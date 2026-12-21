@@ -1,7 +1,9 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
-// Lock.qml — the lock screen: a Wayland session lock with LockSurface.qml on
-// every screen, and the password check through PAM.
+// Lock.qml — the lock screen's state and the password check through PAM.
+// The Wayland session lock itself (LockSurface.qml on every screen) is in
+// shell.qml: quickshell only sets one up in the shell's own tree, never
+// inside a singleton like this one.
 //
 //   qs ipc call lock lock      lock now. SUPER + Esc, hypridle and the settings
 //                              panel run it through hypr/scripts/lock.sh, which
@@ -24,18 +26,12 @@ import Quickshell.Services.Pam
 Singleton {
   id: root
 
-  readonly property bool locked: session.locked
+  // shell.qml's session lock follows `wanted`, and reports back in `locked`
+  // (true once the compositor has really locked).
+  property bool wanted: false
+  property bool locked: false
   property bool previewing: false
-
-  // Survives quickshell reloading itself (a file changed): a fresh Lock would
-  // otherwise start out unlocked. shell.qml creates Lock at startup, so the
-  // reloaded one picks this up straight away.
-  PersistentProperties {
-    id: held
-    reloadableId: "lock"
-    property bool locked: false
-  }
-  readonly property bool active: locked || previewing
+  readonly property bool active: wanted || locked || previewing
 
   // ── what the surfaces draw ───────────────────────────────────────────────
   property string buffer: ""             // the password being typed; only ever handed to PAM
@@ -49,17 +45,16 @@ Singleton {
   signal rejected()                       // a wrong password: the field shakes
 
   readonly property string wallpaper: Quickshell.env("HOME") + "/.config/hypr/wallpaper.jpg"
-  readonly property string user: Quickshell.env("USER")
 
   function lock() {
-    if (locked) return
+    if (wanted) return
     previewing = false
     reset()
-    held.locked = true
+    wanted = true
   }
 
   function preview(on) {
-    if (locked) return
+    if (wanted) return
     if (on) reset()
     previewing = on
   }
@@ -157,7 +152,7 @@ Singleton {
     id: release
     interval: 350
     onTriggered: {
-      held.locked = false
+      root.wanted = false
       root.previewing = false
       root.unlocking = false
     }
@@ -183,20 +178,7 @@ Singleton {
     }
   }
 
-  // ── the lock itself, and the preview ─────────────────────────────────────
-  WlSessionLock {
-    id: session
-    locked: held.locked
-
-    WlSessionLockSurface {
-      id: surface
-      color: Theme.bg0h
-      LockSurface {
-        anchors.fill: parent
-      }
-    }
-  }
-
+  // ── the preview (the real lock is in shell.qml) ──────────────────────────
   LazyLoader {
     active: root.previewing
 

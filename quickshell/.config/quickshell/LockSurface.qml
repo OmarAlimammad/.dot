@@ -181,15 +181,6 @@ Item {
       y: parent.height * 0.52
       spacing: 10
 
-      Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: "\u{f0004}  " + Lock.user
-        color: Theme.fg4
-        font.family: Theme.font
-        font.pixelSize: Theme.textMd
-        renderType: Text.NativeRendering
-      }
-
       Item {
         id: field
         width: 360
