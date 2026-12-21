@@ -28,10 +28,11 @@ hl.config({
   decoration = {
     rounding         = 0,
 
-    -- Slightly see-through windows; the blur below keeps text readable.
-    -- Fullscreen stays solid, and video/images/games are excluded by a rule.
-    active_opacity     = 0.92,
-    inactive_opacity   = 0.88,
+    -- The focused window is solid, so what you read is never blurred
+    -- wallpaper; the others are a touch see-through. Ghostty draws its own
+    -- glass (ghostty config), video/images/games stay solid (windowrules.lua).
+    active_opacity     = 1,
+    inactive_opacity   = 0.94,
     fullscreen_opacity = 1,
 
     -- Unfocused windows are darkened a little, so focus shows at a glance.
@@ -51,7 +52,7 @@ hl.config({
     blur             = {
       enabled  = true,
       size     = 10,
-      passes   = 3,
+      passes   = 2,       -- 3 costs the iGPU a lot more for barely any difference
       noise    = 0.02,
       vibrancy = 0.2,
     },

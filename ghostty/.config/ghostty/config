@@ -6,8 +6,6 @@ confirm-close-surface = false
 
 theme = Gruvbox Dark
 
-command = /bin/zsh
-
 keybind = ctrl+,=unbind
 
 # Breathing room around text (matters with tight window gaps)
@@ -18,5 +16,6 @@ window-padding-balance = true
 mouse-hide-while-typing = true
 
 # Frosted glass: translucent background, blurred by Hyprland. Text stays solid.
-background-opacity = 0.85
+# 0.92: the wallpaper shows through without fighting the text.
+background-opacity = 0.92
 background-blur = true
