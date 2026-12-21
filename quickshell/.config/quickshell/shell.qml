@@ -13,6 +13,7 @@
 //   caffeine state / toggle / set <true|false>
 //   settings toggle / unfold <wifi|bluetooth|output>
 //   lock lock / preview             the lock screen (Lock.qml)
+//   shot take <region|window|screen|clip>   a screenshot (Shot.qml)
 
 import QtQuick
 import Quickshell
@@ -44,6 +45,22 @@ ShellRoot {
   LazyLoader {
     active: Settings.open
     SettingsPanel {}
+  }
+
+  // screenshots: the frozen screen to pick from (one per monitor), then the
+  // preview card
+  Variants {
+    model: Shot.picking ? Quickshell.screens : []
+    ShotOverlay {}
+  }
+  LazyLoader {
+    active: Shot.previewing
+    ShotPreview {}
+  }
+
+  IpcHandler {
+    target: "shot"
+    function take(mode: string): void { Shot.take(mode) }
   }
 
   // the settings panel: toggle / unfold <wifi|bluetooth|output>

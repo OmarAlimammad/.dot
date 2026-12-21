@@ -8,7 +8,7 @@ DOT=$(cd "$(dirname "$0")" && pwd)
 cd "$DOT"
 
 packages=(
-  hyprland hyprlock hypridle hyprshot hyprsunset hyprpm
+  hyprland hyprlock hypridle hyprsunset hyprpm
   nvidia-prime nvidia-open nvidia-utils
   quickshell awww
   ghostty tmux
@@ -18,8 +18,8 @@ packages=(
   pipewire-pulse wireplumber pavucontrol
   iwd bluez blueman
   brightnessctl playerctl cava
-  libnotify jq ffmpeg                   # ffmpeg: clipboard image thumbnails
-  wl-clipboard cliphist
+  libnotify jq ffmpeg                   # ffmpeg: clipboard thumbnails, screenshot crops
+  wl-clipboard cliphist grim            # grim: screenshots (quickshell Shot.qml)
   cmake meson cpio pkgconf git          # hyprpm builds the plugins with these
   brave-bin spotify-adblock
   yazi

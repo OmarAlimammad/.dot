@@ -2,5 +2,6 @@
 
 -- Frosted glass behind everything quickshell draws (namespace quickshell, quickshell-*)
 hl.layer_rule({ name = "blur-quickshell", match = { namespace = "^quickshell(-.+)?$" }, blur = true, ignore_alpha = 0.3 })
--- The menus and the lock screen preview cover the screen and animate themselves
-hl.layer_rule({ name = "quickshell-menu", match = { namespace = "^quickshell-(menu|lock)$" }, no_anim = true })
+-- The menus, the lock screen preview and the screenshot overlay cover the
+-- screen: no slide (the overlay is a still of the screen, it must not move)
+hl.layer_rule({ name = "quickshell-menu", match = { namespace = "^quickshell-(menu|lock|shot)$" }, no_anim = true })

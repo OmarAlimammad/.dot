@@ -120,10 +120,12 @@ bind(mainMod .. " + CTRL + C", exec("qs ipc call caffeine toggle"), "Caffeine: n
 bind(mainMod .. " + CTRL + N", exec(scripts .. "sunset.sh"), "Night light")
 
 -- ─── Screenshots ───────────────────────────────────────────────────────────
-bind("PRINT",         exec("hyprshot -m region"), "Screenshot: region")
-bind("SHIFT + PRINT", exec("hyprshot -m window"), "Screenshot: window")
-bind("CTRL + PRINT",  exec("hyprshot -m output"), "Screenshot: whole screen")
-bind("ALT + PRINT",   exec("hyprshot -m region --clipboard-only"), "Screenshot: region, clipboard only (no file)")
+-- quickshell (Shot.qml): the screen freezes, then drag a region, click a
+-- window or click the desktop for the whole monitor
+bind("PRINT",         exec("qs ipc call shot take region"), "Screenshot: drag a region, click a window or the desktop")
+bind("SHIFT + PRINT", exec("qs ipc call shot take window"), "Screenshot: the focused window")
+bind("CTRL + PRINT",  exec("qs ipc call shot take screen"), "Screenshot: whole screen")
+bind("ALT + PRINT",   exec("qs ipc call shot take clip"),   "Screenshot: pick, clipboard only (no file)")
 
 -- ─── Mouse and touchpad ────────────────────────────────────────────────────
 bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")
