@@ -117,7 +117,7 @@ PanelWindow {
           text: Menus.modeIcon
           color: Theme.yellow
           font.family: Theme.font
-          font.pixelSize: 16
+          font.pixelSize: Theme.iconSm
           renderType: Text.NativeRendering
         }
 
@@ -129,7 +129,7 @@ PanelWindow {
           selectionColor: Theme.bg3
           selectedTextColor: Theme.fg0
           font.family: Theme.font
-          font.pixelSize: 14
+          font.pixelSize: Theme.fontSize
           clip: true
           focus: true
           cursorDelegate: Rectangle { width: 2; color: Theme.yellow }
@@ -171,7 +171,7 @@ PanelWindow {
           text: win.items.length
           color: Theme.gray
           font.family: Theme.font
-          font.pixelSize: 12
+          font.pixelSize: Theme.textSm
           renderType: Text.NativeRendering
         }
       }
@@ -232,7 +232,7 @@ PanelWindow {
             Text {
               anchors.centerIn: parent
               text: modelData.icon
-              font.pixelSize: 26
+              font.pixelSize: Theme.display
             }
             Rectangle {
               visible: parent.selected
@@ -261,7 +261,7 @@ PanelWindow {
           color: Theme.gray
           elide: Text.ElideRight
           font.family: Theme.font
-          font.pixelSize: 12
+          font.pixelSize: Theme.textSm
           renderType: Text.NativeRendering
         }
       }
@@ -279,7 +279,7 @@ PanelWindow {
             : "Nothing found"
         color: Theme.gray
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: Theme.textMd
         renderType: Text.NativeRendering
       }
     }

@@ -29,7 +29,7 @@ Column {
     text: Qt.locale().standaloneMonthName(root.month) + (root.showYear ? " " + root.year : "")
     color: Theme.yellow
     font.family: Theme.font
-    font.pixelSize: 13
+    font.pixelSize: Theme.textMd
     font.bold: true
     renderType: Text.NativeRendering
   }
@@ -51,7 +51,7 @@ Column {
         text: Qt.locale().standaloneDayName((root.firstDow + index) % 7, Locale.ShortFormat).substr(0, 2)
         color: Theme.gray
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: Theme.textSm
         renderType: Text.NativeRendering
       }
     }
@@ -78,7 +78,7 @@ Column {
                : parent.weekend ? Theme.fg4
                : Theme.fg1
           font.family: Theme.font
-          font.pixelSize: 13
+          font.pixelSize: Theme.textMd
           font.bold: parent.isToday && parent.inMonth
           renderType: Text.NativeRendering
         }

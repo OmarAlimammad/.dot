@@ -71,7 +71,7 @@ Rectangle {
       text: root.icon
       color: root.on ? root.accent : Theme.fg4
       font.family: Theme.font
-      font.pixelSize: 18
+      font.pixelSize: Theme.iconSm
       renderType: Text.NativeRendering
     }
     Column {
@@ -84,7 +84,7 @@ Rectangle {
         elide: Text.ElideRight
         color: root.on ? Theme.fg0 : Theme.fg1
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: Theme.textMd
         font.bold: true
         renderType: Text.NativeRendering
       }
@@ -95,7 +95,7 @@ Rectangle {
         elide: Text.ElideRight
         color: Theme.gray
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: Theme.textSm
         renderType: Text.NativeRendering
       }
     }
@@ -120,7 +120,7 @@ Rectangle {
       color: root.unfolded ? Theme.fg1 : Theme.fg4
       rotation: root.unfolded ? 180 : 0
       font.family: Theme.font
-      font.pixelSize: 16
+      font.pixelSize: Theme.iconSm
       renderType: Text.NativeRendering
       Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     }
@@ -153,7 +153,7 @@ Rectangle {
       color: root.on ? root.accent : Theme.fg4
       opacity: root.on ? 1 : 0.6
       font.family: Theme.font
-      font.pixelSize: 18
+      font.pixelSize: Theme.iconSm
       renderType: Text.NativeRendering
     }
     Text {
@@ -161,7 +161,7 @@ Rectangle {
       text: root.title
       color: root.on ? Theme.fg1 : Theme.gray
       font.family: Theme.font
-      font.pixelSize: 11
+      font.pixelSize: Theme.textXs
       renderType: Text.NativeRendering
     }
   }

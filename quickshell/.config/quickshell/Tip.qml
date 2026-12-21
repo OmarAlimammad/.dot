@@ -85,7 +85,7 @@ PopupWindow {
           text: tip.icon
           color: tip.accent
           font.family: Theme.font
-          font.pixelSize: 16
+          font.pixelSize: Theme.iconSm
           anchors.verticalCenter: parent.verticalCenter
           renderType: Text.NativeRendering
         }
@@ -108,7 +108,7 @@ PopupWindow {
         textFormat: Text.PlainText
         color: Theme.fg1
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: Theme.textMd
         lineHeight: 1.15
         renderType: Text.NativeRendering
       }
@@ -135,7 +135,7 @@ PopupWindow {
             textFormat: Text.PlainText
             color: isLabel ? Theme.gray : Theme.fg1
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: Theme.textMd
             font.bold: !isLabel
             renderType: Text.NativeRendering
           }

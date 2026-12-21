@@ -126,10 +126,13 @@ Singleton {
   // A scan takes a few seconds: look again then.
   Timer { id: scanRefresh; interval: 3500; onTriggered: root.refreshWifi() }
 
-  function wifiDo(args, name) {
+  function wifiDo(args, name, passphrase) {
     if (wifiAct.running) return
     busy = name ?? ""
     error = ""
+    // The passphrase goes in the environment (only you can read it), never
+    // on a command line, which every user can see in `ps`.
+    wifiAct.environment = passphrase ? { WIFI_PASSPHRASE: passphrase } : {}
     wifiAct.command = [wifiScript].concat(args)
     wifiAct.running = true
   }
@@ -141,11 +144,10 @@ Singleton {
       password = ""
       return
     }
-    const args = ["connect", net.name]
-    if (asking === net.name && password !== "") args.push(password)
+    const passphrase = asking === net.name ? password : ""
     asking = ""
     password = ""
-    wifiDo(args, net.name)
+    wifiDo(["connect", net.name], net.name, passphrase)
   }
   function disconnect() { wifiDo(["disconnect"], "") }
   function forget(net) { wifiDo(["forget", net.name], "") }

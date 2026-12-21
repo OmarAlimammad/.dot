@@ -2,9 +2,10 @@ pragma Singleton
 // Toggles.qml — what the controls drawer shows: caffeine, night light,
 // grayscale and the workspace layout. (Do not disturb lives in Notifs.qml.)
 //
-// Caffeine is quickshell's own: while it is on, the bar holds a Wayland idle
-// inhibitor (Bar.qml), and hypridle, which keeps running, simply waits: no
-// dimming, lock or sleep.
+// Caffeine is quickshell's own: while it is on, a tiny invisible window holds
+// a Wayland idle inhibitor (below), and hypridle simply waits: no dimming,
+// lock or sleep. Its own window, not the bar's: an inhibitor only counts
+// while its window is shown, and SUPER + B hides the bar.
 //
 // Night light and grayscale are checked in one small shell: is hyprsunset
 // running, is a screen shader set.
@@ -16,6 +17,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 
 Singleton {
   id: root
@@ -100,17 +102,26 @@ Singleton {
     onExited: if (root.again) { root.again = false; running = true }
   }
 
-  // hypridle must run for the inhibitor to mean anything: if it isn't
-  // running when quickshell starts (stopped by hand), caffeine stays on the
-  // way it meant, and hypridle starts again.
-  Process {
-    id: idleCheck
-    running: true
-    command: ["pgrep", "-x", "hypridle"]
-    onExited: code => {
-      if (code === 0) return
-      persist.caffeine = true
-      Quickshell.execDetached(["hypridle"])
+  LazyLoader {
+    active: root.caffeine
+
+    PanelWindow {
+      id: holder
+      screen: Quickshell.screens[0]
+      anchors { top: true; left: true }
+      implicitWidth: 1
+      implicitHeight: 1
+      color: "transparent"
+      exclusionMode: ExclusionMode.Ignore
+      WlrLayershell.layer: WlrLayer.Top   // the layer the bar's inhibitor worked from
+      WlrLayershell.namespace: "quickshell-caffeine"
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      mask: Region {}                   // takes no clicks
+
+      IdleInhibitor {
+        window: holder
+        enabled: true
+      }
     }
   }
 

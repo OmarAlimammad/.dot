@@ -77,7 +77,7 @@ PanelWindow {
             text: Notifs.history.length
             color: Theme.gray
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: Theme.textMd
             renderType: Text.NativeRendering
             anchors.verticalCenter: parent.verticalCenter
           }
@@ -115,7 +115,7 @@ PanelWindow {
           text: "\u{f009a}"
           color: Theme.bg2
           font.family: Theme.font
-          font.pixelSize: 30
+          font.pixelSize: Theme.display
           renderType: Text.NativeRendering
         }
         Text {
@@ -123,7 +123,7 @@ PanelWindow {
           text: "All caught up"
           color: Theme.gray
           font.family: Theme.font
-          font.pixelSize: 13
+          font.pixelSize: Theme.textMd
           renderType: Text.NativeRendering
         }
       }

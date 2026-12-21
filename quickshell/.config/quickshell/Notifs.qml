@@ -46,7 +46,7 @@ Singleton {
     if (n.transient && n.tracked) n.expire()
   }
 
-  // SUPER + N: the newest popup goes away for good (makoctl dismiss did this)
+  // SUPER + N: the newest popup goes away for good
   function dismissLatest() {
     const n = popups.length > 0 ? popups[0] : history[0]
     if (n) n.dismiss()

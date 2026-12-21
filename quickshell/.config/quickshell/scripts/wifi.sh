@@ -7,7 +7,9 @@
 #           networks: [{name, type, connected, known, signal}]}   strongest first
 #        wifi.sh scan | disconnect
 #        wifi.sh power on|off
-#        wifi.sh connect <name> [passphrase]
+#        wifi.sh connect <name>         a new secured network: the passphrase
+#                                       in $WIFI_PASSPHRASE (not an argument:
+#                                       those show up in `ps` for every user)
 #        wifi.sh forget <name>
 
 objs() {
@@ -15,9 +17,11 @@ objs() {
     org.freedesktop.DBus.ObjectManager GetManagedObjects 2>/dev/null | jq '.data[0]'
 }
 
-# the first Wi-Fi device: its object path and its name (wlan0)
+# the Wi-Fi device: its object path and its name (wlan0). With several, the
+# first one in station (client) mode.
 o=$(objs)
-path=$(jq -r 'to_entries[] | select(.value["net.connman.iwd.Device"]) | .key' <<<"$o" 2>/dev/null | head -1)
+path=$(jq -r '[to_entries[] | select(.value["net.connman.iwd.Device"])]
+              | sort_by(.value["net.connman.iwd.Station"] == null) | .[0].key // empty' <<<"$o" 2>/dev/null)
 dev=$(jq -r --arg p "$path" '.[$p]["net.connman.iwd.Device"].Name.data // empty' <<<"$o" 2>/dev/null)
 
 if [ -z "$path" ]; then
@@ -70,7 +74,9 @@ case "$1" in
     iw device "$dev" set-property Powered "$v"
     ;;
   connect)
-    if [ -n "$3" ]; then iw --passphrase "$3" station "$dev" connect "$2"
+    # iwctl itself only takes a passphrase as an argument, so it is visible
+    # in `ps` for the second or two the connect takes.
+    if [ -n "${WIFI_PASSPHRASE:-}" ]; then iw --passphrase "$WIFI_PASSPHRASE" station "$dev" connect "$2"
     else iw station "$dev" connect "$2"
     fi
     ;;
@@ -78,7 +84,7 @@ case "$1" in
     iw known-networks "$2" forget
     ;;
   *)
-    echo "usage: wifi.sh status | scan | disconnect | power on|off | connect <name> [pass] | forget <name>" >&2
+    echo "usage: wifi.sh status | scan | disconnect | power on|off | connect <name> | forget <name>" >&2
     exit 1
     ;;
 esac

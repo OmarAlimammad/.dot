@@ -43,7 +43,7 @@ Item {
           text: root.title
           color: Theme.gray
           font.family: Theme.font
-          font.pixelSize: 12
+          font.pixelSize: Theme.textSm
           renderType: Text.NativeRendering
         }
         Row {
@@ -67,7 +67,7 @@ Item {
                 text: modelData.label
                 color: Theme.fg4
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: Theme.textXs
                 renderType: Text.NativeRendering
               }
               MouseArea {
@@ -91,7 +91,7 @@ Item {
         wrapMode: Text.Wrap
         color: Theme.redB
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: Theme.textSm
         renderType: Text.NativeRendering
       }
 
@@ -103,7 +103,7 @@ Item {
         text: root.empty
         color: Theme.bg4
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: Theme.textSm
         renderType: Text.NativeRendering
       }
 

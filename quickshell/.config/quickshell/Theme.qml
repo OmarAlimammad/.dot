@@ -39,7 +39,15 @@ Singleton {
   readonly property color barBg: Qt.rgba(40 / 255, 40 / 255, 40 / 255, 0.92)
 
   readonly property string font: "FiraCode Nerd Font Propo"
-  readonly property int fontSize: 14
+
+  // Type scale: every text size in the shell is one of these.
+  readonly property int textXs: 11      // captions, counters, times
+  readonly property int textSm: 12      // secondary lines
+  readonly property int textMd: 13      // body text in panels and menus
+  readonly property int fontSize: 14    // the bar; titles
+  readonly property int iconSm: 16      // icons in rows, tiles, sliders, menus
+  readonly property int iconLg: 20      // the big icon of a group (play)
+  readonly property int display: 28     // empty-state and header icons, emoji
 
   readonly property int barHeight: 30   // including the 2px bottom border
   readonly property int border: 2

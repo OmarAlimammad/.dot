@@ -25,7 +25,7 @@ Rectangle {
       text: root.icon
       color: root.on ? Theme.orangeB : Theme.fg4
       font.family: Theme.font
-      font.pixelSize: 13
+      font.pixelSize: Theme.textMd
       renderType: Text.NativeRendering
       anchors.verticalCenter: parent.verticalCenter
     }
@@ -33,7 +33,7 @@ Rectangle {
       text: root.label
       color: root.on ? Theme.orangeB : Theme.fg1
       font.family: Theme.font
-      font.pixelSize: 12
+      font.pixelSize: Theme.textSm
       font.bold: true
       renderType: Text.NativeRendering
       anchors.verticalCenter: parent.verticalCenter

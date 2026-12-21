@@ -67,16 +67,12 @@ PanelWindow {
   function isBluetooth(n) { return (n?.properties["device.api"] ?? "") === "bluez5" }
 
   // ── battery ────────────────────────────────────────────────────────────────
-  readonly property UPowerDevice bat: UPower.displayDevice
-  readonly property int capacity: bat && bat.energyCapacity > 0
-    ? Math.round(bat.energy / bat.energyCapacity * 100) : 0
-  readonly property bool charging: bat?.state === UPowerDeviceState.Charging
-  readonly property bool full: bat?.state === UPowerDeviceState.FullyCharged
-  readonly property bool plugged: !UPower.onBattery
-  function duration(seconds) {
-    const h = Math.floor(seconds / 3600), m = Math.round(seconds % 3600 / 60)
-    return h > 0 ? `${h} h ${m} min` : `${m} min`
-  }
+  readonly property UPowerDevice bat: Power.bat
+  readonly property int capacity: Power.capacity
+  readonly property bool charging: Power.charging
+  readonly property bool full: Power.full
+  readonly property bool plugged: Power.plugged
+  function duration(seconds) { return Power.duration(seconds) }
 
   // ── Bluetooth ──────────────────────────────────────────────────────────────
   readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
@@ -118,16 +114,9 @@ PanelWindow {
   }
 
   // ── Spotify ────────────────────────────────────────────────────────────────
-  readonly property MprisPlayer player: {
-    for (const p of Mpris.players.values)
-      if (p.dbusName === "org.mpris.MediaPlayer2.spotify") return p
-    return null
-  }
-  readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
-  function time(s) {
-    s = Math.max(0, Math.floor(s))
-    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
-  }
+  readonly property MprisPlayer player: Media.player
+  readonly property bool playing: Media.playing
+  function time(s) { return Media.time(s) }
   // Spotify only reports the position when asked
   Timer {
     running: panel.playing
@@ -190,7 +179,7 @@ PanelWindow {
     { icon: "\u{f04ad}", act: () => player.next() },
   ]
   readonly property var powerItems: [
-    { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "pidof hyprlock || hyprlock", confirm: false },
+    { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "~/.config/hypr/scripts/lock.sh", confirm: false },
     { key: "suspend", icon: "\u{f04b2}", title: "Suspend", cmd: "systemctl suspend", confirm: true },
     { key: "logout", icon: "\u{f0343}", title: "Log out", cmd: 'loginctl terminate-user "$USER"', confirm: true },
     { key: "reboot", icon: "\u{f0709}", title: "Reboot", cmd: "systemctl reboot", confirm: true },
@@ -322,13 +311,10 @@ PanelWindow {
           spacing: 12
           Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: panel.charging ? "\u{f0084}"
-                : panel.capacity >= 95 ? "\u{f0079}"
-                : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(panel.capacity / 10) - 1)))
-            color: !panel.plugged && panel.capacity <= 15 ? Theme.redB
-                 : !panel.plugged && panel.capacity <= 30 ? Theme.yellowB : Theme.blueB
+            text: Power.icon
+            color: Power.critical ? Theme.redB : Power.warning ? Theme.yellowB : Theme.blueB
             font.family: Theme.font
-            font.pixelSize: 28
+            font.pixelSize: Theme.display
             renderType: Text.NativeRendering
           }
           Column {
@@ -338,7 +324,7 @@ PanelWindow {
               text: panel.capacity + "%"
               color: Theme.fg0
               font.family: Theme.font
-              font.pixelSize: 17
+              font.pixelSize: Theme.iconSm
               font.bold: true
               renderType: Text.NativeRendering
             }
@@ -351,7 +337,7 @@ PanelWindow {
                     + (panel.bat?.changeRate > 0 ? " · " + panel.bat.changeRate.toFixed(1) + " W" : "")
               color: Theme.gray
               font.family: Theme.font
-              font.pixelSize: 12
+              font.pixelSize: Theme.textSm
               renderType: Text.NativeRendering
             }
           }
@@ -375,7 +361,7 @@ PanelWindow {
               text: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
               color: Notifs.dnd ? Theme.orangeB : Notifs.history.length > 0 ? Theme.fg1 : Theme.fg4
               font.family: Theme.font
-              font.pixelSize: 16
+              font.pixelSize: Theme.iconSm
               renderType: Text.NativeRendering
             }
             Text {
@@ -383,7 +369,7 @@ PanelWindow {
               text: Notifs.history.length > 0 ? Notifs.history.length : "none"
               color: Notifs.history.length > 0 ? Theme.fg1 : Theme.gray
               font.family: Theme.font
-              font.pixelSize: 12
+              font.pixelSize: Theme.textSm
               font.bold: Notifs.history.length > 0
               renderType: Text.NativeRendering
             }
@@ -433,14 +419,14 @@ PanelWindow {
                 text: modelData.icon
                 color: parent.parent.on ? modelData.color : Theme.fg4
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: Theme.fontSize
                 renderType: Text.NativeRendering
               }
               Text {
                 text: modelData.label
                 color: parent.parent.on ? Theme.fg0 : Theme.gray
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: Theme.textSm
                 font.bold: parent.parent.on
                 renderType: Text.NativeRendering
               }
@@ -556,7 +542,7 @@ PanelWindow {
                     echoMode: TextInput.Password
                     color: Theme.fg1
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.textMd
                     clip: true
                     text: Settings.password
                     onTextEdited: Settings.password = text
@@ -781,7 +767,7 @@ PanelWindow {
             text: "\u{f075a}"
             color: Theme.bg4
             font.family: Theme.font
-            font.pixelSize: 26
+            font.pixelSize: Theme.display
             renderType: Text.NativeRendering
           }
           Image {
@@ -809,7 +795,7 @@ PanelWindow {
             elide: Text.ElideRight
             color: Theme.fg0
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: Theme.textMd
             font.bold: true
             renderType: Text.NativeRendering
           }
@@ -819,7 +805,7 @@ PanelWindow {
             elide: Text.ElideRight
             color: Theme.fg4
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: Theme.textSm
             renderType: Text.NativeRendering
           }
 
@@ -845,7 +831,7 @@ PanelWindow {
                     text: modelData.icon
                     color: modelData.big ? Theme.orangeB : Theme.fg1
                     font.family: Theme.font
-                    font.pixelSize: modelData.big ? 20 : 16
+                    font.pixelSize: modelData.big ? Theme.iconLg : Theme.iconSm
                     renderType: Text.NativeRendering
                   }
                   MouseArea {
@@ -865,7 +851,7 @@ PanelWindow {
               text: panel.time(panel.player?.position ?? 0) + " / " + panel.time(panel.player?.length ?? 0)
               color: Theme.gray
               font.family: Theme.font
-              font.pixelSize: 11
+              font.pixelSize: Theme.textXs
               renderType: Text.NativeRendering
             }
           }

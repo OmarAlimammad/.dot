@@ -43,7 +43,7 @@ Item {
       text: root.icon
       color: root.muted ? Theme.bg4 : root.accent
       font.family: Theme.font
-      font.pixelSize: 17
+      font.pixelSize: Theme.iconSm
       renderType: Text.NativeRendering
     }
     MouseArea {
@@ -116,7 +116,7 @@ Item {
     text: root.label
     color: root.muted ? Theme.bg4 : Theme.fg4
     font.family: Theme.font
-    font.pixelSize: 13
+    font.pixelSize: Theme.textMd
     renderType: Text.NativeRendering
   }
 
@@ -134,7 +134,7 @@ Item {
       color: root.unfolded ? Theme.fg1 : Theme.fg4
       rotation: root.unfolded ? 180 : 0
       font.family: Theme.font
-      font.pixelSize: 16
+      font.pixelSize: Theme.iconSm
       renderType: Text.NativeRendering
       Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     }

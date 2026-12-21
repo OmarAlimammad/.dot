@@ -52,7 +52,7 @@ Rectangle {
       text: row.item.icon ?? ""
       color: row.danger ? Theme.redB : row.item.on ? Theme.yellowB : Theme.fg4
       font.family: Theme.font
-      font.pixelSize: 16
+      font.pixelSize: Theme.iconSm
       renderType: Text.NativeRendering
     }
   }
@@ -72,7 +72,7 @@ Rectangle {
       color: row.danger ? Theme.redB : row.selected ? Theme.fg0 : Theme.fg1
       elide: Text.ElideRight
       font.family: Theme.font
-      font.pixelSize: 14
+      font.pixelSize: Theme.fontSize
       font.bold: row.selected || row.danger
       renderType: Text.NativeRendering
     }
@@ -84,7 +84,7 @@ Rectangle {
       color: Theme.gray
       elide: Text.ElideRight
       font.family: Theme.font
-      font.pixelSize: 12
+      font.pixelSize: Theme.textSm
       anchors.baseline: titleText.baseline
       renderType: Text.NativeRendering
     }
@@ -108,7 +108,7 @@ Rectangle {
         text: row.item.action?.label ?? ""
         color: actionMouse.containsMouse ? actionRow.tint : Theme.gray
         font.family: Theme.font
-        font.pixelSize: 11
+        font.pixelSize: Theme.textXs
         font.bold: true
         anchors.verticalCenter: parent.verticalCenter
         renderType: Text.NativeRendering
@@ -126,7 +126,7 @@ Rectangle {
             text: modelData
             color: actionMouse.containsMouse ? actionRow.tint : Theme.fg1
             font.family: Theme.font
-            font.pixelSize: 11
+            font.pixelSize: Theme.textXs
             font.bold: true
             renderType: Text.NativeRendering
           }
@@ -145,7 +145,7 @@ Rectangle {
         text: row.item.on ? "on" : "off"
         color: row.item.on ? Theme.yellowB : Theme.bg4
         font.family: Theme.font
-        font.pixelSize: 11
+        font.pixelSize: Theme.textXs
         font.bold: true
         renderType: Text.NativeRendering
       }
@@ -157,7 +157,7 @@ Rectangle {
       text: row.item.right ?? ""
       color: Theme.aquaB
       font.family: Theme.font
-      font.pixelSize: 12
+      font.pixelSize: Theme.textSm
       font.bold: true
       anchors.verticalCenter: parent.verticalCenter
       renderType: Text.NativeRendering
@@ -177,7 +177,7 @@ Rectangle {
           text: modelData
           color: Theme.fg1
           font.family: Theme.font
-          font.pixelSize: 11
+          font.pixelSize: Theme.textXs
           font.bold: true
           renderType: Text.NativeRendering
         }

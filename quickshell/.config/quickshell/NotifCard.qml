@@ -91,7 +91,7 @@ Rectangle {
           text: (card.notif?.appName || "notification") + "  ·  " + Notifs.ago(card.notif, clock.date.getTime())
           color: Theme.gray
           font.family: Theme.font
-          font.pixelSize: 12
+          font.pixelSize: Theme.textSm
           renderType: Text.NativeRendering
           anchors.verticalCenter: parent.verticalCenter
         }
@@ -106,7 +106,7 @@ Rectangle {
         opacity: hover.hovered ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 120 } }
         font.family: Theme.font
-        font.pixelSize: 14
+        font.pixelSize: Theme.fontSize
         renderType: Text.NativeRendering
         MouseArea {
           id: closeMouse
@@ -159,7 +159,7 @@ Rectangle {
           color: card.low ? Theme.fg4 : Theme.fg1
           linkColor: Theme.blueB
           font.family: Theme.font
-          font.pixelSize: 13
+          font.pixelSize: Theme.textMd
           wrapMode: Text.Wrap
           maximumLineCount: card.popup ? 4 : 12
           elide: Text.ElideRight
@@ -196,7 +196,7 @@ Rectangle {
             text: modelData.text
             color: Theme.fg1
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: Theme.textSm
             font.bold: true
             renderType: Text.NativeRendering
           }

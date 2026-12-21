@@ -22,12 +22,6 @@ PanelWindow {
   visible: Toggles.bar                // SUPER + B
   WlrLayershell.layer: WlrLayer.Top
 
-  // Caffeine: while it's on, hypridle waits (no dimming, lock or sleep).
-  IdleInhibitor {
-    window: bar
-    enabled: Toggles.caffeine
-  }
-
   Rectangle {
     anchors.fill: parent
     color: Theme.barBg

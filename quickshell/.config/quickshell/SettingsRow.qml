@@ -54,7 +54,7 @@ Rectangle {
     text: root.icon
     color: root.active ? root.accent : Theme.fg4
     font.family: Theme.font
-    font.pixelSize: 15
+    font.pixelSize: Theme.iconSm
     renderType: Text.NativeRendering
   }
 
@@ -68,7 +68,7 @@ Rectangle {
     elide: Text.ElideRight
     color: root.active ? Theme.fg0 : root.dim ? Theme.gray : Theme.fg1
     font.family: Theme.font
-    font.pixelSize: 13
+    font.pixelSize: Theme.textMd
     font.bold: root.active
     renderType: Text.NativeRendering
   }
@@ -88,7 +88,7 @@ Rectangle {
       text: root.note
       color: root.active ? root.accent : Theme.gray
       font.family: Theme.font
-      font.pixelSize: 12
+      font.pixelSize: Theme.textSm
       renderType: Text.NativeRendering
     }
 
@@ -108,7 +108,7 @@ Rectangle {
         text: root.action
         color: Theme.fg1
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: Theme.textSm
         renderType: Text.NativeRendering
       }
       MouseArea {

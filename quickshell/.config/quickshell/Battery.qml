@@ -10,19 +10,14 @@ import Quickshell.Services.UPower
 Module {
   id: root
 
-  readonly property UPowerDevice bat: UPower.displayDevice
-  readonly property int capacity: bat && bat.energyCapacity > 0
-    ? Math.round(bat.energy / bat.energyCapacity * 100) : 0
-  readonly property bool charging: bat?.state === UPowerDeviceState.Charging
-  readonly property bool full: bat?.state === UPowerDeviceState.FullyCharged
-  readonly property bool plugged: !UPower.onBattery
-  readonly property bool critical: !plugged && capacity <= 15
-  readonly property bool warning: !plugged && capacity <= 30
-
-  function duration(seconds) {
-    const h = Math.floor(seconds / 3600), m = Math.round(seconds % 3600 / 60)
-    return h > 0 ? `${h} h ${m} min` : `${m} min`
-  }
+  readonly property UPowerDevice bat: Power.bat
+  readonly property int capacity: Power.capacity
+  readonly property bool charging: Power.charging
+  readonly property bool full: Power.full
+  readonly property bool plugged: Power.plugged
+  readonly property bool critical: Power.critical
+  readonly property bool warning: Power.warning
+  function duration(seconds) { return Power.duration(seconds) }
 
   readonly property string profile: {
     switch (PowerProfiles.profile) {
@@ -38,10 +33,7 @@ Module {
        : plugged ? Theme.blueB
        : Theme.blue
 
-  // the card's icon: 󰁺 … 󰁹 in tens, 󰂄 while charging
-  tipIcon: charging ? "\u{f0084}"
-         : capacity >= 95 ? "\u{f0079}"
-         : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(capacity / 10) - 1)))
+  tipIcon: Power.icon
   tipAccent: critical ? Theme.redB : warning ? Theme.yellowB : Theme.blueB
   tipTitle: "Battery · " + capacity + "%"
   tipMeter: capacity / 100
