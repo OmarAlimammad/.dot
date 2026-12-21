@@ -24,6 +24,7 @@ source <(fzf --zsh)
 
 alias minecraft="prime-run freesmlauncher & disown"
 alias ls="eza --icons -la"
+alias set-wallpaper="~/.config/hypr/scripts/set-wallpaper.sh"
 
 # Keep last: highlighting must wrap the widgets defined above
 source ~/.zsh/fsh/fast-syntax-highlighting.plugin.zsh   # git submodule
