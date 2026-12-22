@@ -1,6 +1,7 @@
 // Icon.qml — one Nerd Font glyph (Material Design icons only, the f0xxx
 // range), centred by its ink, not its text box: glyphs sit at different
 // heights in the font, this puts each one in the middle of its square.
+// (Leave `antialiasing` alone: false draws the glyph with jagged edges.)
 
 import QtQuick
 
@@ -35,8 +36,7 @@ Item {
     font.family: Theme.font
     font.pixelSize: root.size
     font.bold: root.bold
-    renderType: root.turns ? Text.QtRendering : Text.NativeRendering
-    antialiasing: root.turns
+    renderType: root.turns ? Text.CurveRendering : Text.NativeRendering
     Behavior on color { enabled: root.animateColor; CAnim {} }
   }
 }

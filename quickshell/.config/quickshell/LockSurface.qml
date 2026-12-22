@@ -125,7 +125,7 @@ Item {
             color: modelData.color
             font.pixelSize: Math.round(132 * root.scale_)
             font.bold: true
-            renderType: Text.QtRendering
+            renderType: Text.CurveRendering
           }
         }
       }
