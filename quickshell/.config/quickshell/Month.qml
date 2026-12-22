@@ -12,8 +12,8 @@ Column {
   property bool showYear: true
   property date today: new Date()     // the clock passes its own, so midnight moves it
 
-  // Sunday or Monday first, from the locale (Qt: Monday = 1 … Sunday = 7)
-  readonly property int firstDow: Qt.locale().firstDayOfWeek % 7
+  // Weeks start on Monday, whatever the locale says (JS getDay: Sunday = 0)
+  readonly property int firstDow: 1
 
   readonly property int lead: (new Date(year, month, 1).getDay() - firstDow + 7) % 7
   readonly property int days: new Date(year, month + 1, 0).getDate()
