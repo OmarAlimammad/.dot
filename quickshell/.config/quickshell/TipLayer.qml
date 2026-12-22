@@ -40,11 +40,18 @@ PanelWindow {
 
   property int tallest: 1
   implicitHeight: tallest
+  function fit() { tallest = Math.max(tallest, card.y + card.goalH) }
 
   Reveal {
     id: reveal
     open: Tips.open && win.mine
-    onAliveChanged: if (!alive) { win.settled = false; win.tallest = 1; win.module = null }
+    onAliveChanged: {
+      // the same card again changes no size: fit the window here as well
+      if (alive) { win.fit(); return }
+      win.settled = false
+      win.tallest = 1
+      win.module = null
+    }
     onOpenChanged: if (open && !win.settled) settle.restart()
   }
   // Glide only once it's really there: the first size and place come at once.
@@ -71,7 +78,7 @@ PanelWindow {
     readonly property int goalH: body.implicitHeight + 2 * Theme.sp.md
     readonly property int goalX: Math.round(Math.max(Theme.gap,
       Math.min(win.width - goalW - Theme.gap, win.cx - goalW / 2)))
-    onGoalHChanged: win.tallest = Math.max(win.tallest, y + goalH)
+    onGoalHChanged: win.fit()
 
     x: goalX
     y: Theme.barHeight + Theme.gap

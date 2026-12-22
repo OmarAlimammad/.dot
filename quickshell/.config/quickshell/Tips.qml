@@ -17,9 +17,16 @@ Singleton {
   property Item pending: null
   property bool warm: false
   property bool pinned: false
+  property Item under: null            // the module the mouse is on
+
+  // nothing stays up over a panel or a menu; when it closes, the module the
+  // mouse is already on gets its turn
+  readonly property bool blocked: Settings.open || Notifs.panelOpen || Menus.open
+  onBlockedChanged: if (blocked) dismiss(); else if (under) enter(under)
 
   function enter(m) {
-    if (pinned || !m.hasTip || Settings.open) return
+    under = m
+    if (pinned || blocked || !m.hasTip) return
     leave.stop()
     if (open) { current = m; return }
     pending = m
@@ -27,6 +34,7 @@ Singleton {
     wait.restart()
   }
   function exit(m) {
+    if (under === m) under = null
     if (pending === m) { pending = null; wait.stop() }
     if (open && !pinned && current === m) leave.restart()
   }
@@ -60,19 +68,6 @@ Singleton {
   Timer { id: leave; interval: 100; onTriggered: root.open = false }
   Timer { id: cool; interval: 400; onTriggered: root.warm = false }
 
-  // nothing stays up over a panel or a menu, or without the bar
-  Connections {
-    target: Settings
-    function onOpenChanged() { if (Settings.open) root.dismiss() }
-  }
-  Connections {
-    target: Notifs
-    function onPanelOpenChanged() { if (Notifs.panelOpen) root.dismiss() }
-  }
-  Connections {
-    target: Menus
-    function onOpenChanged() { if (Menus.open) root.dismiss() }
-  }
   Connections {
     target: Toggles
     function onBarChanged() { root.dismiss() }
