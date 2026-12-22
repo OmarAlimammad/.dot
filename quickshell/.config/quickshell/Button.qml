@@ -7,6 +7,7 @@
 //   disabled  40% opacity, no hover (enabled: false)
 //   focused   the accent ring (keyboard)
 //   danger    red text on hover / when on
+//   raised    one shade up, for a button on a control-coloured surface
 
 import QtQuick
 
@@ -19,6 +20,7 @@ Item {
   property bool focused: false
   property bool ghost: false
   property bool danger: false
+  property bool raised: false
   property bool bold: true
   property color hue: Theme.accentDim            // the "on" colour
   property color iconColor: on ? Theme.bright(hue) : danger && hovered ? Theme.crit : Theme.textMid
@@ -43,10 +45,11 @@ Item {
   Rectangle {
     anchors.fill: parent
     radius: Theme.radius
-    color: root.pressed ? Theme.controlPressed
-         : root.hovered ? Theme.controlHover
-         : root.on ? Theme.alpha(root.hue, 0.22)
-         : root.ghost ? Theme.alpha(Theme.bg1, 0) : Theme.control
+    color: root.on ? Theme.onFill(root.hue, root.hovered, root.pressed)
+         : root.pressed ? (root.raised ? Theme.raisedPressed : Theme.controlPressed)
+         : root.hovered ? (root.raised ? Theme.raisedHover : Theme.controlHover)
+         : root.ghost ? Theme.alpha(root.raised ? Theme.raised : Theme.control, 0)
+         : root.raised ? Theme.raised : Theme.control
     Behavior on color { CAnim {} }
   }
 

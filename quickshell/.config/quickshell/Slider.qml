@@ -10,85 +10,70 @@ Item {
   property string icon: ""
   property real value: 0              // 0 … 1
   property bool muted: false          // the bar greys out
-  property color accent: Theme.yellow
+  property color hue: Theme.accentDim
   property string label: muted ? "muted" : Math.round(value * 100) + "%"
   property bool chevron: false
   property bool unfolded: false
   property bool focused: false         // keyboard focus: ←/→ change it
+  property bool iconActs: true         // clicking the icon does something
 
   signal moved(real v)
   signal iconClicked()
   signal chevronClicked()
   signal dragged(bool down)
 
-  implicitHeight: 30
+  readonly property real shown: Math.max(0, Math.min(1, value))
+  readonly property bool hot: drag.containsMouse || drag.pressed
 
-  Rectangle {
-    z: 10
-    anchors.fill: parent
-    color: "transparent"
-    border.width: 2
-    border.color: Theme.yellowB
-    visible: root.focused
-  }
+  implicitHeight: Theme.ctl.md
 
-  // the icon: a small square button
-  Rectangle {
+  Button {
     id: iconBox
-    width: 30
-    height: 30
-    color: iconMouse.containsMouse ? Theme.bg2 : "transparent"
-    Text {
-      anchors.centerIn: parent
-      text: root.icon
-      color: root.muted ? Theme.bg4 : root.accent
-      font.family: Theme.font
-      font.pixelSize: Theme.iconSm
-      renderType: Text.NativeRendering
-    }
-    MouseArea {
-      id: iconMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: root.iconClicked()
-    }
+    ghost: true
+    icon: root.icon
+    iconColor: root.muted ? Theme.textOff : Theme.bright(root.hue)
+    enabled: root.iconActs
+    opacity: 1
+    onClicked: root.iconClicked()
   }
 
-  // the bar
   Item {
     id: bar
     anchors.left: iconBox.right
-    anchors.leftMargin: 8
+    anchors.leftMargin: Theme.sp.sm
     anchors.right: valueText.left
-    anchors.rightMargin: 10
     height: parent.height
 
     Rectangle {
       id: track
       anchors.verticalCenter: parent.verticalCenter
       width: parent.width
-      height: 6
-      color: Theme.bg2
+      height: Theme.sp.xs + Theme.sp.xxs
+      radius: Theme.radiusSm
+      color: Theme.track
 
       Rectangle {
-        width: Math.max(0, Math.min(1, root.value)) * parent.width
+        width: handle.x + handle.width / 2
         height: parent.height
-        color: root.muted ? Theme.bg4 : root.accent
-        Behavior on width { enabled: !drag.pressed; NumberAnimation { duration: 120 } }
+        radius: Theme.radiusSm
+        color: root.muted ? Theme.textOff : root.hot ? Theme.bright(root.hue) : root.hue
+        Behavior on color { CAnim {} }
       }
     }
 
-    // the handle
     Rectangle {
-      readonly property real v: Math.max(0, Math.min(1, root.value))
-      x: v * (bar.width - width)
+      id: handle
+      x: root.shown * (bar.width - width)
       anchors.verticalCenter: parent.verticalCenter
-      width: 6
-      height: drag.pressed || drag.containsMouse ? 18 : 14
-      color: root.muted ? Theme.bg4 : Theme.fg1
-      Behavior on height { NumberAnimation { duration: 100 } }
-      Behavior on x { enabled: !drag.pressed; NumberAnimation { duration: 120 } }
+      width: Theme.sp.xs + Theme.sp.xxs
+      height: Theme.sp.lg
+      radius: Theme.radiusSm
+      color: root.muted ? Theme.textOff : root.hot ? Theme.textHi : Theme.textBody
+      scale: drag.pressed ? 1.25 : root.hot ? 1.12 : 1
+      Behavior on scale { Anim { kind: "hover" } }
+      Behavior on color { CAnim {} }
+      // follows the pointer directly, glides for everything else
+      Behavior on x { enabled: !drag.pressed; Anim { kind: "hover" } }
     }
 
     MouseArea {
@@ -100,6 +85,7 @@ Item {
       onPressed: e => { root.dragged(true); root.moved(at(e.x)) }
       onPositionChanged: e => { if (pressed) root.moved(at(e.x)) }
       onReleased: root.dragged(false)
+      onCanceled: root.dragged(false)
       onWheel: e => {
         const step = e.angleDelta.y > 0 ? 0.05 : e.angleDelta.y < 0 ? -0.05 : 0
         if (step !== 0) root.moved(Math.max(0, Math.min(1, root.value + step)))
@@ -107,44 +93,35 @@ Item {
     }
   }
 
-  Text {
+  Label {
     id: valueText
     anchors.right: chev.left
+    anchors.rightMargin: root.chevron ? 0 : Theme.sp.sm
     anchors.verticalCenter: parent.verticalCenter
-    width: 46
+    width: 52
     horizontalAlignment: Text.AlignRight
+    elide: Text.ElideNone
     text: root.label
-    color: root.muted ? Theme.bg4 : Theme.fg4
-    font.family: Theme.font
-    font.pixelSize: Theme.textMd
-    renderType: Text.NativeRendering
+    color: root.muted ? Theme.textOff : Theme.textMid
   }
 
-  // ▾ the list
-  Rectangle {
+  MouseArea {
     id: chev
     anchors.right: parent.right
-    width: root.chevron ? 26 : 4
-    height: 30
-    color: chevMouse.containsMouse ? Theme.bg2 : "transparent"
-    Text {
-      visible: root.chevron
-      anchors.centerIn: parent
-      text: "\u{f0140}"
-      color: root.unfolded ? Theme.fg1 : Theme.fg4
-      rotation: root.unfolded ? 180 : 0
-      font.family: Theme.font
-      font.pixelSize: Theme.iconSm
-      renderType: Text.NativeRendering
-      Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-    }
-    MouseArea {
-      id: chevMouse
-      enabled: root.chevron
+    width: root.chevron ? Theme.ctl.md : 0
+    height: parent.height
+    visible: root.chevron
+    hoverEnabled: true
+    cursorShape: Qt.PointingHandCursor
+    onClicked: root.chevronClicked()
+    Rectangle {
       anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: root.chevronClicked()
+      radius: Theme.radius
+      color: chev.pressed ? Theme.controlPressed : chev.containsMouse ? Theme.controlHover : Theme.alpha(Theme.controlHover, 0)
+      Behavior on color { CAnim {} }
     }
+    Chevron { anchors.centerIn: parent; up: root.unfolded }
   }
+
+  FocusRing { shown: root.focused }
 }

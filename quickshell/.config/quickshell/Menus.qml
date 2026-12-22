@@ -23,19 +23,28 @@ import Quickshell.Io
 Singleton {
   id: root
 
-  property string mode: ""            // "" = closed
-  readonly property bool open: mode !== ""
+  property bool open: false
+  property string mode: ""            // what it shows; kept while it slides away
   property string query: ""
+  readonly property bool loading: mode === "clipboard" ? clip.loading
+                                : mode === "templates" ? tpl.loading
+                                : mode === "keybinds" ? binds.loading : false
+  signal opened()                     // (again): the menu starts over
 
   function toggle(m) {
-    if (mode === m) { close(); return }
+    if (open && mode === m) { close(); return }
     query = ""
+    emoji.found = null
     mode = m
+    open = true
+    opened()
     if (m === "clipboard") clip.reload()
     if (m === "templates") tpl.reload()
     if (m === "keybinds") binds.reload()
   }
-  function close() { mode = ""; query = ""; emoji.found = null }
+  function close() { open = false }
+  // it's off the screen: let go of the list
+  function gone() { if (!open) { mode = ""; query = ""; emoji.found = null } }
   // emoji: fzf does the search (5000 of them is too much for JS on every key)
   onQueryChanged: if (mode === "emoji") emoji.search(query.trim())
 
@@ -142,11 +151,12 @@ Singleton {
   QtObject {
     id: clip
     property var items: []
+    property bool loading: false        // the first list since the start is on its way
     property var decoding: []          // thumbnail files being written
     // small PNGs (ffmpeg), not the full screenshots: cheap to draw
     readonly property string thumbs: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-clip-small"
 
-    function reload() { list.running = true }
+    function reload() { loading = items.length === 0; list.running = true }
 
     property Process list: Process {
       command: ["cliphist", "list"]
@@ -176,6 +186,7 @@ Singleton {
             })
           }
           clip.items = out
+          clip.loading = false
           // Thumbnails for the 40 newest images, decoded once into /run.
           clip.decoding = images.slice(0, 40)
           if (images.length > 0) {
@@ -205,10 +216,11 @@ Singleton {
   QtObject {
     id: tpl
     property var items: []
+    property bool loading: false
     readonly property string script: Quickshell.shellPath("scripts/templates.sh")
     property var after: null            // what to do when `op` is done
 
-    function reload() { list.running = true }
+    function reload() { loading = items.length === 0; list.running = true }
 
     // a clipboard entry (cliphist id) becomes a template
     function add(id) {
@@ -261,6 +273,7 @@ Singleton {
             })
           }
           tpl.items = out
+          tpl.loading = false
         }
       }
     }
@@ -367,12 +380,14 @@ Singleton {
   QtObject {
     id: binds
     property var items: []
-    function reload() { proc.running = true }
+    property bool loading: false
+    function reload() { loading = items.length === 0; proc.running = true }
 
     property Process proc: Process {
       command: ["hyprctl", "binds", "-j"]
       stdout: StdioCollector {
         onStreamFinished: {
+          binds.loading = false
           let list = []
           try { list = JSON.parse(text) } catch (e) { return }
           const nice = { mouse_down: "wheel ↓", mouse_up: "wheel ↑", mouse: "mouse",

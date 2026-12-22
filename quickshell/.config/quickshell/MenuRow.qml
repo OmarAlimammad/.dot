@@ -1,12 +1,12 @@
 // MenuRow.qml — one row of a menu list: icon or picture, title, a dim second
-// part, and on the right key chips (keybinds) or a word. The selected row is
-// bg2 with a yellow bar on the left. A row with an `action` (clipboard: to
-// templates, templates: delete) shows it on the right while it's selected;
-// clicking it does it.
+// part, and on the right key chips (keybinds) or a word. (The highlight of
+// the selected one is Menu.qml's: it glides.) A row with an `action`
+// (clipboard: to templates, templates: delete) shows it on the right while
+// it's selected; clicking it does it.
 
 import QtQuick
 
-Rectangle {
+Item {
   id: row
 
   required property var item
@@ -15,189 +15,122 @@ Rectangle {
   signal chosen()
   signal acted()
 
-  readonly property bool danger: false
-  readonly property string title: item.title
-  readonly property string sub: item.sub ?? ""
+  readonly property bool tall: height > Theme.ctl.lg
 
-  readonly property color accent: danger ? Theme.redB : Theme.yellow
-  color: selected ? Theme.bg2 : "transparent"
-
-  Rectangle {
-    visible: row.selected
-    width: 3
-    height: parent.height
-    color: row.accent
+  MouseArea {
+    id: mouse
+    anchors.fill: parent
+    hoverEnabled: true
+    onPositionChanged: e => row.hovered(mapToItem(null, e.x, e.y))
+    onClicked: row.chosen()
+    Rectangle {
+      anchors.fill: parent
+      color: Theme.controlPressed
+      opacity: mouse.pressed ? 1 : 0
+      Behavior on opacity { Anim { kind: "hover" } }
+    }
   }
 
   // icon: a picture (app icon, clipboard image) or a glyph
   Item {
     id: iconBox
-    x: 14
-    width: row.item.image ? (row.height > 42 ? 56 : 24) : (row.item.icon ? 20 : 0)
+    x: Theme.sp.md
+    width: row.item.image ? (row.tall ? 56 : Theme.ctl.sm) : row.item.icon ? Theme.iconLg : 0
     height: parent.height
 
     Image {
       visible: !!row.item.image
       anchors.centerIn: parent
       width: parent.width
-      height: row.height > 42 ? row.height - 10 : 24
+      height: row.tall ? row.height - Theme.sp.sm : Theme.ctl.sm
       source: row.item.image ?? ""
       sourceSize: Qt.size(width * 2, height * 2)
       fillMode: Image.PreserveAspectFit
       asynchronous: true
     }
-    Text {
+    Icon {
       visible: !row.item.image && !!row.item.icon
       anchors.centerIn: parent
-      text: row.item.icon ?? ""
-      color: row.danger ? Theme.redB : row.item.on ? Theme.yellowB : Theme.fg4
-      font.family: Theme.font
-      font.pixelSize: Theme.iconSm
-      renderType: Text.NativeRendering
+      glyph: row.item.icon ?? ""
+      color: row.selected ? Theme.accent : Theme.textMid
     }
   }
 
   // title · sub
   Row {
-    anchors { left: iconBox.right; leftMargin: iconBox.width > 0 ? 12 : 0; right: rightSide.left; rightMargin: 10 }
+    anchors { left: iconBox.right; leftMargin: iconBox.width > 0 ? Theme.sp.md : 0; right: rightSide.left; rightMargin: Theme.sp.md }
     anchors.verticalCenter: parent.verticalCenter
-    spacing: 10
+    spacing: Theme.sp.md
     clip: true
 
-    Text {
+    Label {
       id: titleText
       width: Math.min(implicitWidth, parent.width)
-      text: row.title
-      textFormat: Text.PlainText
-      color: row.danger ? Theme.redB : row.selected ? Theme.fg0 : Theme.fg1
-      elide: Text.ElideRight
-      font.family: Theme.font
+      text: row.item.title
+      color: row.selected ? Theme.textHi : Theme.textBody
       font.pixelSize: Theme.fontSize
-      font.bold: row.selected || row.danger
-      renderType: Text.NativeRendering
+      font.bold: row.selected
     }
-    Text {
-      visible: row.sub !== ""
+    Label {
+      visible: text !== ""
       width: Math.max(0, parent.width - titleText.width - parent.spacing)
-      text: row.sub
-      textFormat: Text.PlainText
-      color: Theme.gray
-      elide: Text.ElideRight
-      font.family: Theme.font
+      text: row.item.sub ?? ""
+      color: row.selected ? Theme.textMid : Theme.textLow
       font.pixelSize: Theme.textSm
       anchors.baseline: titleText.baseline
-      renderType: Text.NativeRendering
     }
   }
 
   // right side
   Row {
     id: rightSide
-    anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-    spacing: 4
+    anchors { right: parent.right; rightMargin: Theme.sp.md; verticalCenter: parent.verticalCenter }
+    spacing: Theme.sp.xs
 
     // the selected row's second action: "to templates  Ctrl T"
     Row {
       id: actionRow
       visible: row.selected && !!row.item.action
       anchors.verticalCenter: parent.verticalCenter
-      spacing: 4
-      readonly property color tint: row.item.action?.danger ? Theme.redB : Theme.aquaB
-      Text {
-        rightPadding: 4
+      spacing: Theme.sp.xs
+      readonly property color tint: row.item.action?.danger ? Theme.crit : Theme.accent
+      Label {
+        rightPadding: Theme.sp.xs
         text: row.item.action?.label ?? ""
-        color: actionMouse.containsMouse ? actionRow.tint : Theme.gray
-        font.family: Theme.font
+        color: actionMouse.containsMouse ? actionRow.tint : Theme.textMid
         font.pixelSize: Theme.textXs
         font.bold: true
         anchors.verticalCenter: parent.verticalCenter
-        renderType: Text.NativeRendering
+        Behavior on color { CAnim {} }
       }
       Repeater {
         model: row.item.action?.keys ?? []
-        Rectangle {
+        Chip {
           required property string modelData
-          width: actionChip.implicitWidth + 12
-          height: 20
-          color: Theme.bg3
-          Text {
-            id: actionChip
-            anchors.centerIn: parent
-            text: modelData
-            color: actionMouse.containsMouse ? actionRow.tint : Theme.fg1
-            font.family: Theme.font
-            font.pixelSize: Theme.textXs
-            font.bold: true
-            renderType: Text.NativeRendering
-          }
+          text: modelData
+          color: Theme.controlPressed
+          textColor: actionMouse.containsMouse ? actionRow.tint : Theme.textBody
         }
       }
-    }
-
-    // toggles: on / off
-    Rectangle {
-      visible: row.item.on !== undefined
-      width: 38; height: 20
-      color: row.item.on ? Qt.rgba(250 / 255, 189 / 255, 47 / 255, 0.2) : Theme.bg1
-      Behavior on color { ColorAnimation { duration: 150 } }
-      Text {
-        anchors.centerIn: parent
-        text: row.item.on ? "on" : "off"
-        color: row.item.on ? Theme.yellowB : Theme.bg4
-        font.family: Theme.font
-        font.pixelSize: Theme.textXs
-        font.bold: true
-        renderType: Text.NativeRendering
-      }
-    }
-
-    // a word (the layout)
-    Text {
-      visible: !!row.item.right
-      text: row.item.right ?? ""
-      color: Theme.aquaB
-      font.family: Theme.font
-      font.pixelSize: Theme.textSm
-      font.bold: true
-      anchors.verticalCenter: parent.verticalCenter
-      renderType: Text.NativeRendering
     }
 
     // keybinds: one chip per key
     Repeater {
       model: row.item.keys ?? []
-      Rectangle {
+      Chip {
         required property string modelData
-        width: chip.implicitWidth + 12
-        height: 20
-        color: row.selected ? Theme.bg3 : Theme.bg1
-        Text {
-          id: chip
-          anchors.centerIn: parent
-          text: modelData
-          color: Theme.fg1
-          font.family: Theme.font
-          font.pixelSize: Theme.textXs
-          font.bold: true
-          renderType: Text.NativeRendering
-        }
+        text: modelData
+        color: row.selected ? Theme.controlPressed : Theme.control
       }
     }
-  }
-
-  MouseArea {
-    anchors.fill: parent
-    hoverEnabled: true
-    onPositionChanged: e => row.hovered(mapToItem(null, e.x, e.y))
-    onClicked: row.chosen()
   }
 
   // over the row's own MouseArea: a click on the action does the action
   MouseArea {
     id: actionMouse
     visible: actionRow.visible
-    x: rightSide.x + actionRow.x - 6
-    width: actionRow.width + 12
+    x: rightSide.x + actionRow.x - Theme.sp.sm
+    width: actionRow.width + 2 * Theme.sp.sm
     height: parent.height
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor

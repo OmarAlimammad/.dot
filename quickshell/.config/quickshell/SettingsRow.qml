@@ -4,14 +4,15 @@
 
 import QtQuick
 
-Rectangle {
+Item {
   id: root
 
   property string icon: ""
   property string title: ""
   property string note: ""
+  property string noteIcon: ""         // a glyph instead of the note
   property bool active: false          // the connected one / the default output
-  property color accent: Theme.aquaB
+  property color hue: Theme.accentDim
   property string action: ""           // the hover button's word
   property bool dim: false
   property bool focused: false         // keyboard focus on the row
@@ -20,21 +21,19 @@ Rectangle {
   signal clicked()
   signal actionClicked()
 
-  readonly property bool hovered: mouse.containsMouse || actMouse.containsMouse
+  readonly property bool hovered: mouse.containsMouse || act.hovered
   // the action button shows on hover, and while the keyboard is on the row
   readonly property bool showAction: action !== "" && (hovered || focused || actionFocused)
 
   width: parent?.width ?? 0
-  implicitHeight: 32
-  color: hovered || focused || actionFocused ? Theme.bg2 : "transparent"
+  implicitHeight: Theme.ctl.md
 
   Rectangle {
-    z: 10
     anchors.fill: parent
-    color: "transparent"
-    border.width: 2
-    border.color: Theme.yellowB
-    visible: root.focused
+    color: mouse.pressed ? Theme.controlHover
+         : root.hovered || root.focused || root.actionFocused ? Theme.control
+         : Theme.alpha(Theme.control, 0)
+    Behavior on color { CAnim {} }
   }
 
   MouseArea {
@@ -45,79 +44,66 @@ Rectangle {
     onClicked: root.clicked()
   }
 
-  Text {
+  Icon {
     id: iconText
-    x: 10
-    width: 20
+    x: Theme.sp.md
     anchors.verticalCenter: parent.verticalCenter
-    horizontalAlignment: Text.AlignHCenter
-    text: root.icon
-    color: root.active ? root.accent : Theme.fg4
-    font.family: Theme.font
-    font.pixelSize: Theme.iconSm
-    renderType: Text.NativeRendering
+    glyph: root.icon
+    color: root.active ? Theme.bright(root.hue) : Theme.textMid
   }
 
-  Text {
+  Label {
     anchors.left: iconText.right
-    anchors.leftMargin: 10
+    anchors.leftMargin: Theme.sp.md
     anchors.right: right.left
-    anchors.rightMargin: 8
+    anchors.rightMargin: Theme.sp.sm
     anchors.verticalCenter: parent.verticalCenter
     text: root.title
-    elide: Text.ElideRight
-    color: root.active ? Theme.fg0 : root.dim ? Theme.gray : Theme.fg1
-    font.family: Theme.font
-    font.pixelSize: Theme.textMd
+    color: root.active ? Theme.textHi : root.dim ? Theme.textLow : Theme.textBody
     font.bold: root.active
-    renderType: Text.NativeRendering
   }
 
   Item {
     id: right
     anchors.right: parent.right
-    anchors.rightMargin: 8
+    anchors.rightMargin: Theme.sp.md
     height: parent.height
-    width: root.showAction ? actBox.width : noteText.implicitWidth
+    width: root.showAction ? act.width : root.noteIcon !== "" ? noteGlyph.width : noteText.implicitWidth
 
-    Text {
+    Label {
       id: noteText
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      visible: !root.showAction
       text: root.note
-      color: root.active ? root.accent : Theme.gray
-      font.family: Theme.font
+      color: root.active ? Theme.bright(root.hue) : Theme.textLow
       font.pixelSize: Theme.textSm
-      renderType: Text.NativeRendering
+      opacity: root.showAction || root.noteIcon !== "" ? 0 : 1
+      Behavior on opacity { Anim { kind: "hover" } }
     }
-
-    Rectangle {
-      id: actBox
+    Icon {
+      id: noteGlyph
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      visible: root.showAction
-      width: actText.implicitWidth + 16
-      height: 22
-      color: actMouse.containsMouse || root.actionFocused ? Theme.bg4 : Theme.bg3
-      border.width: root.actionFocused ? 2 : 0
-      border.color: Theme.yellowB
-      Text {
-        id: actText
-        anchors.centerIn: parent
-        text: root.action
-        color: Theme.fg1
-        font.family: Theme.font
-        font.pixelSize: Theme.textSm
-        renderType: Text.NativeRendering
-      }
-      MouseArea {
-        id: actMouse
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.actionClicked()
-      }
+      visible: root.noteIcon !== "" && !root.showAction
+      glyph: root.noteIcon
+      size: Theme.fontSize
+      color: root.active ? Theme.bright(root.hue) : Theme.textLow
+    }
+    Button {
+      id: act
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      raised: true
+      size: Theme.ctl.sm
+      padding: Theme.sp.sm
+      text: root.action
+      textSize: Theme.textXs
+      focused: root.actionFocused
+      opacity: root.showAction ? 1 : 0
+      visible: root.action !== "" && opacity > 0
+      onClicked: root.actionClicked()
     }
   }
+
+  FocusRing { shown: root.focused }
 }

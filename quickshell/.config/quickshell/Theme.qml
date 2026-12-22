@@ -55,6 +55,9 @@ Singleton {
   readonly property color orange:  "#d65d0e"
   readonly property color orangeB: "#fe8019"
 
+  // "on": the feature's hue over the surface, stronger under the mouse
+  function onFill(c, hovered, pressed) { return alpha(c, pressed ? 0.42 : hovered ? 0.32 : 0.22) }
+
   // a palette colour at some opacity (the only way off the palette)
   function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
 
@@ -78,6 +81,9 @@ Singleton {
   readonly property color control: bg1                // a button, tile or field at rest
   readonly property color controlHover: bg2
   readonly property color controlPressed: bg3
+  readonly property color raised: bg2                 // the same on a control-coloured surface
+  readonly property color raisedHover: bg3
+  readonly property color raisedPressed: bg4
   readonly property color track: bg2                  // slider and meter tracks
   readonly property color barBg: card                 // the old name
 
@@ -154,6 +160,8 @@ Singleton {
     readonly property int lg: 40        // menu rows
   }
 
+  readonly property int notifWidth: 360 // a notification card
+  readonly property int stripe: 3       // the urgency edge of a notification
   readonly property int line: 2         // focus rings, underlines, meters
   readonly property int barHeight: 30   // the bar's window (content is 28)
   readonly property int barContent: barHeight - line
@@ -176,10 +184,11 @@ Singleton {
     readonly property int state: Math.round(180 * theme.motion)   // a small state change
     readonly property int enter: Math.round(240 * theme.motion)   // a popup or panel coming in
     readonly property int exit: Math.round(160 * theme.motion)    // … and going
+    readonly property int panel: Math.round(280 * theme.motion)   // a panel dropping in (a longer way)
+    readonly property int panelExit: Math.round(180 * theme.motion)
     readonly property int list: Math.round(220 * theme.motion)    // list add / remove / move
     readonly property int slow: Math.round(420 * theme.motion)    // the lock screen
     readonly property int breath: 700                             // half a breath of an alarm (critical battery)
-    readonly property int stagger: Math.round(16 * theme.motion)  // per row in a panel (≤ 6 rows)
   }
 
   readonly property QtObject ease: QtObject {
@@ -189,6 +198,10 @@ Singleton {
     readonly property var pop: [0.3, 1.4, 0.5, 1, 1, 1]         // a slight overshoot, small things only
     readonly property var trail: [0.3, 0.45, 0.2, 1, 1, 1]       // slow to leave: the back edge of what stretches
   }
+
+  // Sections of a panel follow it in one after another; the last one starts
+  // when the panel is this far along (about 60 ms).
+  readonly property real stagger: 0.55
 
   // How far a popup travels and how much it grows while it comes in
   readonly property int rise: 8

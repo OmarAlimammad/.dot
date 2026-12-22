@@ -6,59 +6,31 @@
 //   [ Wi-Fi ▾ ] [ Bluetooth ▾ ]         ▾ unfolds the networks / devices
 //   do not disturb · caffeine · night light · grayscale · layout
 //   volume ▾ (the outputs) · microphone · brightness
-//   Spotify: cover, track, controls, seek bar, cava bars behind
+//   Spotify: cover, track, controls, seek bar, cava bars behind (MediaCard.qml)
 //   lock · suspend · log out · reboot · shut down (all but lock: click twice)
 //
 // Click outside or press Esc to close.
 //
 // Keyboard: ↑ ↓ (or j k, Tab) move between rows, ← → (h l) along a row and
-// change a slider, Enter clicks what has the yellow outline. On the volume,
+// change a slider, Enter clicks what has the aqua outline. On the volume,
 // Enter mutes and Space unfolds the outputs. The outline shows from the first
 // arrow press.
 
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
-import Quickshell.Services.Mpris
 import Quickshell.Bluetooth
 
-PanelWindow {
+DropPanel {
   id: panel
 
-  screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
-          ?? Quickshell.screens[0]
-
-  anchors { top: true; right: true }
-  margins { top: 4; right: 4 }
-  // Over a fullscreen window the bar is hidden but keeps its space (Bar.qml):
-  // ignore that space and go up to the top, as when SUPER + B hides the bar.
-  readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
-  exclusionMode: fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
-  exclusiveZone: 0
-  // and over the fullscreen window, like the menus
-  WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top
-  WlrLayershell.namespace: "quickshell-settings"
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-
-  // The window keeps one height (the card grows and shrinks inside it):
-  // resizing the surface every frame while a list unfolds made it jump.
-  // Only the card takes clicks; the rest lets them through.
-  implicitWidth: 400
-  implicitHeight: (screen?.height ?? 1080) - Theme.barHeight - 8
-  color: "transparent"
-  mask: Region { item: box }
-
-  HyprlandFocusGrab {
-    active: true
-    windows: [panel]
-    onCleared: Settings.open = false
-  }
-
-  function run(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
+  name: "settings"
+  cardWidth: 400
+  cardHeight: col.implicitHeight + 2 * Theme.sp.lg
+  onDismissed: Settings.open = false
 
   // ── audio ──────────────────────────────────────────────────────────────────
   readonly property PwNode sink: Pipewire.defaultAudioSink
@@ -117,22 +89,11 @@ PanelWindow {
          : signal >= 25 ? "\u{f0922}" : "\u{f091f}"
   }
 
-  // ── Spotify ────────────────────────────────────────────────────────────────
-  readonly property MprisPlayer player: Media.player
-  readonly property bool playing: Media.playing
-  function time(s) { return Media.time(s) }
-  // Spotify only reports the position when asked
-  Timer {
-    running: panel.playing
-    repeat: true
-    interval: 1000
-    onTriggered: panel.player.positionChanged()
-  }
-
+  // ── Spotify (MediaCard.qml) ────────────────────────────────────────────────
   // cava: bars to dance behind the track, only while it plays
   property var bars: []
   Process {
-    running: panel.playing
+    running: Media.playing
     command: ["cava", "-p", Quickshell.shellPath("cava.conf")]
     stdout: SplitParser {
       onRead: line => panel.bars = line.split(";").filter(v => v !== "").map(Number)
@@ -161,12 +122,12 @@ PanelWindow {
   function toggleMic() { if (sourceReady) source.audio.muted = !source.audio.muted }
 
   readonly property var wifiButtons: [
-    { label: "\u{f0450}  scan", act: () => Settings.scanWifi() },
+    { icon: "\u{f0450}", label: "scan", act: () => Settings.scanWifi() },
     { label: "iwctl", act: () => { Settings.open = false
         Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"]) } },
   ]
   readonly property var btButtons: [
-    { label: adapter?.discovering ? "stop" : "\u{f0450}  search",
+    { icon: adapter?.discovering ? "\u{f04db}" : "\u{f0450}", label: adapter?.discovering ? "stop" : "search",
       act: () => { if (adapter && btOn) adapter.discovering = !adapter.discovering } },
     { label: "blueman", act: () => { Settings.open = false; Quickshell.execDetached(["blueman-manager"]) } },
   ]
@@ -176,11 +137,6 @@ PanelWindow {
   readonly property var toggleActs: [
     () => Notifs.toggleDnd(), () => Toggles.toggleCaffeine(), () => Toggles.toggleNight(),
     () => Toggles.toggleGrayscale(), () => Toggles.toggleLayout(),
-  ]
-  readonly property var mediaButtons: [
-    { icon: "\u{f04ae}", act: () => player.previous() },
-    { icon: playing ? "\u{f03e4}" : "\u{f040a}", act: () => player.togglePlaying(), big: true },
-    { icon: "\u{f04ad}", act: () => player.next() },
   ]
   readonly property var powerItems: [
     { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "~/.config/hypr/scripts/lock.sh", confirm: false },
@@ -215,7 +171,7 @@ PanelWindow {
     }
     if (sourceReady) r.push({ id: "mic", n: 1, slider: true })
     if (Settings.brightness >= 0) r.push({ id: "bright", n: 1, slider: true })
-    if (media.visible) r.push({ id: "media", n: 3 })
+    if (Media.active) r.push({ id: "media", n: 3 })
     r.push({ id: "power", n: 5 })
     return r
   }
@@ -253,24 +209,26 @@ PanelWindow {
     else if (id === "toggles") toggleActs[c]()
     else if (id === "vol") space ? Settings.unfold("output") : toggleMute()
     else if (id === "mic") toggleMic()
-    else if (id === "media") mediaButtons[c].act()
+    else if (id === "media") media.act(c)
     else if (id === "power") Settings.power(powerItems[c].key, powerItems[c].cmd, powerItems[c].confirm)
   }
 
   // the password box gives the keys back when it goes away
   Connections {
     target: Settings
-    function onAskingChanged() { if (Settings.asking === "") box.forceActiveFocus() }
+    function onAskingChanged() { if (Settings.asking === "") keys.forceActiveFocus() }
+  }
+
+  // the card takes the keys (after a reopen on its way out too)
+  Connections {
+    target: Settings
+    function onOpenChanged() { if (Settings.open) { panel.navId = ""; keys.forceActiveFocus() } }
   }
 
   // ───────────────────────────────────────────────────────────────────────────
-  Rectangle {
-    id: box
-    width: parent.width
-    height: col.implicitHeight + 32
-    color: Theme.barBg
-    border.width: Theme.border
-    border.color: Theme.bg1
+  FocusScope {
+    id: keys
+    anchors.fill: parent
     focus: true
     Keys.onPressed: e => {
       const k = e.key
@@ -298,383 +256,357 @@ PanelWindow {
       z: 100
       onPressed: mouse => {
         mouse.accepted = false
-        const p = powerRow.mapFromItem(box, mouse.x, mouse.y)
+        const p = powerRow.mapFromItem(keys, mouse.x, mouse.y)
         const tile = powerRow.childAt(p.x, p.y)
         if (!tile || !tile.asking) Settings.confirming = ""
       }
     }
 
-    // accent line along the top, like the tooltips
-    Rectangle { width: parent.width; height: Theme.border; color: Theme.yellow }
+    // taller than the screen (a long list unfolded on a small one): it scrolls
+    Flickable {
+      id: flick
+      anchors.fill: parent
+      contentHeight: col.implicitHeight + 2 * Theme.sp.lg
+      interactive: contentHeight > height
+      boundsBehavior: Flickable.StopAtBounds
 
-    opacity: 0
-    transform: Translate { id: slide; y: -8 }
-    Component.onCompleted: { opacity = 1; slide.y = 0 }
-    Behavior on opacity { NumberAnimation { duration: 160 } }
-
-    Column {
-      id: col
-      x: 14
-      y: 16
-      width: parent.width - 28
-      spacing: 12
-
-      // ── battery ──────────────────────────────────────────────────────────
-      Item {
-        width: parent.width
-        height: 40
-
-        Row {
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: 12
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Power.icon
-            color: Power.critical ? Theme.redB : Power.warning ? Theme.yellowB : Theme.blueB
-            font.family: Theme.font
-            font.pixelSize: Theme.display
-            renderType: Text.NativeRendering
-          }
-          Column {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 1
-            Text {
-              text: panel.capacity + "%"
-              color: Theme.fg0
-              font.family: Theme.font
-              font.pixelSize: Theme.iconSm
-              font.bold: true
-              renderType: Text.NativeRendering
-            }
-            Text {
-              text: panel.charging
-                    ? "charging" + (panel.bat.timeToFull > 0 ? " · full in " + panel.duration(panel.bat.timeToFull) : "")
-                  : panel.full ? "full"
-                  : panel.plugged ? "plugged in"
-                  : (panel.bat?.timeToEmpty > 0 ? panel.duration(panel.bat.timeToEmpty) + " left" : "on battery")
-                    + (panel.bat?.changeRate > 0 ? " · " + panel.bat.changeRate.toFixed(1) + " W" : "")
-              color: Theme.gray
-              font.family: Theme.font
-              font.pixelSize: Theme.textSm
-              renderType: Text.NativeRendering
-            }
-          }
-        }
-
-        // the notifications: the bell, how many, and the history on click
-        Rectangle {
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          width: notifRow.implicitWidth + 22
-          height: 34
-          color: nm.containsMouse ? Theme.bg2 : Theme.bg1
-          border.width: panel.nf("notif") ? 2 : 0
-          border.color: Theme.yellowB
-          Row {
-            id: notifRow
-            anchors.centerIn: parent
-            spacing: 7
-            Text {
-              anchors.verticalCenter: parent.verticalCenter
-              text: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
-              color: Notifs.dnd ? Theme.orangeB : Notifs.history.length > 0 ? Theme.fg1 : Theme.fg4
-              font.family: Theme.font
-              font.pixelSize: Theme.iconSm
-              renderType: Text.NativeRendering
-            }
-            Text {
-              anchors.verticalCenter: parent.verticalCenter
-              text: Notifs.history.length > 0 ? Notifs.history.length : "none"
-              color: Notifs.history.length > 0 ? Theme.fg1 : Theme.gray
-              font.family: Theme.font
-              font.pixelSize: Theme.textSm
-              font.bold: Notifs.history.length > 0
-              renderType: Text.NativeRendering
-            }
-          }
-          MouseArea {
-            id: nm
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.openNotifs()
-          }
-        }
-      }
-
-      // ── power profile ────────────────────────────────────────────────────
-      Row {
-        id: profiles
-        width: parent.width
-        spacing: 4
-        readonly property var items: [
-          { p: PowerProfile.PowerSaver, icon: "\u{f032a}", label: "saver", color: Theme.greenB },
-          { p: PowerProfile.Balanced, icon: "\u{f05d1}", label: "balanced", color: Theme.blueB },
-        ].concat(PowerProfiles.hasPerformanceProfile
-          ? [{ p: PowerProfile.Performance, icon: "\u{f04c5}", label: "performance", color: Theme.orangeB }] : [])
-        Repeater {
-          model: profiles.items
-          Rectangle {
-            required property var modelData
-            required property int index
-            readonly property bool on: PowerProfiles.profile === modelData.p
-            width: (profiles.width - (profiles.items.length - 1) * profiles.spacing) / profiles.items.length
-            height: 30
-            color: on ? Theme.bg2 : pm.containsMouse ? Theme.bg2 : Theme.bg1
-            border.width: panel.nf("profile", index) ? 2 : 0
-            border.color: Theme.yellowB
-            Rectangle {
-              anchors.bottom: parent.bottom
-              width: parent.width
-              height: 2
-              color: modelData.color
-              visible: parent.on
-            }
-            Row {
-              anchors.centerIn: parent
-              spacing: 6
-              Text {
-                text: modelData.icon
-                color: parent.parent.on ? modelData.color : Theme.fg4
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize
-                renderType: Text.NativeRendering
-              }
-              Text {
-                text: modelData.label
-                color: parent.parent.on ? Theme.fg0 : Theme.gray
-                font.family: Theme.font
-                font.pixelSize: Theme.textSm
-                font.bold: parent.parent.on
-                renderType: Text.NativeRendering
-              }
-            }
-            MouseArea {
-              id: pm
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: PowerProfiles.profile = modelData.p
-            }
-          }
-        }
-      }
-
-      // ── Wi-Fi · Bluetooth, and their lists ──────────────────────────────
-      // (one column without spacing: a list brings its own gap, which
-      // slides open with it instead of appearing at once)
       Column {
-        width: parent.width
-        // ── Wi-Fi · Bluetooth ────────────────────────────────────────────────
-        Row {
+        id: col
+        x: Theme.sp.lg
+        y: Theme.sp.lg
+        width: parent.width - 2 * Theme.sp.lg
+        spacing: Theme.sp.md
+
+        // ── battery · notifications ────────────────────────────────────────
+        Section {
+          host: panel
+          order: 0
           width: parent.width
-          spacing: 8
-          Tile {
-            wide: true
-            width: (parent.width - parent.spacing) / 2
-            on: panel.wifiOn
-            accent: Theme.greenB
-            icon: !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
-            title: "Wi-Fi"
-            sub: !panel.wifi.available ? "no Wi-Fi device"
-               : !panel.wifi.powered ? "off"
-               : Settings.busy !== "" ? "connecting…"
-               : panel.wifiNow ? panel.wifiNow.name
-               : panel.wifi.state === "connecting" ? "connecting…" : "not connected"
-            unfolded: Settings.section === "wifi"
-            focused: panel.nf("net", 0)
-            chevFocused: panel.nf("net", 1)
-            onClicked: panel.wifiToggle()
-            onChevronClicked: Settings.unfold("wifi")
-          }
-          Tile {
-            wide: true
-            width: (parent.width - parent.spacing) / 2
-            on: panel.btOn
-            accent: Theme.blueB
-            icon: panel.btOn ? (panel.btConnected.length > 0 ? "\u{f00b1}" : "\u{f00af}") : "\u{f00b2}"
-            title: "Bluetooth"
-            sub: !panel.adapter ? "no adapter"
-               : !panel.btOn ? "off"
-               : panel.btConnected.length === 0 ? "on"
-               : panel.btConnected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ")
-            unfolded: Settings.section === "bluetooth"
-            focused: panel.nf("net", 2)
-            chevFocused: panel.nf("net", 3)
-            onClicked: panel.btToggle()
-            onChevronClicked: Settings.unfold("bluetooth")
+          Item {
+            width: parent.width
+            height: Theme.ctl.lg
+
+            Row {
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Theme.sp.md
+              Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                glyph: Power.icon
+                size: Theme.display
+                color: Power.critical ? Theme.crit : Power.warning ? Theme.warn : Theme.bright(Theme.hue.battery)
+              }
+              Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.sp.xxs
+                Label {
+                  text: Power.present ? panel.capacity + "%" : "No battery"
+                  color: Theme.textHi
+                  font.pixelSize: Theme.textLg
+                  font.bold: true
+                }
+                Label {
+                  visible: Power.present
+                  text: panel.charging
+                        ? "charging" + (panel.bat.timeToFull > 0 ? " · full in " + panel.duration(panel.bat.timeToFull) : "")
+                      : panel.full ? "full"
+                      : panel.plugged ? "plugged in"
+                      : (panel.bat?.timeToEmpty > 0 ? panel.duration(panel.bat.timeToEmpty) + " left" : "on battery")
+                        + (panel.bat?.changeRate > 0 ? " · " + panel.bat.changeRate.toFixed(1) + " W" : "")
+                  color: Theme.textLow
+                  font.pixelSize: Theme.textSm
+                }
+              }
+            }
+
+            // the notifications: the bell, how many, and the history on click
+            Button {
+              readonly property int count: Notifs.history.length
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
+              iconColor: Notifs.dnd ? Theme.bright(Theme.hue.dnd) : count > 0 ? Theme.bright(Theme.hue.notifs) : Theme.textMid
+              text: count > 0 ? count : "none"
+              textColor: count > 0 ? Theme.textBody : Theme.textLow
+              bold: count > 0
+              focused: panel.nf("notif")
+              onClicked: panel.openNotifs()
+            }
           }
         }
 
-        // the Wi-Fi networks
-        Fold {
-          open: Settings.section === "wifi"
-          title: panel.wifi.scanning ? "Networks · scanning…" : "Networks"
-          buttons: panel.wifiButtons
-          focusIndex: panel.navId === "wifibtn" ? panel.navC : -1
-          error: Settings.error
-          empty: !panel.wifiOn ? "Wi-Fi is off" : (panel.wifi.networks ?? []).length === 0 ? "No networks found" : ""
+        // ── power profile: one highlight that glides to the chosen one ─────
+        Section {
+          host: panel
+          order: 1
+          width: parent.width
+          Rectangle {
+            id: profiles
+            width: parent.width
+            height: Theme.ctl.md
+            radius: Theme.radius
+            color: Theme.control
+            readonly property var items: [
+              { p: PowerProfile.PowerSaver, icon: "\u{f032a}", label: "saver", hue: Theme.hue.saver },
+              { p: PowerProfile.Balanced, icon: "\u{f05d1}", label: "balanced", hue: Theme.hue.balanced },
+            ].concat(PowerProfiles.hasPerformanceProfile
+              ? [{ p: PowerProfile.Performance, icon: "\u{f04c5}", label: "performance", hue: Theme.hue.performance }] : [])
+            readonly property int chosen: Math.max(0, items.findIndex(i => i.p === PowerProfiles.profile))
+            readonly property real cell: width / items.length
 
-          Repeater {
-            model: panel.wifiOn ? (panel.wifi.networks ?? []).slice(0, 8) : []
-            Column {
-              id: netItem
-              required property var modelData
-              required property int index
-              width: parent.width
-              SettingsRow {
-                focused: panel.nf("wifi:" + netItem.index, 0)
-                actionFocused: panel.nf("wifi:" + netItem.index, 1)
-                icon: panel.wifiIcon(modelData.signal)
-                title: modelData.name
-                active: modelData.connected
-                accent: Theme.greenB
-                note: modelData.connected ? "connected"
-                    : Settings.busy === modelData.name ? "connecting…"
-                    : modelData.known ? "saved"
-                    : modelData.type === "open" ? "open" : "\u{f033e}"
-                action: modelData.connected ? "disconnect" : modelData.known ? "forget" : ""
-                onClicked: Settings.connect(modelData)
-                onActionClicked: panel.netAction(modelData)
-              }
-              // the password, for a network iwd doesn't know yet
-              Rectangle {
-                visible: Settings.asking === modelData.name
-                width: parent.width
-                height: visible ? 36 : 0
-                color: "transparent"
+            Rectangle {
+              x: profiles.chosen * profiles.cell
+              width: profiles.cell
+              height: parent.height
+              radius: Theme.radius
+              color: Theme.onFill(profiles.items[profiles.chosen].hue, false, false)
+              Behavior on x { enabled: panel.reveal.progress === 1; Anim {} }
+              Behavior on color { CAnim { duration: Theme.dur.state } }
+            }
+
+            Repeater {
+              model: profiles.items
+              MouseArea {
+                id: seg
+                required property var modelData
+                required property int index
+                readonly property bool on: profiles.chosen === index
+                x: index * profiles.cell
+                width: profiles.cell
+                height: profiles.height
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: PowerProfiles.profile = modelData.p
+
                 Rectangle {
-                  x: 40
-                  width: parent.width - 48
-                  height: 28
-                  anchors.verticalCenter: parent.verticalCenter
-                  color: Theme.bg1
-                  border.width: 1
-                  border.color: pass.activeFocus ? Theme.yellow : Theme.bg3
-                  TextInput {
-                    id: pass
-                    anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    verticalAlignment: TextInput.AlignVCenter
-                    echoMode: TextInput.Password
-                    color: Theme.fg1
-                    font.family: Theme.font
-                    font.pixelSize: Theme.textMd
-                    clip: true
-                    text: Settings.password
-                    onTextEdited: Settings.password = text
-                    onAccepted: Settings.connect(modelData)
-                    Keys.onEscapePressed: Settings.asking = ""
-                    onVisibleChanged: if (visible) forceActiveFocus()
-                    Text {
-                      visible: pass.text === ""
-                      anchors.verticalCenter: parent.verticalCenter
-                      text: "Password, then Enter"
-                      color: Theme.bg4
-                      font: pass.font
+                  anchors.fill: parent
+                  color: seg.on ? Theme.alpha(Theme.controlHover, 0)
+                       : seg.pressed ? Theme.controlPressed
+                       : seg.containsMouse ? Theme.controlHover : Theme.alpha(Theme.controlHover, 0)
+                  Behavior on color { CAnim {} }
+                }
+                Row {
+                  anchors.centerIn: parent
+                  spacing: Theme.sp.sm
+                  Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    glyph: seg.modelData.icon
+                    size: Theme.fontSize
+                    color: seg.on ? Theme.bright(seg.modelData.hue) : Theme.textMid
+                  }
+                  Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: seg.modelData.label
+                    color: seg.on ? Theme.textHi : Theme.textLow
+                    font.pixelSize: Theme.textSm
+                    font.bold: seg.on
+                    Behavior on color { CAnim {} }
+                  }
+                }
+                FocusRing { shown: panel.nf("profile", seg.index) }
+              }
+            }
+          }
+        }
+
+        // ── Wi-Fi · Bluetooth, and their lists ────────────────────────────
+        // (no spacing: a list brings its own gap, which slides open with it
+        // instead of appearing at once)
+        Section {
+          host: panel
+          order: 2
+          width: parent.width
+          Row {
+            width: parent.width
+            spacing: Theme.sp.sm
+            Tile {
+              wide: true
+              width: (parent.width - parent.spacing) / 2
+              available: panel.wifi.available || !Settings.wifiReady
+              on: panel.wifiOn
+              hue: Theme.hue.wifi
+              icon: !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
+              title: "Wi-Fi"
+              sub: !Settings.wifiReady ? "checking…"
+                 : !panel.wifi.available ? "no Wi-Fi device"
+                 : !panel.wifi.powered ? "off"
+                 : Settings.busy !== "" ? "connecting…"
+                 : panel.wifiNow ? panel.wifiNow.name
+                 : panel.wifi.state === "connecting" ? "connecting…" : "not connected"
+              unfolded: Settings.section === "wifi"
+              focused: panel.nf("net", 0)
+              chevFocused: panel.nf("net", 1)
+              onClicked: panel.wifiToggle()
+              onChevronClicked: Settings.unfold("wifi")
+            }
+            Tile {
+              wide: true
+              width: (parent.width - parent.spacing) / 2
+              available: panel.adapter !== null
+              on: panel.btOn
+              hue: Theme.hue.bluetooth
+              icon: panel.btOn ? (panel.btConnected.length > 0 ? "\u{f00b1}" : "\u{f00af}") : "\u{f00b2}"
+              title: "Bluetooth"
+              sub: !panel.adapter ? "no adapter"
+                 : !panel.btOn ? "off"
+                 : panel.btConnected.length === 0 ? "on"
+                 : panel.btConnected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ")
+              unfolded: Settings.section === "bluetooth"
+              focused: panel.nf("net", 2)
+              chevFocused: panel.nf("net", 3)
+              onClicked: panel.btToggle()
+              onChevronClicked: Settings.unfold("bluetooth")
+            }
+          }
+
+          // the Wi-Fi networks
+          Fold {
+            open: Settings.section === "wifi"
+            title: panel.wifi.scanning ? "Networks · scanning…" : "Networks"
+            buttons: panel.wifiButtons
+            focusIndex: panel.navId === "wifibtn" ? panel.navC : -1
+            error: Settings.error
+            empty: !Settings.wifiReady ? "Checking…" : !panel.wifiOn ? "Wi-Fi is off"
+                 : (panel.wifi.networks ?? []).length === 0 ? (panel.wifi.scanning ? "Looking for networks…" : "No networks found") : ""
+
+            Repeater {
+              model: panel.wifiOn ? (panel.wifi.networks ?? []).slice(0, 8) : []
+              Column {
+                id: netItem
+                required property var modelData
+                required property int index
+                width: parent.width
+                SettingsRow {
+                  focused: panel.nf("wifi:" + netItem.index, 0)
+                  actionFocused: panel.nf("wifi:" + netItem.index, 1)
+                  icon: panel.wifiIcon(netItem.modelData.signal)
+                  title: netItem.modelData.name
+                  active: netItem.modelData.connected
+                  hue: Theme.hue.wifi
+                  note: netItem.modelData.connected ? "connected"
+                      : Settings.busy === netItem.modelData.name ? "connecting…"
+                      : netItem.modelData.known ? "saved"
+                      : netItem.modelData.type === "open" ? "open" : ""
+                  noteIcon: note === "" ? "\u{f033e}" : ""
+                  action: netItem.modelData.connected ? "disconnect" : netItem.modelData.known ? "forget" : ""
+                  onClicked: Settings.connect(netItem.modelData)
+                  onActionClicked: panel.netAction(netItem.modelData)
+                }
+                // the password, for a network iwd doesn't know yet
+                Item {
+                  visible: Settings.asking === netItem.modelData.name
+                  width: parent.width
+                  height: Theme.ctl.lg
+                  Rectangle {
+                    x: 2 * Theme.sp.md + Theme.iconSm
+                    width: parent.width - x - Theme.sp.md
+                    height: Theme.ctl.md
+                    radius: Theme.radius
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.control
+                    FocusRing { shown: pass.activeFocus }
+                    TextInput {
+                      id: pass
+                      anchors.fill: parent
+                      anchors.leftMargin: Theme.sp.md
+                      anchors.rightMargin: Theme.sp.md
+                      verticalAlignment: TextInput.AlignVCenter
+                      echoMode: TextInput.Password
+                      color: Theme.textBody
+                      font.family: Theme.font
+                      font.pixelSize: Theme.textMd
+                      clip: true
+                      text: Settings.password
+                      onTextEdited: Settings.password = text
+                      onAccepted: Settings.connect(netItem.modelData)
+                      Keys.onEscapePressed: Settings.asking = ""
+                      onVisibleChanged: if (visible) forceActiveFocus()
+                      Label {
+                        visible: pass.text === ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Password, then Enter"
+                        color: Theme.textOff
+                      }
                     }
                   }
                 }
               }
             }
           }
-        }
 
-        // the Bluetooth devices
-        Fold {
-          open: Settings.section === "bluetooth"
-          title: panel.adapter?.discovering ? "Devices · searching…" : "Devices"
-          buttons: panel.btButtons
-          focusIndex: panel.navId === "btbtn" ? panel.navC : -1
-          empty: !panel.adapter ? "No Bluetooth adapter" : !panel.btOn ? "Bluetooth is off"
-               : panel.btDevices.length === 0 ? "No devices yet: search to find some" : ""
+          // the Bluetooth devices
+          Fold {
+            open: Settings.section === "bluetooth"
+            title: panel.adapter?.discovering ? "Devices · searching…" : "Devices"
+            buttons: panel.btButtons
+            focusIndex: panel.navId === "btbtn" ? panel.navC : -1
+            empty: !panel.adapter ? "No Bluetooth adapter" : !panel.btOn ? "Bluetooth is off"
+                 : panel.btDevices.length > 0 ? "" : panel.adapter.discovering ? "Looking for devices…"
+                 : "No devices yet: search to find some"
 
-          Repeater {
-            model: panel.btOn ? panel.btDevices.slice(0, 8) : []
-            SettingsRow {
-              required property BluetoothDevice modelData
-              required property int index
-              focused: panel.nf("bt:" + index, 0)
-              actionFocused: panel.nf("bt:" + index, 1)
-              icon: panel.btIcon(modelData)
-              title: modelData.name || modelData.address
-              active: modelData.connected
-              accent: Theme.blueB
-              dim: !modelData.paired
-              note: modelData.state === BluetoothDeviceState.Connecting ? "connecting…"
-                  : modelData.state === BluetoothDeviceState.Disconnecting ? "disconnecting…"
-                  : modelData.pairing ? "pairing…"
-                  : modelData.connected
-                    ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "% · " : "") + "connected"
-                  : modelData.paired ? "paired" : "new"
-              action: modelData.connected ? "disconnect" : modelData.paired ? "forget" : ""
-              onClicked: panel.devClick(modelData)
-              onActionClicked: panel.devAction(modelData)
+            Repeater {
+              model: panel.btOn ? panel.btDevices.slice(0, 8) : []
+              SettingsRow {
+                required property BluetoothDevice modelData
+                required property int index
+                focused: panel.nf("bt:" + index, 0)
+                actionFocused: panel.nf("bt:" + index, 1)
+                icon: panel.btIcon(modelData)
+                title: modelData.name || modelData.address
+                active: modelData.connected
+                hue: Theme.hue.bluetooth
+                dim: !modelData.paired
+                note: modelData.state === BluetoothDeviceState.Connecting ? "connecting…"
+                    : modelData.state === BluetoothDeviceState.Disconnecting ? "disconnecting…"
+                    : modelData.pairing ? "pairing…"
+                    : modelData.connected
+                      ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "% · " : "") + "connected"
+                    : modelData.paired ? "paired" : "new"
+                action: modelData.connected ? "disconnect" : modelData.paired ? "forget" : ""
+                onClicked: panel.devClick(modelData)
+                onActionClicked: panel.devAction(modelData)
+              }
             }
           }
         }
-      }
 
-      // ── toggles ──────────────────────────────────────────────────────────
-      Row {
-        id: toggles
-        width: parent.width
-        spacing: 6
-        readonly property real tileWidth: (width - 4 * spacing) / 5
-        Tile {
-          width: toggles.tileWidth
-          icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
-          title: "Quiet"
-          focused: panel.nf("toggles", 0)
-          on: Notifs.dnd
-          accent: Theme.orangeB
-          onClicked: Notifs.toggleDnd()
+        // ── toggles ────────────────────────────────────────────────────────
+        Section {
+          host: panel
+          order: 3
+          width: parent.width
+          Row {
+            id: toggles
+            width: parent.width
+            spacing: Theme.sp.xs
+            readonly property var items: [
+              { icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}", title: "Quiet", on: Notifs.dnd, hue: Theme.hue.dnd },
+              { icon: "\u{f0176}", title: "Caffeine", on: Toggles.caffeine, hue: Theme.hue.caffeine },
+              { icon: "\u{f0594}", title: "Night", on: Toggles.night, hue: Theme.hue.night },
+              { icon: "\u{f0301}", title: "Gray", on: Toggles.grayscale, hue: Theme.hue.grayscale },
+              { icon: Toggles.layout === "scrolling" ? "\u{f056c}" : "\u{f0574}",
+                title: Toggles.layout === "scrolling" ? "Scrolling" : "Dwindle", on: true, hue: Theme.hue.layout },
+            ]
+            Repeater {
+              model: 5                    // not the list: a toggle flipping keeps its tile
+              Tile {
+                required property int index
+                readonly property var t: toggles.items[index]
+                width: (toggles.width - 4 * toggles.spacing) / 5
+                icon: t.icon
+                title: t.title
+                on: t.on
+                hue: t.hue
+                focused: panel.nf("toggles", index)
+                onClicked: panel.toggleActs[index]()
+              }
+            }
+          }
         }
-        Tile {
-          width: toggles.tileWidth
-          icon: "\u{f0f4}"
-          title: "Caffeine"
-          focused: panel.nf("toggles", 1)
-          on: Toggles.caffeine
-          accent: Theme.yellowB
-          onClicked: Toggles.toggleCaffeine()
-        }
-        Tile {
-          width: toggles.tileWidth
-          icon: "\u{f0594}"
-          title: "Night"
-          focused: panel.nf("toggles", 2)
-          on: Toggles.night
-          accent: Theme.purpleB
-          onClicked: Toggles.toggleNight()
-        }
-        Tile {
-          width: toggles.tileWidth
-          icon: "\u{f0301}"
-          title: "Gray"
-          focused: panel.nf("toggles", 3)
-          on: Toggles.grayscale
-          accent: Theme.fg1
-          onClicked: Toggles.toggleGrayscale()
-        }
-        Tile {
-          width: toggles.tileWidth
-          icon: Toggles.layout === "scrolling" ? "\u{f056c}" : "\u{f0574}"
-          title: Toggles.layout === "scrolling" ? "Scrolling" : "Dwindle"
-          focused: panel.nf("toggles", 4)
-          on: true
-          accent: Theme.aquaB
-          onClicked: Toggles.toggleLayout()
-        }
-      }
 
-      // ── sliders ──────────────────────────────────────────────────────────
-      Column {
-        width: parent.width
-        spacing: 4
-
-        Column {
+        // ── sliders ────────────────────────────────────────────────────────
+        Section {
+          host: panel
+          order: 4
           width: parent.width
           Slider {
             width: parent.width
@@ -684,7 +616,7 @@ PanelWindow {
                 : pct >= 60 ? "\u{f057e}" : pct >= 25 ? "\u{f0580}" : "\u{f057f}"
             value: pct / 100
             muted: panel.sinkReady && panel.sink.audio.muted
-            accent: Theme.yellow
+            hue: Theme.hue.volume
             chevron: true
             unfolded: Settings.section === "output"
             focused: panel.nf("vol")
@@ -695,11 +627,12 @@ PanelWindow {
 
           // the outputs
           Fold {
-            gap: 4
+            gap: Theme.sp.xs
             open: Settings.section === "output"
             title: "Output"
             buttons: panel.outButtons
             focusIndex: panel.navId === "outbtn" ? panel.navC : -1
+            empty: panel.outputs.length === 0 ? "No outputs" : ""
             Repeater {
               model: panel.outputs
               SettingsRow {
@@ -709,219 +642,77 @@ PanelWindow {
                 icon: panel.isBluetooth(modelData) ? "\u{f02cb}" : "\u{f04c3}"
                 title: modelData.nickname || modelData.description || modelData.name
                 active: modelData === panel.sink
-                accent: Theme.yellowB
-                note: active ? "\u{f012c}" : ""
+                hue: Theme.hue.volume
+                noteIcon: active ? "\u{f012c}" : ""
                 onClicked: Pipewire.preferredDefaultAudioSink = modelData
               }
             }
           }
+
+          Slider {
+            width: parent.width
+            visible: panel.sourceReady
+            readonly property bool off: panel.sourceReady && panel.source.audio.muted
+            icon: off ? "\u{f036d}" : "\u{f036c}"
+            value: panel.sourceReady ? panel.source.audio.volume : 0
+            muted: off
+            hue: Theme.hue.mic
+            focused: panel.nf("mic")
+            onMoved: v => panel.setMic(v)
+            onIconClicked: panel.toggleMic()
+          }
+
+          Slider {
+            width: parent.width
+            visible: Settings.brightness >= 0
+            icon: Settings.brightness >= 66 ? "\u{f00e0}" : Settings.brightness >= 33 ? "\u{f00df}" : "\u{f00de}"
+            iconActs: false
+            value: Settings.brightness / 100
+            hue: Theme.hue.brightness
+            focused: panel.nf("bright")
+            onMoved: v => Settings.setBrightness(v * 100)
+            onDragged: down => Settings.dragging = down
+          }
         }
 
-        Slider {
+        // ── Spotify ────────────────────────────────────────────────────────
+        Section {
+          host: panel
+          order: 5
           width: parent.width
-          visible: panel.sourceReady
-          readonly property bool off: panel.sourceReady && panel.source.audio.muted
-          icon: off ? "\u{f036d}" : "\u{f036c}"
-          value: panel.sourceReady ? panel.source.audio.volume : 0
-          muted: off
-          accent: Theme.aquaB
-          focused: panel.nf("mic")
-          onMoved: v => panel.setMic(v)
-          onIconClicked: panel.toggleMic()
+          visible: Media.active
+          MediaCard {
+            id: media
+            width: parent.width
+            bars: panel.bars
+            focusIndex: panel.navId === "media" ? panel.navC : -1
+          }
         }
 
-        Slider {
+        // ── power ──────────────────────────────────────────────────────────
+        Section {
+          host: panel
+          order: 6
           width: parent.width
-          visible: Settings.brightness >= 0
-          icon: Settings.brightness >= 66 ? "\u{f00e0}" : Settings.brightness >= 33 ? "\u{f00df}" : "\u{f00de}"
-          value: Settings.brightness / 100
-          accent: Theme.orangeB
-          focused: panel.nf("bright")
-          onMoved: v => Settings.setBrightness(v * 100)
-          onDragged: down => Settings.dragging = down
-        }
-      }
-
-      // ── Spotify ──────────────────────────────────────────────────────────
-      Rectangle {
-        id: media
-        visible: panel.player !== null && (panel.player.trackTitle ?? "") !== ""
-        width: parent.width
-        height: 92
-        color: Theme.bg1
-        clip: true
-
-        // cava behind everything
-        Row {
-          anchors.bottom: parent.bottom
-          anchors.right: parent.right
-          width: parent.width - 92
-          height: parent.height
-          spacing: 2
-          Repeater {
-            model: panel.bars.length
-            Rectangle {
-              required property int index
-              anchors.bottom: parent.bottom
-              width: (media.width - 92 - (panel.bars.length - 1) * 2) / panel.bars.length
-              height: Math.max(2, (panel.bars[index] ?? 0) / 100 * media.height * 0.7)
-              color: Theme.orange
-              opacity: 0.13
-            }
-          }
-        }
-
-        // the cover
-        Rectangle {
-          id: cover
-          x: 10
-          anchors.verticalCenter: parent.verticalCenter
-          width: 72
-          height: 72
-          color: Theme.bg2
-          Text {
-            anchors.centerIn: parent
-            visible: art.status !== Image.Ready
-            text: "\u{f075a}"
-            color: Theme.bg4
-            font.family: Theme.font
-            font.pixelSize: Theme.display
-            renderType: Text.NativeRendering
-          }
-          Image {
-            id: art
-            anchors.fill: parent
-            source: panel.player?.trackArtUrl ?? ""
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            sourceSize.width: 144
-            sourceSize.height: 144
-          }
-        }
-
-        Column {
-          anchors.left: cover.right
-          anchors.leftMargin: 12
-          anchors.right: parent.right
-          anchors.rightMargin: 10
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: 2
-
-          Text {
+          Row {
+            id: powerRow
             width: parent.width
-            text: panel.player?.trackTitle ?? ""
-            elide: Text.ElideRight
-            color: Theme.fg0
-            font.family: Theme.font
-            font.pixelSize: Theme.textMd
-            font.bold: true
-            renderType: Text.NativeRendering
-          }
-          Text {
-            width: parent.width
-            text: panel.player?.trackArtist ?? ""
-            elide: Text.ElideRight
-            color: Theme.fg4
-            font.family: Theme.font
-            font.pixelSize: Theme.textSm
-            renderType: Text.NativeRendering
-          }
-
-          Item {
-            width: parent.width
-            height: 32
-            Row {
-              anchors.verticalCenter: parent.verticalCenter
-              x: -6
-              spacing: 2
-              Repeater {
-                model: panel.mediaButtons
-                Rectangle {
-                  required property var modelData
-                  required property int index
-                  width: 30
-                  height: 28
-                  color: cm.containsMouse ? Theme.bg3 : "transparent"
-                  border.width: panel.nf("media", index) ? 2 : 0
-                  border.color: Theme.yellowB
-                  Text {
-                    anchors.centerIn: parent
-                    text: modelData.icon
-                    color: modelData.big ? Theme.orangeB : Theme.fg1
-                    font.family: Theme.font
-                    font.pixelSize: modelData.big ? Theme.iconLg : Theme.iconSm
-                    renderType: Text.NativeRendering
-                  }
-                  MouseArea {
-                    id: cm
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: modelData.act()
-                  }
-                }
+            spacing: Theme.sp.xs
+            Repeater {
+              model: panel.powerItems
+              Tile {
+                required property var modelData
+                required property int index
+                readonly property bool asking: Settings.confirming === modelData.key
+                width: (powerRow.width - 4 * powerRow.spacing) / 5
+                focused: panel.nf("power", index)
+                icon: modelData.icon
+                title: asking ? "Sure?" : modelData.title
+                on: asking
+                hue: Theme.hue.power
+                onClicked: Settings.power(modelData.key, modelData.cmd, modelData.confirm)
               }
             }
-            Text {
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              visible: (panel.player?.length ?? 0) > 0
-              text: panel.time(panel.player?.position ?? 0) + " / " + panel.time(panel.player?.length ?? 0)
-              color: Theme.gray
-              font.family: Theme.font
-              font.pixelSize: Theme.textXs
-              renderType: Text.NativeRendering
-            }
-          }
-        }
-
-        // the seek bar along the bottom: click to jump
-        Item {
-          anchors.bottom: parent.bottom
-          width: parent.width
-          height: 8
-          Rectangle {
-            anchors.bottom: parent.bottom
-            width: parent.width
-            height: seek.containsMouse ? 4 : 2
-            color: Theme.bg2
-            Rectangle {
-              width: (panel.player?.length ?? 0) > 0
-                     ? Math.min(1, panel.player.position / panel.player.length) * parent.width : 0
-              height: parent.height
-              color: Theme.orangeB
-            }
-          }
-          MouseArea {
-            id: seek
-            anchors.fill: parent
-            hoverEnabled: true
-            enabled: panel.player?.canSeek ?? false
-            cursorShape: Qt.PointingHandCursor
-            onClicked: e => panel.player.position = e.x / width * panel.player.length
-          }
-        }
-      }
-
-      // ── power ────────────────────────────────────────────────────────────
-      Row {
-        id: powerRow
-        width: parent.width
-        spacing: 6
-        readonly property real tileWidth: (width - 4 * spacing) / 5
-        Repeater {
-          model: panel.powerItems
-          Tile {
-            required property var modelData
-            required property int index
-            readonly property bool asking: Settings.confirming === modelData.key
-            width: powerRow.tileWidth
-            focused: panel.nf("power", index)
-            icon: modelData.icon
-            title: asking ? "Sure?" : modelData.title
-            on: asking
-            accent: Theme.redB
-            onClicked: Settings.power(modelData.key, modelData.cmd, modelData.confirm)
           }
         }
       }

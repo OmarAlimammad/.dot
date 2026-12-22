@@ -33,19 +33,43 @@ ShellRoot {
 
   LayoutWatch {}                    // the OSD shows the keyboard layout on a switch
 
+  // the panels: loaded when they open, unloaded once they're off the screen
+  // (DropPanel.qml, Reveal.qml)
+  Reveal {
+    id: notifsReveal
+    open: Notifs.panelOpen
+    waits: true
+    enterDuration: Theme.dur.panel
+    exitDuration: Theme.dur.panelExit
+  }
   LazyLoader {
-    active: Notifs.panelOpen
-    Panel {}
+    active: notifsReveal.alive
+    Panel { reveal: notifsReveal }
   }
 
+  Reveal {
+    id: menuReveal
+    open: Menus.open
+    waits: true
+    enterDuration: Theme.dur.panel
+    exitDuration: Theme.dur.panelExit
+    onAliveChanged: if (!alive) Menus.gone()
+  }
   LazyLoader {
-    active: Menus.open
-    Menu {}
+    active: menuReveal.alive
+    Menu { reveal: menuReveal }
   }
 
+  Reveal {
+    id: settingsReveal
+    open: Settings.open
+    waits: true
+    enterDuration: Theme.dur.panel
+    exitDuration: Theme.dur.panelExit
+  }
   LazyLoader {
-    active: Settings.open
-    SettingsPanel {}
+    active: settingsReveal.alive
+    SettingsPanel { reveal: settingsReveal }
   }
 
   // screenshots: the frozen screen to pick from (one per monitor), then the

@@ -1,6 +1,6 @@
 // Fold.qml — a list that unfolds under its tile or slider in the settings
 // panel: a small header (title, buttons), an error or empty line, and the rows
-// (the children). Slides open and closed.
+// (the children). Slides open and closed, sunk a shade into the card.
 
 import QtQuick
 
@@ -9,10 +9,10 @@ Item {
 
   property bool open: false
   property string title: ""
-  property var buttons: []             // [{ label, act }]
+  property var buttons: []             // [{ icon, label, act }]
   property string error: ""
   property string empty: ""            // shown instead of the rows when set
-  property int gap: 12                 // space above it, part of the slide
+  property int gap: Theme.sp.md        // space above it, part of the slide
   property int focusIndex: -1          // the header button with keyboard focus
   default property alias rows: list.data
 
@@ -20,91 +20,79 @@ Item {
   height: open ? body.implicitHeight + gap : 0
   visible: height > 0
   clip: true
-  Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+  // the contents keep their size, only the window onto them opens
+  Behavior on height { Anim { kind: root.open ? "enter" : "exit" } }
 
   Rectangle {
     id: body
     y: root.gap
     width: parent.width
-    implicitHeight: inner.implicitHeight + 12
-    color: Theme.bg0h
+    implicitHeight: inner.implicitHeight + 2 * Theme.sp.xs
+    height: implicitHeight
+    radius: Theme.radius
+    color: Theme.well
+    opacity: root.open ? 1 : 0
+    Behavior on opacity { Anim {} }
 
     Column {
       id: inner
-      y: 6
+      y: Theme.sp.xs
       width: parent.width
 
       Item {
         width: parent.width
-        height: 28
-        Text {
-          x: 10
+        height: Theme.ctl.md
+        Label {
+          x: Theme.sp.md
           anchors.verticalCenter: parent.verticalCenter
           text: root.title
-          color: Theme.gray
-          font.family: Theme.font
+          color: Theme.textLow
           font.pixelSize: Theme.textSm
-          renderType: Text.NativeRendering
         }
         Row {
           anchors.right: parent.right
-          anchors.rightMargin: 6
+          anchors.rightMargin: Theme.sp.xs
           anchors.verticalCenter: parent.verticalCenter
-          spacing: 4
+          spacing: Theme.sp.xs
           Repeater {
             model: root.buttons
-            Rectangle {
+            Button {
               required property var modelData
               required property int index
-              width: bt.implicitWidth + 14
-              height: 22
-              color: bm.containsMouse || index === root.focusIndex ? Theme.bg3 : Theme.bg1
-              border.width: index === root.focusIndex ? 2 : 0
-              border.color: Theme.yellowB
-              Text {
-                id: bt
-                anchors.centerIn: parent
-                text: modelData.label
-                color: Theme.fg4
-                font.family: Theme.font
-                font.pixelSize: Theme.textXs
-                renderType: Text.NativeRendering
-              }
-              MouseArea {
-                id: bm
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: modelData.act()
-              }
+              size: Theme.ctl.sm
+              padding: Theme.sp.sm
+              icon: modelData.icon ?? ""
+              iconSize: Theme.textMd
+              text: modelData.label
+              textSize: Theme.textXs
+              bold: false
+              focused: index === root.focusIndex
+              onClicked: modelData.act()
             }
           }
         }
       }
 
-      Text {
+      Label {
         visible: root.error !== ""
-        x: 10
-        width: parent.width - 20
-        bottomPadding: 4
+        x: Theme.sp.md
+        width: parent.width - 2 * Theme.sp.md
+        bottomPadding: Theme.sp.xs
         text: root.error
         wrapMode: Text.Wrap
-        color: Theme.redB
-        font.family: Theme.font
+        color: Theme.crit
         font.pixelSize: Theme.textSm
-        renderType: Text.NativeRendering
       }
 
-      Text {
+      Label {
         visible: root.empty !== ""
-        x: 10
-        topPadding: 4
-        bottomPadding: 6
+        x: Theme.sp.md
+        width: parent.width - 2 * Theme.sp.md
+        topPadding: Theme.sp.xs
+        bottomPadding: Theme.sp.sm
         text: root.empty
-        color: Theme.bg4
-        font.family: Theme.font
+        color: Theme.textLow
         font.pixelSize: Theme.textSm
-        renderType: Text.NativeRendering
       }
 
       Column {

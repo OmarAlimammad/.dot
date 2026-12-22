@@ -58,7 +58,7 @@ Module {
   onWheelDown: if (pinned) shift += 1
 
   tipIcon: "\u{f0954}"
-  tipTitle: Qt.formatDateTime(seconds.date, "dd-MMM-yyyy dddd HH-mm-ss")
+  tipTitle: Qt.formatDateTime(seconds.date, "dd-MMM-yyyy dddd HH:mm:ss")
   tipComponent: calendar ? card : null
 
   Component {

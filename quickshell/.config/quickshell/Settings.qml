@@ -102,6 +102,7 @@ Singleton {
   // Not while a password is being typed: the list would be rebuilt under it.
   function refreshWifi() { if (!wifiRead.running && asking === "") wifiRead.running = true }
   property string wifiText: ""        // the last status, to spot changes
+  readonly property bool wifiReady: wifiText !== ""   // false until the first answer
   function scanWifi() { Quickshell.execDetached([wifiScript, "scan"]); scanRefresh.restart() }
 
   Process {

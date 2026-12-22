@@ -1,9 +1,7 @@
 // Menu.qml — the menu window for every mode in Menus.qml (rofi's job before).
-// A search field and a list (a grid for emoji), dropping down from under the
-// clock. Hyprland slides it in from the top of the screen (layerrules.lua),
-// behind the bar: the bar is on the overlay layer, the menu on the top one.
-// Over a fullscreen window (no bar then) the menu takes the overlay layer,
-// or the window would hide it.
+// A search field and a list (a grid for emoji), dropping down from behind the
+// bar under the clock (DropPanel.qml). One highlight glides to the selected
+// row; the list scrolls after it.
 //
 //   type          search            Enter / click   choose
 //   ↑ ↓  Tab      move              Esc             back / close
@@ -14,61 +12,65 @@
 
 import QtQuick
 import Quickshell
-import Quickshell.Wayland
-import Quickshell.Hyprland
 
-PanelWindow {
+DropPanel {
   id: win
 
-  screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
-          ?? Quickshell.screens[0]
-
-  // Only as big as the card can get, centered under the bar (4px gap, like
-  // the settings panel): Hyprland slides the whole window, so it mustn't
-  // cover the screen. One fixed size while open (the card shrinks inside
-  // it as you type: resizing the surface every frame makes it jump); only
-  // the card takes clicks.
-  // Over a fullscreen window the bar is hidden but keeps its space (see
-  // Bar.qml): the menu ignores that space and goes up to the top, as when
-  // SUPER + B hides the bar.
-  readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
-  anchors.top: true
-  margins.top: 4
-  exclusionMode: fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
-  exclusiveZone: 0
-  WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top
-  WlrLayershell.namespace: "quickshell-menu"
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+  name: "menu"
+  centered: true
+  exclusive: true
+  cardWidth: Menus.width
   implicitWidth: 720                 // the widest mode (keybinds)
-  implicitHeight: card.maxH
-  color: "transparent"
-  mask: Region { item: card }
-
-  // Click outside (anywhere else, the bar too): close.
-  HyprlandFocusGrab {
-    active: true
-    windows: [win]
-    onCleared: Menus.close()
-  }
+  cardHeight: search.height + (items.length > 0
+    ? (Menus.grid ? gridHeight : listHeight(Math.min(items.length, Menus.lines)))
+    : nothing.implicitHeight)
+  maxHeight: search.height + (Menus.grid ? gridHeight : listHeight(Menus.lines))
+  animateHeight: true
+  onDismissed: Menus.close()
 
   readonly property var items: Menus.items
-  readonly property int rowH: Menus.mode === "clipboard" ? 46 : 40
+  readonly property int pad: Theme.sp.sm
+  readonly property int rowH: Menus.mode === "clipboard" ? Theme.ctl.lg + Theme.sp.sm : Theme.ctl.lg
+  readonly property int step: rowH + Theme.sp.xxs
+  function listHeight(n) { return n * step - Theme.sp.xxs + 2 * pad }
   readonly property int cols: 10
+  readonly property int cell: Math.floor((Menus.width - 2 * pad) / cols)
+  readonly property int gridHeight: 6 * cell + 2 * pad + nameLine.height
   property int current: 0
+  property bool still: true          // the highlight jumps (a new list) instead of gliding
 
   // Selection back to the top when the list changes.
   onItemsChanged: if (current >= items.length) current = Math.max(0, items.length - 1)
   Connections {
     target: Menus
-    function onQueryChanged() { win.current = 0 }
-    function onModeChanged() { win.current = 0; input.text = ""; input.forceActiveFocus() }
+    function onQueryChanged() { win.top() }
+    function onOpened() { input.text = ""; win.top(); input.forceActiveFocus() }
   }
+  function top() {
+    still = true
+    current = 0
+    scroll.stop(); listView.contentY = 0; gridView.contentY = 0
+    still = false
+  }
+  Component.onCompleted: still = false
 
   function move(d) {
     if (items.length === 0) return
     current = Math.max(0, Math.min(items.length - 1, current + d))
-    if (!Menus.grid) listView.positionViewAtIndex(current, ListView.Contain)
+    // bring it into view
+    const v = Menus.grid ? gridView : listView
+    const size = Menus.grid ? cell : rowH
+    const y = Menus.grid ? Math.floor(current / cols) * cell : current * step
+    const from = scroll.running && scroll.target === v ? scroll.to : v.contentY
+    const to = y < from ? y : y + size > from + v.height ? y + size - v.height : from
+    if (to === from) return
+    scroll.stop()
+    scroll.target = v
+    scroll.to = to
+    scroll.start()
   }
+  Anim { id: scroll; property: "contentY"; kind: "hover" }
+
   // Hover selects only when the mouse really moved: rows redrawn under a
   // resting pointer (a toggle flipping, the list changing) mustn't steal the
   // selection.
@@ -88,227 +90,203 @@ PanelWindow {
 
   function choose(i) {
     const it = items[i]
-    if (!it) return
+    if (!it || !Menus.open) return
     if (!it.act()) Menus.close()
   }
 
+  // ── search ──
   Rectangle {
-    id: card
-    width: Menus.width
-    // the card's top stays put while the list shrinks as you type
-    // the tallest it gets: every row (or the whole grid) showing
-    readonly property int maxH: search.height + (Menus.grid ? gridHeight : Menus.lines * (win.rowH + 4) - 4 + 20) + 2 * Theme.border
-    // emoji: 10 padding, 6 rows of 50, 8 gap, the name line, 12 padding
-    readonly property int gridHeight: 10 + 6 * 50 + 8 + nameLine.implicitHeight + 12
-    x: Math.round((parent.width - width) / 2)
-    height: body.implicitHeight + Theme.border * 2
-    color: Theme.barBg
-    border.width: Theme.border
-    border.color: Theme.bg1
+    id: search
+    width: parent.width
+    height: Theme.ctl.lg + Theme.sp.sm
+    color: Theme.control
 
-    // swallow clicks so they don't close the menu
-    MouseArea { anchors.fill: parent }
+    Icon {
+      id: modeIcon
+      x: Theme.sp.lg
+      anchors.verticalCenter: parent.verticalCenter
+      glyph: Menus.modeIcon
+      color: Theme.accent
+    }
 
-    // fades in like the settings panel (Hyprland does the slide)
-    opacity: 0
-    Component.onCompleted: opacity = 1
-    Behavior on opacity { NumberAnimation { duration: 160 } }
-    Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+    TextInput {
+      id: input
+      anchors { left: modeIcon.right; leftMargin: Theme.sp.md; right: count.left; rightMargin: Theme.sp.md }
+      anchors.verticalCenter: parent.verticalCenter
+      color: Theme.textBody
+      selectionColor: Theme.controlPressed
+      selectedTextColor: Theme.textHi
+      font.family: Theme.font
+      font.pixelSize: Theme.fontSize
+      clip: true
+      focus: true
+      cursorDelegate: Rectangle { width: Theme.line; color: Theme.accent }
+      renderType: Text.NativeRendering
+      onTextChanged: if (Menus.open) Menus.query = text
+      Component.onCompleted: forceActiveFocus()
 
-    Column {
-      id: body
-      x: Theme.border
-      y: Theme.border
-      width: parent.width - 2 * Theme.border
-
-      // ── search ──
-      Rectangle {
-        id: search
-        width: parent.width
-        height: 46
-        color: Theme.bg1
-
-        Text {
-          id: modeIcon
-          x: 14
-          anchors.verticalCenter: parent.verticalCenter
-          text: Menus.modeIcon
-          color: Theme.yellow
-          font.family: Theme.font
-          font.pixelSize: Theme.iconSm
-          renderType: Text.NativeRendering
-        }
-
-        TextInput {
-          id: input
-          anchors { left: modeIcon.right; leftMargin: 12; right: count.left; rightMargin: 12 }
-          anchors.verticalCenter: parent.verticalCenter
-          color: Theme.fg1
-          selectionColor: Theme.bg3
-          selectedTextColor: Theme.fg0
-          font.family: Theme.font
-          font.pixelSize: Theme.fontSize
-          clip: true
-          focus: true
-          cursorDelegate: Rectangle { width: 2; color: Theme.yellow }
-          renderType: Text.NativeRendering
-          onTextChanged: Menus.query = text
-          Component.onCompleted: forceActiveFocus()
-
-          Text {
-            visible: input.text === ""
-            text: "Search " + Menus.title.toLowerCase() + "…"
-            color: Theme.bg4
-            font: input.font
-            renderType: Text.NativeRendering
-          }
-
-          Keys.onPressed: e => {
-            const ctrl = e.modifiers & Qt.ControlModifier
-            const step = Menus.grid ? win.cols : 1
-            if (e.key === Qt.Key_Escape) Menus.close()
-            else if (ctrl && e.key === Qt.Key_T && Menus.mode === "clipboard") win.action(win.current)
-            // Del inside the search text still deletes letters
-            else if (e.key === Qt.Key_Delete && Menus.mode === "templates" && input.cursorPosition === input.text.length) win.action(win.current)
-            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.choose(win.current)
-            else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) win.move(step)
-            else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P))) win.move(-step)
-            else if (e.key === Qt.Key_PageDown) win.move(step * (Menus.grid ? 5 : Menus.lines))
-            else if (e.key === Qt.Key_PageUp) win.move(-step * (Menus.grid ? 5 : Menus.lines))
-            else if (Menus.grid && e.key === Qt.Key_Right) win.move(1)
-            else if (Menus.grid && e.key === Qt.Key_Left) win.move(-1)
-            else return
-            e.accepted = true
-          }
-        }
-
-        Text {
-          id: count
-          anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-          visible: Menus.query !== ""
-          text: win.items.length
-          color: Theme.gray
-          font.family: Theme.font
-          font.pixelSize: Theme.textSm
-          renderType: Text.NativeRendering
-        }
+      Label {
+        visible: input.text === ""
+        text: "Search " + Menus.title.toLowerCase() + "…"
+        color: Theme.textOff
+        font.pixelSize: Theme.fontSize
       }
 
-      // ── list ──
-      Item {
-        width: parent.width
-        height: Menus.grid ? card.gridHeight : listView.height + 20
-        visible: win.items.length > 0
-
-        ListView {
-          id: listView
-          visible: !Menus.grid
-          x: 10; y: 10
-          width: parent.width - 20
-          height: Math.min(win.items.length, Menus.lines) * (win.rowH + 4) - 4
-          clip: true
-          spacing: 4
-          model: Menus.grid ? [] : win.items
-          currentIndex: win.current
-          boundsBehavior: Flickable.StopAtBounds
-          highlightMoveDuration: 0
-          // rows are reused while you type, not built again on every key
-          reuseItems: true
-          delegate: MenuRow {
-            required property var modelData
-            required property int index
-            width: listView.width
-            height: win.rowH
-            item: modelData
-            selected: index === win.current
-            onHovered: p => win.hoverAt(index, p)
-            onChosen: win.choose(index)
-            onActed: win.action(index)
-          }
-        }
-
-        GridView {
-          id: gridView
-          visible: Menus.grid
-          x: 10; y: 10
-          width: parent.width - 20
-          height: 6 * 50
-          clip: true
-          cellWidth: width / win.cols
-          cellHeight: 50
-          model: Menus.grid ? win.items : []
-          currentIndex: win.current
-          boundsBehavior: Flickable.StopAtBounds
-          highlightMoveDuration: 0
-          delegate: Rectangle {
-            required property var modelData
-            required property int index
-            readonly property bool selected: index === win.current
-            width: gridView.cellWidth
-            height: gridView.cellHeight
-            color: selected ? Theme.bg2 : cellMouse.containsMouse ? Theme.bg1 : "transparent"
-            Text {
-              anchors.centerIn: parent
-              text: modelData.icon
-              font.pixelSize: Theme.display
-            }
-            Rectangle {
-              visible: parent.selected
-              anchors.bottom: parent.bottom
-              width: parent.width; height: 3
-              color: Theme.yellow
-            }
-            MouseArea {
-              id: cellMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              onPositionChanged: e => win.hoverAt(index, mapToItem(null, e.x, e.y))
-              onClicked: win.choose(index)
-            }
-          }
-        }
-
-        // emoji: the selected one's name
-        Text {
-          id: nameLine
-          visible: Menus.grid
-          x: 14
-          y: gridView.y + gridView.height + 8
-          width: parent.width - 28
-          text: win.items[win.current]?.title ?? ""
-          color: Theme.gray
-          elide: Text.ElideRight
-          font.family: Theme.font
-          font.pixelSize: Theme.textSm
-          renderType: Text.NativeRendering
-        }
-      }
-
-      // ── nothing found ──
-      Text {
-        visible: win.items.length === 0
-        width: parent.width
-        topPadding: 18
-        bottomPadding: 18
-        horizontalAlignment: Text.AlignHCenter
-        text: Menus.query !== "" ? "Nothing found"
-            : Menus.mode === "clipboard" ? "Clipboard history is empty"
-            : Menus.mode === "templates" ? "No templates yet: Ctrl + T on a clipboard entry (SUPER + V)"
-            : "Nothing found"
-        color: Theme.gray
-        font.family: Theme.font
-        font.pixelSize: Theme.textMd
-        renderType: Text.NativeRendering
+      Keys.onPressed: e => {
+        const ctrl = e.modifiers & Qt.ControlModifier
+        const step = Menus.grid ? win.cols : 1
+        if (e.key === Qt.Key_Escape) Menus.close()
+        else if (ctrl && e.key === Qt.Key_T && Menus.mode === "clipboard") win.action(win.current)
+        // Del inside the search text still deletes letters
+        else if (e.key === Qt.Key_Delete && Menus.mode === "templates" && input.cursorPosition === input.text.length) win.action(win.current)
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.choose(win.current)
+        else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) win.move(step)
+        else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P))) win.move(-step)
+        else if (e.key === Qt.Key_PageDown) win.move(step * (Menus.grid ? 5 : Menus.lines))
+        else if (e.key === Qt.Key_PageUp) win.move(-step * (Menus.grid ? 5 : Menus.lines))
+        else if (Menus.grid && e.key === Qt.Key_Right) win.move(1)
+        else if (Menus.grid && e.key === Qt.Key_Left) win.move(-1)
+        else return
+        e.accepted = true
       }
     }
 
-    // accent line along the top, like the settings panel
-    Rectangle { width: parent.width; height: Theme.border; color: Theme.yellow }
+    Label {
+      id: count
+      anchors { right: parent.right; rightMargin: Theme.sp.lg; verticalCenter: parent.verticalCenter }
+      visible: Menus.query !== ""
+      text: win.items.length
+      color: Theme.textLow
+      font.pixelSize: Theme.textSm
+    }
+  }
 
-    // Keep the grid's selection in view.
-    Connections {
-      target: win
-      function onCurrentChanged() { if (Menus.grid) gridView.positionViewAtIndex(win.current, GridView.Contain) }
+  // ── list ──
+  ListView {
+    id: listView
+    visible: !Menus.grid
+    x: win.pad
+    y: search.height + win.pad
+    width: parent.width - 2 * win.pad
+    height: win.listHeight(Math.min(win.items.length, Menus.lines)) - 2 * win.pad
+    clip: true
+    spacing: Theme.sp.xxs
+    model: Menus.grid ? [] : win.items
+    boundsBehavior: Flickable.StopAtBounds
+    onMovementStarted: scroll.stop()
+    // rows are reused while you type, not built again on every key
+    reuseItems: true
+
+    // the highlight, under the rows
+    Rectangle {
+      visible: win.items.length > 0
+      z: -1
+      width: listView.width
+      height: win.rowH
+      radius: Theme.radius
+      color: Theme.controlHover
+      y: win.current * win.step
+      Behavior on y { enabled: !win.still; Anim { kind: "hover" } }
+      Rectangle { width: Theme.stripe; height: parent.height; color: Theme.accent }
+    }
+
+    delegate: MenuRow {
+      required property var modelData
+      required property int index
+      width: listView.width
+      height: win.rowH
+      item: modelData
+      selected: index === win.current
+      onHovered: p => win.hoverAt(index, p)
+      onChosen: win.choose(index)
+      onActed: win.action(index)
+    }
+  }
+
+  GridView {
+    id: gridView
+    visible: Menus.grid && win.items.length > 0
+    x: win.pad
+    y: search.height + win.pad
+    width: win.cols * win.cell
+    height: 6 * win.cell
+    clip: true
+    cellWidth: win.cell
+    cellHeight: win.cell
+    model: Menus.grid ? win.items : []
+    boundsBehavior: Flickable.StopAtBounds
+    onMovementStarted: scroll.stop()
+
+    Rectangle {
+      z: -1
+      width: win.cell
+      height: win.cell
+      radius: Theme.radius
+      color: Theme.controlHover
+      x: win.current % win.cols * win.cell
+      y: Math.floor(win.current / win.cols) * win.cell
+      Behavior on x { enabled: !win.still; Anim { kind: "hover" } }
+      Behavior on y { enabled: !win.still; Anim { kind: "hover" } }
+      Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.stripe; color: Theme.accent }
+    }
+
+    delegate: MouseArea {
+      id: cellMouse
+      required property var modelData
+      required property int index
+      width: win.cell
+      height: win.cell
+      hoverEnabled: true
+      onPositionChanged: e => win.hoverAt(index, mapToItem(null, e.x, e.y))
+      onClicked: win.choose(index)
+      Text {
+        anchors.centerIn: parent
+        text: cellMouse.modelData.icon
+        font.pixelSize: Theme.display
+        scale: cellMouse.pressed ? 0.88 : 1
+        Behavior on scale { Anim { kind: "hover" } }
+      }
+    }
+  }
+
+  // emoji: the selected one's name
+  Label {
+    id: nameLine
+    visible: gridView.visible
+    x: Theme.sp.lg
+    y: gridView.y + gridView.height
+    width: parent.width - 2 * Theme.sp.lg
+    height: Theme.ctl.md
+    verticalAlignment: Text.AlignVCenter
+    text: win.items[win.current]?.title ?? ""
+    color: Theme.textMid
+    font.pixelSize: Theme.textSm
+  }
+
+  // ── nothing to show ──
+  Column {
+    id: nothing
+    y: search.height
+    width: parent.width
+    topPadding: Theme.sp.xl
+    bottomPadding: Theme.sp.xl
+    spacing: Theme.sp.sm
+    visible: win.items.length === 0
+    Icon {
+      anchors.horizontalCenter: parent.horizontalCenter
+      glyph: Menus.query !== "" ? "\u{f0349}" : Menus.modeIcon
+      size: Theme.display
+      color: Theme.bg3
+    }
+    Label {
+      width: parent.width
+      horizontalAlignment: Text.AlignHCenter
+      text: Menus.loading ? "Loading…"
+          : Menus.query !== "" ? "Nothing found"
+          : Menus.mode === "clipboard" ? "Clipboard history is empty"
+          : Menus.mode === "templates" ? "No templates yet: Ctrl + T on a clipboard entry (SUPER + V)"
+          : "Nothing found"
+      color: Theme.textLow
     }
   }
 }

@@ -1,168 +1,139 @@
 // Tile.qml — a toggle in the settings panel. Two sizes:
 //   wide (Wi-Fi, Bluetooth): icon, title and a line under it, and a ▾ on the
 //     right that unfolds its list; clicking the rest turns it on / off
-//   small (the five toggles): icon over a short label
-// Off = bg1 and dim; on = bg2, the icon in its colour and a line on top.
+//   small (the five toggles, the power row): icon over a short label
+// Off = bg1; on = its hue behind it, the icon in the hue's bright twin. Hover
+// and press step up from there; `available: false` = 40% and no clicks.
 
 import QtQuick
 
-Rectangle {
+Item {
   id: root
 
   property string icon: ""
   property string title: ""
   property string sub: ""
   property bool on: false
-  property color accent: Theme.yellowB
+  property color hue: Theme.accentDim
   property bool wide: false
   property bool unfolded: false
   property bool focused: false         // keyboard focus on the tile
   property bool chevFocused: false     // … on its ▾
+  property bool available: true
 
   signal clicked()
   signal chevronClicked()
 
-  implicitHeight: wide ? 50 : 54
-  color: main.containsMouse || chevMouse.containsMouse
-         ? (on ? Theme.bg3 : Theme.bg2) : on ? Theme.bg2 : Theme.bg1
-  Behavior on color { ColorAnimation { duration: 120 } }
+  implicitHeight: 52
+  opacity: available ? 1 : Theme.disabled
+  Behavior on opacity { Anim {} }
 
-  // the "on" line along the top
-  Rectangle {
-    width: parent.width
-    height: 2
-    color: root.accent
-    opacity: root.on ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 150 } }
+  readonly property int chevWidth: wide ? Theme.ctl.md : 0
+  readonly property color iconColor: on ? Theme.bright(hue) : Theme.textMid
+
+  function fill(m) {
+    return on ? Theme.onFill(hue, m.containsMouse, m.pressed)
+         : m.pressed ? Theme.controlPressed : m.containsMouse ? Theme.controlHover : Theme.control
   }
 
-  // keyboard focus (SettingsPanel's arrow keys): a yellow outline
   Rectangle {
-    z: 10
-    anchors.fill: parent
-    anchors.rightMargin: root.wide ? chev.width : 0
-    color: "transparent"
-    border.width: 2
-    border.color: Theme.yellowB
-    visible: root.focused
+    width: parent.width - root.chevWidth
+    height: parent.height
+    radius: Theme.radius
+    color: root.fill(main)
+    Behavior on color { CAnim {} }
+  }
+  Rectangle {
+    visible: root.wide
+    anchors.right: parent.right
+    width: root.chevWidth
+    height: parent.height
+    radius: Theme.radius
+    color: root.fill(chevMouse)
+    Behavior on color { CAnim {} }
   }
 
   MouseArea {
     id: main
-    anchors.fill: parent
-    anchors.rightMargin: root.wide ? chev.width : 0
+    width: parent.width - root.chevWidth
+    height: parent.height
+    enabled: root.available
     hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
+    cursorShape: root.available ? Qt.PointingHandCursor : Qt.ArrowCursor
     onClicked: root.clicked()
+    FocusRing { shown: root.focused }
   }
 
   // ── wide ──
   Row {
     visible: root.wide
-    x: 12
+    x: Theme.sp.md
     anchors.verticalCenter: parent.verticalCenter
-    spacing: 11
-    width: parent.width - x - chev.width - 4
+    spacing: Theme.sp.md
+    scale: main.pressed ? 0.97 : 1
+    layer.enabled: scale !== 1
+    layer.smooth: true
+    Behavior on scale { Anim { kind: "hover" } }
 
-    Text {
+    Icon {
+      id: wideIcon
       anchors.verticalCenter: parent.verticalCenter
-      width: 20
-      horizontalAlignment: Text.AlignHCenter
-      text: root.icon
-      color: root.on ? root.accent : Theme.fg4
-      font.family: Theme.font
-      font.pixelSize: Theme.iconSm
-      renderType: Text.NativeRendering
+      glyph: root.icon
+      color: root.iconColor
     }
     Column {
       anchors.verticalCenter: parent.verticalCenter
-      width: parent.width - 31
-      spacing: 1
-      Text {
+      width: root.width - root.chevWidth - wideIcon.width - 3 * Theme.sp.md
+      spacing: Theme.sp.xxs
+      Label {
         width: parent.width
         text: root.title
-        elide: Text.ElideRight
-        color: root.on ? Theme.fg0 : Theme.fg1
-        font.family: Theme.font
-        font.pixelSize: Theme.textMd
+        color: root.on ? Theme.textHi : Theme.textBody
         font.bold: true
-        renderType: Text.NativeRendering
       }
-      Text {
+      Label {
         width: parent.width
         visible: text !== ""
         text: root.sub
-        elide: Text.ElideRight
-        color: Theme.gray
-        font.family: Theme.font
+        color: root.on ? Theme.textMid : Theme.textLow
         font.pixelSize: Theme.textSm
-        renderType: Text.NativeRendering
       }
     }
   }
 
-  Rectangle {
-    id: chev
+  MouseArea {
+    id: chevMouse
     visible: root.wide
     anchors.right: parent.right
-    width: 30
+    width: root.chevWidth
     height: parent.height
-    color: chevMouse.containsMouse ? (root.on ? Theme.bg4 : Theme.bg3) : "transparent"
-    Rectangle {           // a thin divider
-      width: 1
-      height: parent.height - 18
-      anchors.verticalCenter: parent.verticalCenter
-      color: Theme.bg3
-    }
-    Text {
-      anchors.centerIn: parent
-      text: "\u{f0140}"
-      color: root.unfolded ? Theme.fg1 : Theme.fg4
-      rotation: root.unfolded ? 180 : 0
-      font.family: Theme.font
-      font.pixelSize: Theme.iconSm
-      renderType: Text.NativeRendering
-      Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-    }
-    Rectangle {
-      z: 10
-      anchors.fill: parent
-      color: "transparent"
-      border.width: 2
-      border.color: Theme.yellowB
-      visible: root.chevFocused
-    }
-    MouseArea {
-      id: chevMouse
-      anchors.fill: parent
-      enabled: root.wide
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: root.chevronClicked()
-    }
+    hoverEnabled: true
+    cursorShape: Qt.PointingHandCursor
+    onClicked: root.chevronClicked()
+    Chevron { anchors.centerIn: parent; up: root.unfolded }
+    FocusRing { shown: root.chevFocused }
   }
 
   // ── small ──
   Column {
     visible: !root.wide
     anchors.centerIn: parent
-    spacing: 4
-    Text {
+    spacing: Theme.sp.xs + Theme.sp.xxs
+    scale: main.pressed ? 0.94 : 1
+    layer.enabled: scale !== 1
+    layer.smooth: true
+    Behavior on scale { Anim { kind: "hover" } }
+    Icon {
       anchors.horizontalCenter: parent.horizontalCenter
-      text: root.icon
-      color: root.on ? root.accent : Theme.fg4
-      opacity: root.on ? 1 : 0.6
-      font.family: Theme.font
-      font.pixelSize: Theme.iconSm
-      renderType: Text.NativeRendering
+      glyph: root.icon
+      color: root.iconColor
     }
-    Text {
+    Label {
       anchors.horizontalCenter: parent.horizontalCenter
       text: root.title
-      color: root.on ? Theme.fg1 : Theme.gray
-      font.family: Theme.font
+      color: root.on ? Theme.textBody : Theme.textLow
       font.pixelSize: Theme.textXs
-      renderType: Text.NativeRendering
+      Behavior on color { CAnim {} }
     }
   }
 }
