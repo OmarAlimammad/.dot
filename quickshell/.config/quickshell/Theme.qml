@@ -1,10 +1,29 @@
 pragma Singleton
-// Theme.qml — gruvbox dark.
+// Theme.qml — every colour, size and motion value the shell uses. Nothing
+// else hardcodes one: change it here and it changes everywhere.
+//
+//   palette    gruvbox dark, untouched
+//   roles      what a colour is for: surfaces (depth = stepping up through
+//              the bg shades), text (hierarchy = fg0 → fg1 → fg4 → gray),
+//              the accent (aqua: active, focused, selected) and meaning
+//              (yellow warning, red critical, green success)
+//   hues       each feature's own colour (clock purple, volume yellow …):
+//              the colourful part, used for that feature's text and icons,
+//              never for chrome
+//   space      one spacing scale; radius (square: 0) and sizes
+//   motion     durations and curves; `motion` scales them all (0 = off)
+//
+// Reduced motion: `qs ipc call motion toggle` (kept in theme.json, across
+// restarts). It sets every duration to 0.
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 Singleton {
+  id: theme
+
+  // ── palette ───────────────────────────────────────────────────────────────
   // backgrounds
   readonly property color bg0h: "#1d2021"
   readonly property color bg0:  "#282828"
@@ -16,6 +35,7 @@ Singleton {
   // foregrounds
   readonly property color fg0:  "#fbf1c7"
   readonly property color fg1:  "#ebdbb2"
+  readonly property color fg2:  "#d5c4a1"
   readonly property color fg4:  "#a89984"
   readonly property color gray: "#928374"
 
@@ -35,25 +55,150 @@ Singleton {
   readonly property color orange:  "#d65d0e"
   readonly property color orangeB: "#fe8019"
 
-  // Cards (OSD, panels, menus, the lock screen): bg0 at 92%, Hyprland blurs
-  // what's behind them (layerrules.lua). The bar itself has no background.
-  readonly property color barBg: Qt.rgba(40 / 255, 40 / 255, 40 / 255, 0.92)
+  // a palette colour at some opacity (the only way off the palette)
+  function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
 
+  // the bright twin of a dark accent (hover, "on"); anything else as is
+  function bright(c) {
+    const pairs = [[red, redB], [green, greenB], [yellow, yellowB], [blue, blueB],
+                   [purple, purpleB], [aqua, aquaB], [orange, orangeB], [fg4, fg1], [gray, fg4]]
+    for (const p of pairs) if (Qt.colorEqual(c, p[0])) return p[1]
+    return c
+  }
+
+  // ── roles: surfaces, deepest first ────────────────────────────────────────
+  // Every floating card (panels, menus, tooltips, OSD, notifications) is the
+  // same glass: bg0 at 92%, Hyprland blurs what's behind (layerrules.lua).
+  // What sits on a card steps up one shade per level; no borders.
+  readonly property color card: alpha(bg0, 0.92)
+  readonly property color well: alpha(bg0h, 0.7)     // sunk into a card (unfolded lists)
+  readonly property color control: bg1                // a button, tile or field at rest
+  readonly property color controlHover: bg2
+  readonly property color controlPressed: bg3
+  readonly property color track: bg2                  // slider and meter tracks
+  readonly property color barBg: card                 // the old name
+
+  // ── roles: text ───────────────────────────────────────────────────────────
+  readonly property color textHi: fg0                 // titles, the selected row
+  readonly property color textBody: fg1               // body
+  readonly property color textMid: fg4                // secondary values, icons at rest
+  readonly property color textLow: gray               // labels, captions, timestamps
+  readonly property color textOff: bg4                // disabled, placeholders
+
+  // ── roles: accent and meaning ─────────────────────────────────────────────
+  readonly property color accent: aquaB               // active, focused, selected
+  readonly property color accentDim: aqua             // the same, quieter (lines, fills)
+  readonly property color accentFill: alpha(aqua, 0.22)
+  readonly property color warn: yellowB
+  readonly property color crit: redB
+  readonly property color ok: greenB
+
+  // ── hues: each feature's own colour ───────────────────────────────────────
+  readonly property QtObject hue: QtObject {
+    readonly property color clock: theme.purple
+    readonly property color volume: theme.yellow
+    readonly property color mic: theme.aqua
+    readonly property color battery: theme.blue
+    readonly property color brightness: theme.orange
+    readonly property color wifi: theme.green
+    readonly property color bluetooth: theme.blue
+    readonly property color media: theme.orange
+    readonly property color dnd: theme.orange
+    readonly property color caffeine: theme.yellow
+    readonly property color night: theme.purple
+    readonly property color grayscale: theme.fg4
+    readonly property color layout: theme.aqua
+    readonly property color power: theme.red
+    readonly property color saver: theme.green
+    readonly property color balanced: theme.blue
+    readonly property color performance: theme.orange
+  }
+
+  // ── type ──────────────────────────────────────────────────────────────────
+  // FiraCode: every digit is the same width, so numbers never jitter.
   readonly property string font: "FiraCode Nerd Font Propo"
-
-  // Type scale: every text size in the shell is one of these.
-  readonly property int textXs: 11      // captions, counters, times
+  readonly property int textXs: 11      // captions, counters, times, key chips
   readonly property int textSm: 12      // secondary lines
   readonly property int textMd: 13      // body text in panels and menus
   readonly property int fontSize: 14    // the bar; titles
+  readonly property int textLg: 16      // a panel's big number (battery %)
   readonly property int iconSm: 16      // icons in rows, tiles, sliders, menus
   readonly property int iconLg: 20      // the big icon of a group (play)
   readonly property int display: 28     // empty-state and header icons, emoji
 
-  readonly property int barHeight: 30   // including the 2px bottom border
-  readonly property int border: 2
-  readonly property int pad: 8          // left / right padding of every module
+  // ── space ─────────────────────────────────────────────────────────────────
+  readonly property QtObject sp: QtObject {
+    readonly property int xxs: 2
+    readonly property int xs: 4
+    readonly property int sm: 8
+    readonly property int md: 12
+    readonly property int lg: 16
+    readonly property int xl: 24
+  }
+
+  // Square, like the windows (rounding 0). Kept as tokens so corners stay
+  // concentric if this ever changes: an inner corner is the outer one minus
+  // the inset between them.
+  readonly property int radius: 0
+  readonly property int radiusSm: 0
+  function inner(outer, inset) { return Math.max(0, outer - inset) }
+
+  // control heights
+  readonly property QtObject ctl: QtObject {
+    readonly property int sm: 24        // chips, small header buttons
+    readonly property int md: 32        // buttons, list rows, sliders
+    readonly property int lg: 40        // menu rows
+  }
+
+  readonly property int line: 2         // focus rings, underlines, meters
+  readonly property int barHeight: 30   // the bar's window (content is 28)
+  readonly property int border: 2       // the old name for `line`
+  readonly property int pad: sp.sm      // left / right padding of every bar module
+  readonly property int gap: sp.xs      // between floating cards and the screen edge (gaps_out 8 / 2)
 
   // Off toggles in the controls drawer
   readonly property real dim: 0.3
+  readonly property real disabled: 0.4  // opacity of anything that can't be used right now
+
+  // ── motion ────────────────────────────────────────────────────────────────
+  // Enter decelerates, exit accelerates and is shorter. Small things (the
+  // workspace underline, a dot popping in) may overshoot a little; panels
+  // never do. Hyprland's own curves match (animations.lua).
+  readonly property real motion: persist.reduceMotion ? 0 : 1
+
+  readonly property QtObject dur: QtObject {
+    readonly property int hover: Math.round(120 * theme.motion)   // hover, press
+    readonly property int state: Math.round(180 * theme.motion)   // a small state change
+    readonly property int enter: Math.round(240 * theme.motion)   // a popup or panel coming in
+    readonly property int exit: Math.round(160 * theme.motion)    // … and going
+    readonly property int list: Math.round(220 * theme.motion)    // list add / remove / move
+    readonly property int slow: Math.round(420 * theme.motion)    // the lock screen
+    readonly property int stagger: Math.round(16 * theme.motion)  // per row in a panel (≤ 6 rows)
+  }
+
+  readonly property QtObject ease: QtObject {
+    readonly property var standard: [0.2, 0, 0, 1, 1, 1]        // state changes
+    readonly property var decel: [0.05, 0.7, 0.1, 1, 1, 1]      // enter (Hyprland's emphDecel)
+    readonly property var accel: [0.3, 0, 0.8, 0.15, 1, 1]      // exit (emphAccel)
+    readonly property real overshoot: 1.3                       // Easing.OutBack, small things only
+  }
+
+  // How far a popup travels and how much it grows while it comes in
+  readonly property int rise: 8
+  readonly property real grow: 0.96
+
+  function toggleMotion() { persist.reduceMotion = !persist.reduceMotion }
+  function setReduceMotion(on) { persist.reduceMotion = on }
+  readonly property bool reduceMotion: persist.reduceMotion
+
+  FileView {
+    path: Quickshell.statePath("theme.json")
+    blockLoading: true
+    onAdapterUpdated: writeAdapter()
+    onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter() }
+    JsonAdapter {
+      id: persist
+      property bool reduceMotion: false
+    }
+  }
 }
