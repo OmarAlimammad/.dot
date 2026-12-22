@@ -1,6 +1,7 @@
 // Popups.qml — notification popups in the top-right corner under the bar,
-// newest on top. They slide in from the right, slide out to it, and the rest
-// close the gap smoothly. Empty space around them doesn't catch clicks.
+// newest on top. They slide in from the screen's edge and back out to it, and
+// the rest close the gap. Empty space around them doesn't catch clicks. The
+// window only grows while popups are up, so it isn't resized as they move.
 
 import QtQuick
 import Quickshell
@@ -14,7 +15,7 @@ PanelWindow {
           ?? Quickshell.screens[0]
 
   anchors { top: true; right: true }
-  margins { top: 4; right: 4 }          // Hyprland's gaps_out
+  margins.top: Theme.gap
   // Over a fullscreen window the bar is hidden but keeps its space (Bar.qml):
   // ignore that space and go up to the top, as when SUPER + B hides the bar.
   readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
@@ -23,50 +24,47 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.namespace: "quickshell-notifications"
 
-  implicitWidth: 360 + 40               // room for the slide
-  implicitHeight: Math.max(1, list.contentHeight)
-  color: "transparent"
-  visible: Notifs.popups.length > 0 || list.count > 0
+  readonly property int off: Theme.notifWidth + Theme.gap     // past the edge
 
-  mask: Region { item: list.contentItem }
+  implicitWidth: off
+  property real tallest: 1
+  implicitHeight: tallest
+  color: "transparent"
+  visible: Notifs.popups.length > 0 || list.count > 0 || leaving.running
+  onVisibleChanged: tallest = visible ? Math.max(1, list.contentHeight) : 1
+
+  // a removed card isn't counted any more, but still on its way out
+  Timer { id: leaving; interval: Theme.dur.exit + 50 }
+
+  mask: Region { item: cards }
+  Item { id: cards; width: Theme.notifWidth; height: list.contentHeight }
 
   ListView {
     id: list
-    anchors.fill: parent
+    width: Theme.notifWidth
+    height: win.height
     interactive: false
-    spacing: 4
+    spacing: Theme.gap
+    onContentHeightChanged: win.tallest = Math.max(win.tallest, contentHeight)
+    onCountChanged: leaving.restart()
 
     model: ScriptModel { values: [...Notifs.popups] }
 
-    delegate: Item {
+    delegate: NotifCard {
       id: slot
       required property var modelData
-      width: 400
-      height: card.implicitHeight
-
-      NotifCard {
-        id: card
-        x: 40
-        notif: slot.modelData
-        popup: true
-        onHide: Notifs.hidePopup(slot.modelData)
-      }
+      notif: modelData
+      popup: true
+      onHide: Notifs.hidePopup(modelData)
     }
 
-    add: Transition {
-      ParallelAnimation {
-        NumberAnimation { property: "x"; from: 60; to: 0; duration: 220; easing.type: Easing.OutCubic }
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 180 }
-      }
-    }
-    remove: Transition {
-      ParallelAnimation {
-        NumberAnimation { property: "x"; to: 60; duration: 180; easing.type: Easing.InCubic }
-        NumberAnimation { property: "opacity"; to: 0; duration: 160 }
-      }
-    }
+    add: Transition { Anim { property: "x"; from: win.off; to: 0; kind: "enter" } }
+    remove: Transition { Anim { property: "x"; to: win.off; kind: "exit" } }
+    move: Transition { Anim { properties: "x,y"; kind: "list" } }
+    // x too: a card pushed down while it's still coming in finishes coming in
     displaced: Transition {
-      NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutCubic }
+      Anim { property: "y"; kind: "list" }
+      Anim { property: "x"; to: 0; kind: "list" }
     }
   }
 }

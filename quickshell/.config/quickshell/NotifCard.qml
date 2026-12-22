@@ -1,19 +1,18 @@
 // NotifCard.qml — one notification, as a popup or in the history panel:
 //
-//   ▌ 󰈹 Brave · 2m                       ×   app, when; × on hover
+//   ▌ Brave · 2m                          ×   app, when; × on hover
 //   ▌ [img]  Summary in bold
 //   ▌        Body text, links work
 //   ▌        ▬▬▬▬▬▬▬▬▬▬──────                  progress (the "value" hint)
 //   ▌        [ Open ]  [ Mark read ]           actions (no inline reply)
 //   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔                          popup: time left, pauses on hover
 //
-// The bar on the left is the urgency: dim (low), aqua (normal), red (critical).
-// Click = the app's default action (usually "show me"), or hide the popup.
-// Right-click or × = dismiss for good.
+// The edge on the left is the urgency: dim (low), aqua (normal), red
+// (critical). Click = the app's default action (usually "show me"), or hide
+// the popup. Right-click or × = dismiss for good.
 
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import Quickshell.Services.Notifications
 
 Rectangle {
@@ -23,11 +22,15 @@ Rectangle {
   property bool popup: true
   readonly property bool low: notif?.urgency === NotificationUrgency.Low
   readonly property bool critical: notif?.urgency === NotificationUrgency.Critical
-  readonly property color accent: critical ? Theme.redB : low ? Theme.bg3 : Theme.aqua
+  readonly property color accent: critical ? Theme.crit : low ? Theme.bg3 : Theme.hue.notifs
   readonly property var defaultAction: notif?.actions.find(a => a.identifier === "default") ?? null
   readonly property var buttons: notif?.actions.filter(a => a.identifier !== "default" && a.text !== "") ?? []
 
   signal hide()
+
+  // A dismissed notification is destroyed at once; hold on to it until the
+  // card is gone, or its text would go blank on the way out.
+  RetainableLock { object: card.notif; locked: true }
 
   // The picture on the left: the notification's own image, else the app's
   // icon; names that aren't in the icon theme are left out (no placeholder).
@@ -41,24 +44,28 @@ Rectangle {
   readonly property string picture: resolve(notif?.image) || resolve(notif?.appIcon)
                                     || resolve(notif?.desktopEntry)
 
-  width: 360
-  implicitHeight: content.implicitHeight + 2 * 12 + (popup ? 2 : 0)
-  color: popup ? Theme.barBg : Theme.bg0
-  border.width: Theme.border
-  border.color: hover.hovered ? Theme.bg2 : Theme.bg1
-  Behavior on border.color { ColorAnimation { duration: 120 } }
+  width: Theme.notifWidth
+  implicitHeight: content.implicitHeight + 2 * Theme.sp.md
+  radius: Theme.radius
+  // a popup is a floating card of its own; in the panel it sits on one
+  color: popup ? Theme.card
+       : press.pressed ? Theme.controlPressed : hover.hovered ? Theme.controlHover : Theme.control
+  border.width: popup ? Theme.line : 0
+  border.color: hover.hovered ? Theme.controlHover : Theme.cardEdge
+  Behavior on border.color { CAnim {} }
+  Behavior on color { enabled: !card.popup; CAnim {} }
 
   HoverHandler { id: hover }
 
-  // urgency stripe
+  // urgency
   Rectangle {
-    x: 0; y: 0
-    width: 3
+    width: Theme.stripe
     height: parent.height
     color: card.accent
   }
 
   MouseArea {
+    id: press
     anchors.fill: parent
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: card.defaultAction ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -73,98 +80,78 @@ Rectangle {
 
   Column {
     id: content
-    x: 3 + 12
-    y: 12
-    width: card.width - x - 14
-    spacing: 6
+    x: Theme.stripe + Theme.sp.md
+    y: Theme.sp.md
+    width: card.width - x - Theme.sp.md
+    spacing: Theme.sp.sm
 
     // app · when                                  ×
     Item {
       width: parent.width
-      height: 16
+      height: Theme.sp.lg
 
-      Row {
-        spacing: 6
+      Label {
         anchors.verticalCenter: parent.verticalCenter
-
-        Text {
-          text: (card.notif?.appName || "notification") + "  ·  " + Notifs.ago(card.notif, clock.date.getTime())
-          color: Theme.gray
-          font.family: Theme.font
-          font.pixelSize: Theme.textSm
-          renderType: Text.NativeRendering
-          anchors.verticalCenter: parent.verticalCenter
-        }
+        width: Math.min(implicitWidth, parent.width - close.width - Theme.sp.sm)
+        text: (card.notif?.appName || "notification") + "  ·  " + Notifs.ago(card.notif, clock.date.getTime())
+        color: Theme.textLow
+        font.pixelSize: Theme.textSm
       }
 
-      // ×
-      Text {
+      Button {
+        id: close
         anchors.right: parent.right
+        anchors.rightMargin: -Theme.sp.xs
         anchors.verticalCenter: parent.verticalCenter
-        text: "\u{f0156}"
-        color: closeMouse.containsMouse ? Theme.redB : Theme.fg4
+        size: Theme.ctl.sm
+        ghost: true
+        raised: !card.popup
+        danger: true
+        icon: "\u{f0156}"
         opacity: hover.hovered ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
-        font.family: Theme.font
-        font.pixelSize: Theme.fontSize
-        renderType: Text.NativeRendering
-        MouseArea {
-          id: closeMouse
-          anchors.fill: parent
-          anchors.margins: -4
-          hoverEnabled: true
-          onClicked: card.notif?.dismiss()
-        }
+        onClicked: card.notif?.dismiss()
       }
     }
 
     Row {
       width: parent.width
-      spacing: 12
+      spacing: Theme.sp.md
 
       Image {
         id: image
         visible: source != "" && status === Image.Ready
         source: card.picture
-        width: 40
-        height: 40
-        sourceSize: Qt.size(80, 80)
+        width: Theme.ctl.lg
+        height: Theme.ctl.lg
+        sourceSize: Qt.size(2 * width, 2 * height)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
       }
 
       Column {
         width: parent.width - (image.visible ? image.width + parent.spacing : 0)
-        spacing: 4
+        spacing: Theme.sp.xs
 
-        Text {
+        Label {
           width: parent.width
           text: card.notif?.summary ?? ""
-          textFormat: Text.PlainText
-          color: card.low ? Theme.fg4 : Theme.fg0
-          font.family: Theme.font
+          color: card.low ? Theme.textMid : Theme.textHi
           font.pixelSize: Theme.fontSize
           font.bold: true
           wrapMode: Text.Wrap
           maximumLineCount: 2
-          elide: Text.ElideRight
-          renderType: Text.NativeRendering
         }
 
-        Text {
+        Label {
           visible: text !== ""
           width: parent.width
           text: (card.notif?.body ?? "").replace(/\n/g, "<br>")
           textFormat: Text.StyledText
-          color: card.low ? Theme.fg4 : Theme.fg1
-          linkColor: Theme.blueB
-          font.family: Theme.font
-          font.pixelSize: Theme.textMd
+          color: card.low ? Theme.textMid : Theme.textBody
+          linkColor: Theme.bright(Theme.blue)
           wrapMode: Text.Wrap
           maximumLineCount: card.popup ? 4 : 12
-          elide: Text.ElideRight
           lineHeight: 1.1
-          renderType: Text.NativeRendering
           onLinkActivated: link => Qt.openUrlExternally(link)
         }
 
@@ -181,33 +168,17 @@ Rectangle {
     Flow {
       visible: card.buttons.length > 0
       width: parent.width
-      spacing: 6
+      spacing: Theme.sp.sm
       Repeater {
         model: card.buttons
-        Rectangle {
+        Button {
           required property var modelData
-          width: label.implicitWidth + 24
-          height: 26
-          color: btn.containsMouse ? Theme.bg2 : Theme.bg1
-          Behavior on color { ColorAnimation { duration: 100 } }
-          Text {
-            id: label
-            anchors.centerIn: parent
-            text: modelData.text
-            color: Theme.fg1
-            font.family: Theme.font
-            font.pixelSize: Theme.textSm
-            font.bold: true
-            renderType: Text.NativeRendering
-          }
-          MouseArea {
-            id: btn
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: {
-              modelData.invoke()
-              if (!card.notif?.resident) card.notif?.dismiss()
-            }
+          size: Theme.ctl.sm
+          raised: !card.popup
+          text: modelData.text
+          onClicked: {
+            modelData.invoke()
+            if (!card.notif?.resident) card.notif?.dismiss()
           }
         }
       }
@@ -219,16 +190,17 @@ Rectangle {
   Rectangle {
     id: timeLeft
     readonly property int total: card.popup && card.notif ? Notifs.timeout(card.notif) : 0
+    property real progress: 1
     visible: total > 0
     anchors.bottom: parent.bottom
-    anchors.bottomMargin: Theme.border
-    x: 3
-    height: 2
-    width: (card.width - 3 - Theme.border) * progress
-    color: card.accent
-    opacity: 0.6
-    property real progress: 1
+    anchors.bottomMargin: Theme.line
+    x: Theme.stripe
+    height: Theme.line
+    width: card.width - x - Theme.line
+    color: Theme.alpha(card.accent, 0.6)
+    transform: Scale { xScale: timeLeft.progress }
 
+    // (time, not motion: it runs with reduced motion too)
     NumberAnimation on progress {
       id: countdown
       running: timeLeft.total > 0
