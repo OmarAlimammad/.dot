@@ -1,5 +1,9 @@
 // Menu.qml — the menu window for every mode in Menus.qml (rofi's job before).
-// A search field and a list (a grid for emoji), centered on the screen.
+// A search field and a list (a grid for emoji), dropping down from under the
+// clock. Hyprland slides it in from the top of the screen (layerrules.lua),
+// behind the bar: the bar is on the overlay layer, the menu on the top one.
+// Over a fullscreen window (no bar then) the menu takes the overlay layer,
+// or the window would hide it.
 //
 //   type          search            Enter / click   choose
 //   ↑ ↓  Tab      move              Esc             back / close
@@ -19,12 +23,33 @@ PanelWindow {
   screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
           ?? Quickshell.screens[0]
 
-  anchors { top: true; bottom: true; left: true; right: true }
-  exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.layer: WlrLayer.Overlay
+  // Only as big as the card can get, centered under the bar (4px gap, like
+  // the settings panel): Hyprland slides the whole window, so it mustn't
+  // cover the screen. One fixed size while open (the card shrinks inside
+  // it as you type: resizing the surface every frame makes it jump); only
+  // the card takes clicks.
+  // Over a fullscreen window the bar is hidden but keeps its space (see
+  // Bar.qml): the menu ignores that space and goes up to the top, as when
+  // SUPER + B hides the bar.
+  readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
+  anchors.top: true
+  margins.top: 4
+  exclusionMode: fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
+  exclusiveZone: 0
+  WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top
   WlrLayershell.namespace: "quickshell-menu"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+  implicitWidth: 720                 // the widest mode (keybinds)
+  implicitHeight: card.maxH
   color: "transparent"
+  mask: Region { item: card }
+
+  // Click outside (anywhere else, the bar too): close.
+  HyprlandFocusGrab {
+    active: true
+    windows: [win]
+    onCleared: Menus.close()
+  }
 
   readonly property var items: Menus.items
   readonly property int rowH: Menus.mode === "clipboard" ? 46 : 40
@@ -67,21 +92,15 @@ PanelWindow {
     if (!it.act()) Menus.close()
   }
 
-  // Click outside the card: close.
-  MouseArea {
-    anchors.fill: parent
-    onClicked: Menus.close()
-  }
-
   Rectangle {
     id: card
     width: Menus.width
     // the card's top stays put while the list shrinks as you type
-    readonly property int maxH: search.height + (Menus.grid ? gridHeight : Menus.lines * (win.rowH + 4)) + 2 * 10 + 30
+    // the tallest it gets: every row (or the whole grid) showing
+    readonly property int maxH: search.height + (Menus.grid ? gridHeight : Menus.lines * (win.rowH + 4) - 4 + 20) + 2 * Theme.border
     // emoji: 10 padding, 6 rows of 50, 8 gap, the name line, 12 padding
     readonly property int gridHeight: 10 + 6 * 50 + 8 + nameLine.implicitHeight + 12
     x: Math.round((parent.width - width) / 2)
-    y: Math.round((parent.height - maxH) / 2)
     height: body.implicitHeight + Theme.border * 2
     color: Theme.barBg
     border.width: Theme.border
@@ -90,11 +109,10 @@ PanelWindow {
     // swallow clicks so they don't close the menu
     MouseArea { anchors.fill: parent }
 
+    // fades in like the settings panel (Hyprland does the slide)
     opacity: 0
-    scale: 0.97
-    Component.onCompleted: { opacity = 1; scale = 1 }
-    Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    Component.onCompleted: opacity = 1
+    Behavior on opacity { NumberAnimation { duration: 160 } }
     Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
     Column {
@@ -283,6 +301,9 @@ PanelWindow {
         renderType: Text.NativeRendering
       }
     }
+
+    // accent line along the top, like the settings panel
+    Rectangle { width: parent.width; height: Theme.border; color: Theme.yellow }
 
     // Keep the grid's selection in view.
     Connections {

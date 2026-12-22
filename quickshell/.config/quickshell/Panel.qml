@@ -15,9 +15,13 @@ PanelWindow {
 
   anchors { top: true; right: true }
   margins { top: 4; right: 4 }
-  exclusionMode: ExclusionMode.Normal
+  // Over a fullscreen window the bar is hidden but keeps its space (Bar.qml):
+  // ignore that space and go up to the top, as when SUPER + B hides the bar.
+  readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
+  exclusionMode: fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
   exclusiveZone: 0
-  WlrLayershell.layer: WlrLayer.Top
+  // and over the fullscreen window, like the menus
+  WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top
   WlrLayershell.namespace: "quickshell-notifications"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 

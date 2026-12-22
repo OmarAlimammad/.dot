@@ -15,7 +15,10 @@ PanelWindow {
 
   anchors { top: true; right: true }
   margins { top: 4; right: 4 }          // Hyprland's gaps_out
-  exclusionMode: ExclusionMode.Normal
+  // Over a fullscreen window the bar is hidden but keeps its space (Bar.qml):
+  // ignore that space and go up to the top, as when SUPER + B hides the bar.
+  readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
+  exclusionMode: fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
   exclusiveZone: 0                      // sit under the bar, take no space
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.namespace: "quickshell-notifications"
