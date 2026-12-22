@@ -134,8 +134,7 @@ The binds follow a few rules, so most of them can be guessed:
 - Apps and window actions sit under the left hand.
 - Menus toggle: press the key again to close the open menu; another menu key switches to that menu.
   In a menu: type to search, ↑ ↓ / Tab / Ctrl+J K to move, Enter to choose, Esc or a click outside to close.
-  Apps you open most come first; recent emoji come first; the toggles menu stays open so you
-  can flip several; log out / reboot / shut down ask for a second Enter.
+  Apps you open most come first; recent emoji come first.
 
 They live in `hypr/.config/hypr/modules/binds.lua`. There are 5 numbered
 workspaces (`MAX_WS` in `modules/helpers.lua`) plus the scratchpad.
@@ -203,9 +202,9 @@ New columns open 95% wide.
 | `SUPER + Space` | switch keyboard layout us ↔ az |
 | `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` (and the clipboard) |
 | `ALT + Print` | screenshot a region to the clipboard only, no file |
-| `SUPER + CTRL + C` / `SUPER + CTRL + N` | caffeine (never dim, lock or sleep) / night light |
+| `SUPER + CTRL + C` / `SUPER + CTRL + N` | caffeine (never dim, lock or sleep) / night light (at the level picked last in the settings panel) |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
-| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) |
+| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) and how warm the night light is |
 | `SUPER + B` | show / hide the bar |
 | `SUPER + M` | notification history |
 
@@ -223,7 +222,7 @@ Do-not-disturb is the bell in the bar.
 | `modules/autostart.lua` | programs started at login |
 | `modules/env.lua` | environment variables |
 | `modules/look.lua` | gaps, borders, opacity, shadows, blur |
-| `modules/animations.lua` | animation curves and animations |
+| `modules/animations.lua` | window and workspace animations, on the same curves as quickshell's `Theme.qml` |
 | `modules/layouts.lua` | scrolling layout settings (dwindle/master as fallbacks) |
 | `modules/misc.lua` | wallpaper fallback, cursor, HDR |
 | `modules/input.lua` | keyboard, mouse, touchpad and gestures |
@@ -232,14 +231,14 @@ Do-not-disturb is the bell in the bar.
 | `modules/zoom.lua` | the screen zoom plugin |
 | `modules/binds.lua` | every keybind |
 | `modules/windowrules.lua` | window rules |
-| `modules/layerrules.lua` | layer rules (blur behind the bar, OSD, menus, notifications) |
+| `modules/layerrules.lua` | layer rules: blur behind everything quickshell draws, and no Hyprland animation on it (quickshell moves its own windows) |
 | `scripts/lock.sh` | lock the screen: quickshell's lock screen, or hyprlock if quickshell isn't running |
 | `hyprlock.conf` | the fallback lock screen (clock, date, password box, keyboard layout) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
-| `wallpaper.png` | the wallpaper: a pixel-art night shrine (autostart and the lock screen use it) |
+| `wallpaper.png` | the wallpaper: a crescent Earth on dark gray (autostart and the lock screen use it) |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell's OSD); `osd.sh show` for the toggles |
 | `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
-| `scripts/sunset.sh` | night light toggle |
+| `scripts/sunset.sh` | night light: on / off, or `sunset.sh set <2000–6000>` for a level in K (remembered in `~/.local/state/night-light`) |
 | `scripts/grayscale.sh` | grayscale shader toggle |
 
 ### Rules worth knowing (in `modules/windowrules.lua`)
@@ -256,13 +255,23 @@ Do-not-disturb is the bell in the bar.
 
 ### The bar (quickshell)
 The bar has no background: everything sits straight on the wallpaper.
-Left: the scratchpad (Arch logo), workspaces (bright = has windows, dim = empty, aqua underline = current,
-red = something wants attention). Center: clock (hover for a calendar; wheel =
-month, right-click = year, middle-click = today). Right: the bell (only with
-notifications) · volume (wheel = ±1%, right-click = mute) · battery (a bolt while
-charging; yellow ≤ 30%, pulsing red ≤ 15%) · the gear at the edge (yellow while any
-toggle is on), with small dots between. Hover them for a card with the details.
+Each item keeps its own colour and brightens under the mouse.
+
+- **Left**: the scratchpad (Arch logo) and the workspaces (light = has windows, dim = empty,
+  aqua = current, red = something wants attention). The aqua line under the current one
+  glides and stretches to the next.
+- **Center**: the clock. Hover = the full date and time with seconds; click = the calendar
+  (wheel = month, right-click = year view, middle-click = today; click again, Esc or a
+  click elsewhere closes it).
+- **Right**: the bell (only with notifications) · volume (wheel = ±1%, right-click = mute) ·
+  battery (a bolt while charging; yellow ≤ 30%, pulsing red ≤ 15%) · the gear at the edge
+  (yellow while do not disturb, caffeine, night light or grayscale is on), with small dots between.
+
+Hover anything for a card with the details: one card, which glides from item to item.
 `SUPER + B` hides the bar (and brings it back).
+
+The settings panel, the notification history and the menus slide down from behind the bar.
+Every movement can turn around halfway, so toggling fast never jumps.
 
 **Settings panel**: `SUPER + S`, or click the gear, volume or battery and every control drops
 down in one place (`SettingsPanel.qml`):
@@ -271,13 +280,15 @@ down in one place (`SettingsPanel.qml`):
   to join it (a new one asks for its password), a device to connect or pair it; hover for
   disconnect / forget. `iwctl` and blueman are a button away.
 - do not disturb · caffeine · night light · grayscale · layout
-- volume (▾ = pick the output), microphone and brightness sliders; click an icon to mute
+- sliders: volume (▾ = pick the output), microphone, brightness, and night light (6000 K,
+  barely warm, to 2000 K; dragging it turns it on). Click an icon to mute, or to turn
+  night light on / off; the wheel works on all of them
 - Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
 - lock · suspend · log out · reboot · shut down (all but lock: click twice; the first click asks "Sure?")
 
 **Keyboard**: ↑ ↓ (or `j` `k`, Tab) move between rows and ← → (`h` `l`) along a row,
-with a yellow outline on what's chosen (from the first arrow press); Enter clicks it.
-On a slider ← → change it; on the volume Enter mutes and Space unfolds the outputs.
+with an aqua outline on what's chosen (from the first arrow press); Enter clicks it.
+On a slider ← → change it; Enter mutes (or turns night light on / off), and on the volume Space unfolds the outputs.
 Esc backs out of a "Sure?" or a password first, then closes.
 
 Click outside or press Esc to close. `qs ipc call settings toggle` (or
@@ -285,12 +296,19 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
 
 **Notifications** pop up top-right under the bar (newest on top) and stay in the
 history: the bell shows how many (click = the history panel,
-right-click = do not disturb). Click a notification for the app's own action,
+right-click = do not disturb). The stripe on the left is the urgency (dim = low, aqua = normal,
+red = critical), the line along the bottom the time left; hovering pauses it. Click a notification for the app's own action,
 right-click or × to dismiss it. Do not disturb keeps everything quiet except
 critical ones (low battery). `qs ipc call notifs panel` opens the panel from a keybind.
 
-It's QML in `quickshell/.config/quickshell/`, one file per module (`Bar.qml` lays them
-out, `Theme.qml` has the colours). Quickshell reloads itself when you save a file.
+**Screenshots**: `Print` freezes the screen: drag a region, click a window (the aqua border
+glides to the one under the mouse) or click the desktop for the whole screen. A preview card
+slides in at the bottom right: click opens the shot, drag it into an app, or delete it.
+
+It's QML in `quickshell/.config/quickshell/`. `Theme.qml` has every colour, size and duration;
+the shared pieces are `Button`, `Tile`, `Slider`, `Card`, `Icon`, `Label` …, `Reveal.qml`
+(opening and closing) and `DropPanel.qml` (the window of the panels and menus). Quickshell
+reloads itself when you save a file; if it doesn't notice, run `scripts/bar.sh`.
 Volume, battery, workspaces and Spotify come straight from PipeWire, UPower, Hyprland
 and MPRIS; the toggles are rechecked when a script runs `qs ipc call bar refresh`.
 
@@ -307,8 +325,8 @@ lock button all run `scripts/lock.sh`, which locks with quickshell's lock screen
   out shows too) pulls out of focus as it locks, and comes back into focus as it unlocks.
 - The clock and date; under them, the volume / brightness / toggle OSD while you
   press those keys (they keep working while locked).
-- The password field: a square per character; the border turns yellow while
-  typing, aqua while checking, red with a shake for a wrong password, green
+- The password field: a square per character; the border turns aqua while
+  typing and checking, red with a shake for a wrong password, green
   on the way in. The keyboard layout is on the right (`SUPER + Space` switches it).
   Under it: what's going on, including PAM's own messages (e.g. faillock's
   "account locked" after too many wrong passwords) and how many tries so far.
@@ -361,21 +379,34 @@ Everything uses gruvbox dark. If you add something, pick from here:
 Window borders are gruvbox gray: `#928374` on the focused window, `#3c3836` on the rest.
 
 What the colours mean, so new things fit in:
-- **yellow**: the accent: what's active or selected (the gear, the menu selection, the
-  prompt, the OSD border, the password field while typing)
-- **aqua**: where you are (the current workspace, the prompt's folder) and "working on it"
-- **red**: something's wrong (a wrong password, a low battery)
-- **orange**: media (Spotify), do-not-disturb and a failed command (the prompt) · **purple**: the time
-- **blue**: the battery · **green**: power saving, Wi-Fi / Bluetooth on, unlocked
+- **aqua**: the accent: what's active, selected or focused (the current workspace, the menu
+  selection, the keyboard outline, the password field while typing), and the prompt's folder
+- **red**: something's wrong or can't be undone (a wrong password, a critical battery, "Sure?")
+- **yellow**: a warning (a low battery, a toggle left on), and the prompt's Arch logo
+- **green**: it worked (unlocked, a screenshot saved)
 
-Text sizes come from the type scale in `Theme.qml` (`textXs` 11 … `display` 28),
-not from numbers in each file.
+Besides that, every feature has a hue of its own, for its number, icon, slider and tile
+(`hue` in `Theme.qml`):
+
+| Hue | Features |
+|---|---|
+| purple | clock, night light |
+| yellow | volume, caffeine |
+| blue | battery, Bluetooth, the balanced profile |
+| aqua | microphone, notifications, layout |
+| orange | brightness, Spotify, do not disturb, the performance profile |
+| green | Wi-Fi, the power saver profile |
+| red | the power buttons |
+
+The dark shade is the resting one, the bright shade is for hover and "on". Cards are `#282828`
+at 92% with blur behind them and a quiet `#3c3836` edge; what sits on a card steps up one
+background shade per level. Corners are square, like the windows.
 
 ---
 
 ## Tweaking
 
-All in `hypr/.config/hypr/modules/` (see "What's where"). Hyprland reloads automatically when you save.
+Windows and the layout: in `hypr/.config/hypr/modules/` (see "What's where"). Hyprland reloads automatically when you save.
 If something's wrong, a red bar at the top shows the error and line number.
 
 | I want… | Change |
@@ -390,6 +421,19 @@ If something's wrong, a red bar at the top shows the error and line number.
 | a different border | `general.col.active_border` |
 | horizontal workspace animation again | `workspaces` animation style `"slidefade 20%"`, gesture `direction = "horizontal"` |
 | dwindle permanently | `general.layout = "dwindle"` |
+| faster / slower window animations | `speed` in `animations.lua` (in 100 ms: 2.4 = 240 ms) |
+
+The bar, panels, menus, notifications and lock screen: in `quickshell/.config/quickshell/Theme.qml`.
+
+| I want… | Change |
+|---|---|
+| another colour for one feature | its line in `hue` |
+| another accent | `accent` and `accentDim` |
+| faster / slower animations | `dur` (ms); how they move is `ease` |
+| no animations | `qs ipc call motion toggle` (remembered; quickshell only, not Hyprland's windows) |
+| bigger / smaller text and icons | `textXs` 11 … `display` 28 |
+| more / less space | `sp` (2, 4, 8, 12, 16, 24) |
+| rounded corners | `radius`, `radiusSm` |
 
 Every keybind is a `bind(keys, action, "description")` line; the description is what
 `SUPER + /` shows. To validate a change before saving it, run the snippet with
@@ -446,6 +490,18 @@ git -C ~/.dot revert --no-edit pre-review..review  # undo all of it
 
 To go back to hyprlock alone without reverting anything, make `scripts/lock.sh`
 just `exec hyprlock`.
+
+### Undoing the Dec 22 redesign
+
+The new look of everything quickshell draws, and Hyprland's animations to match. Tag
+`pre-redesign` is everything just before, `redesign-done` the last commit of it, and
+each stage is its own commit:
+
+```sh
+git -C ~/.dot log --oneline pre-redesign..redesign-done            # the commits
+git -C ~/.dot revert --no-edit pre-redesign..redesign-done         # undo all of it
+hyprctl reload && ~/.config/hypr/scripts/bar.sh
+```
 
 ---
 
