@@ -1,6 +1,9 @@
-// Clock.qml — "Sunday 17:10", with a calendar card on hover.
-// Over the clock: wheel = previous / next month (or year), right-click = month /
-// year view, middle-click = back to today.
+// Clock.qml — "Sunday 17:10". Hover = the full date and time with running
+// seconds; click = open / close the calendar (Esc or a click elsewhere closes
+// it too).
+// With the calendar open, over the clock or the card: wheel = previous / next
+// month (or year), right-click = month / year view, middle-click = back to
+// today. Right-click with it closed opens the year view.
 
 import QtQuick
 import Quickshell
@@ -12,10 +15,31 @@ Module {
     id: clock
     precision: SystemClock.Minutes
   }
+  // ticks only while its card can be seen
+  SystemClock {
+    id: seconds
+    precision: SystemClock.Seconds
+    enabled: root.hovered || (Tips.open && Tips.current === root && !root.calendar)
+  }
 
   text: Qt.formatDateTime(clock.date, "dddd HH:mm")
   color: Theme.bright(Theme.hue.clock)
   hoverColor: Theme.textHi
+
+  readonly property bool pinned: Tips.pinned && Tips.current === root
+  pins: true
+  active: pinned
+
+  // What the card shows. It follows `pinned` as the card opens, not as it
+  // closes: the calendar stays a calendar on its way out.
+  property bool calendar: false
+  function pick() { if (Tips.open && Tips.current === root) calendar = Tips.pinned }
+  Connections {
+    target: Tips
+    function onOpenChanged() { root.pick() }
+    function onCurrentChanged() { root.pick() }
+    function onPinnedChanged() { if (Tips.pinned) root.pick() }
+  }
 
   property bool yearView: false
   property int shift: 0                 // months (month view) or years (year view)
@@ -23,14 +47,22 @@ Module {
   readonly property date shown: yearView ? new Date(base.getFullYear() + shift, 0, 1)
                                          : new Date(base.getFullYear(), base.getMonth() + shift, 1)
 
-  onWheelUp: shift -= 1
-  onWheelDown: shift += 1
-  onRightClicked: { yearView = !yearView; shift = 0 }
+  function toggle(year) {
+    if (!pinned) { shift = 0; yearView = year }
+    Tips.toggle(root)
+  }
+  onClicked: toggle(false)
+  onRightClicked: if (pinned) { yearView = !yearView; shift = 0 } else toggle(true)
   onMiddleClicked: shift = 0
-  // back to this month once the card is gone (not while it's leaving)
-  onHoveredChanged: if (hovered) { shift = 0; yearView = false }
+  onWheelUp: if (pinned) shift -= 1
+  onWheelDown: if (pinned) shift += 1
 
-  tipComponent: Component {
+  tipIcon: "\u{f0954}"
+  tipTitle: Qt.formatDateTime(seconds.date, "dd-MMM-yyyy dddd HH-mm-ss")
+  tipComponent: calendar ? card : null
+
+  Component {
+    id: card
     Tip {
       icon: "\u{f00ed}"
       hue: Theme.bright(Theme.hue.clock)

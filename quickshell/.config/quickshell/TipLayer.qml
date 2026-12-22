@@ -2,11 +2,13 @@
 // the module you hover, and glides (and changes size) to the next one.
 //
 // A window of its own as wide as the bar, so nothing resizes while it moves;
-// clicks go through. Its height only grows, when a taller card comes along.
+// clicks go through, except on a pinned card (the calendar). Its height only
+// grows, when a taller card comes along.
 
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 PanelWindow {
   id: win
@@ -16,13 +18,23 @@ PanelWindow {
 
   readonly property bool mine: Tips.current !== null && Tips.current.QsWindow.window === bar
   property Item module: null           // what the card shows
+  readonly property bool pinned: Tips.pinned && mine
+
+  // Pinned: a click anywhere but here and the bar closes it.
+  HyprlandFocusGrab {
+    active: win.pinned
+    windows: [win, win.bar]
+    onCleared: if (win.pinned) Tips.dismiss()
+  }
 
   anchors { top: true; left: true; right: true }
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: "quickshell-tip"
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-  mask: Region {}
+  WlrLayershell.keyboardFocus: pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+  mask: pinned ? onCard : nothing
+  Region { id: nothing }
+  Region { id: onCard; item: card }
   color: "transparent"
   visible: reveal.alive
 
@@ -84,8 +96,25 @@ PanelWindow {
     layer.enabled: reveal.moving        // native text doesn't scale cleanly
     layer.smooth: true
 
+    // Esc closes a pinned card; the mouse works on it as on its module
+    focus: true
+    Keys.onEscapePressed: Tips.dismiss()
+    MouseArea {
+      anchors.fill: parent
+      enabled: win.pinned
+      acceptedButtons: Qt.RightButton | Qt.MiddleButton
+      onClicked: e => e.button === Qt.RightButton ? win.module.rightClicked() : win.module.middleClicked()
+      property real acc: 0
+      onWheel: w => {
+        acc += w.angleDelta.y
+        while (acc >= 120) { acc -= 120; win.module.wheelUp() }
+        while (acc <= -120) { acc += 120; win.module.wheelDown() }
+      }
+    }
+
     Loader {
       id: body
+      onLoaded: if (win.settled) freshen.restart()
       x: Theme.sp.md
       y: Theme.sp.md
       sourceComponent: win.module ? (win.module.tipComponent ?? plain) : null
