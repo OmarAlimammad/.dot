@@ -33,7 +33,9 @@ PanelWindow {
   color: "transparent"
   mask: reveal.open ? onCard : nothing
   Region { id: nothing }
-  Region { id: onCard; item: card }
+  Region { id: onCard; item: hold }
+  // to the screen's edge: the gap there must not click the window behind
+  MouseArea { id: hold; x: card.x; width: win.width - x; height: card.height; acceptedButtons: Qt.AllButtons }
 
   FirstFrame { reveal: win.reveal }
 

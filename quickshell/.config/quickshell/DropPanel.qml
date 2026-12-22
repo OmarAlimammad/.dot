@@ -7,6 +7,8 @@
 // The window reaches the top of the screen and keeps one size, the tallest
 // the card can get: only the card moves and changes inside it. Clicks around
 // the card go through; a click elsewhere or Esc asks to close (`dismissed`).
+// The thin gaps to the bar and to the screen's edge belong to the panel: a
+// pointer that overshoots the card must not focus or click the window behind.
 //
 // Over a fullscreen window (no bar then) it takes the overlay layer, or the
 // window would hide it, and goes up to the top, as when SUPER + B hides the bar.
@@ -40,20 +42,20 @@ PanelWindow {
   readonly property int room: (screen?.height ?? 1080) - Theme.barHeight - 2 * Theme.gap
 
   anchors { top: true; right: !centered }
-  margins.right: centered ? 0 : Theme.gap
+  readonly property int edge: centered ? 0 : Theme.gap      // to the right of the card
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top
   WlrLayershell.namespace: "quickshell-" + name
   WlrLayershell.keyboardFocus: !reveal.open ? WlrKeyboardFocus.None
     : exclusive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
-  implicitWidth: cardWidth             // (the menus: their widest)
+  implicitWidth: cardWidth + edge      // (the menus: their widest)
   implicitHeight: Theme.barHeight + Theme.gap + Math.min(maxHeight, room)
   color: "transparent"
   // on its way out it's only a picture
   mask: reveal.open ? onCard : nothing
   Region { id: nothing }
-  Region { id: onCard; item: card }
+  Region { id: onCard; item: hold }
 
   HyprlandFocusGrab {
     active: win.reveal.open
@@ -67,9 +69,20 @@ PanelWindow {
     return Math.max(0, Math.min(1, (reveal.progress - from) / (1 - from)))
   }
 
+  // the card and the gaps around it
+  MouseArea {
+    id: hold
+    x: card.x
+    y: Math.min(card.y, win.top_ - Theme.gap)
+    width: card.width + win.edge
+    height: Math.max(0, card.y + card.height - y)
+    acceptedButtons: Qt.AllButtons
+    onWheel: w => w.accepted = true
+  }
+
   Card {
     id: card
-    x: Math.round((win.width - width) / 2)
+    x: Math.round((win.width - win.edge - width) / 2)
     width: win.cardWidth
     height: Math.min(win.cardHeight, win.room)
     y: Math.round(win.top_ - (win.top_ + height) * (1 - win.reveal.progress))

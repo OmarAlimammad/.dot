@@ -37,7 +37,8 @@ PanelWindow {
   Timer { id: leaving; interval: Theme.dur.exit + 50 }
 
   mask: Region { item: cards }
-  Item { id: cards; width: Theme.notifWidth; height: list.contentHeight }
+  // to the screen's edge: the gap there must not click the window behind
+  MouseArea { id: cards; width: win.off; height: list.contentHeight; acceptedButtons: Qt.AllButtons }
 
   ListView {
     id: list
