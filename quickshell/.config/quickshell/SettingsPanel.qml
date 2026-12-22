@@ -5,7 +5,7 @@
 //   power profile: saver | balanced | performance
 //   [ Wi-Fi ▾ ] [ Bluetooth ▾ ]         ▾ unfolds the networks / devices
 //   do not disturb · caffeine · night light · grayscale · layout
-//   volume ▾ (the outputs) · microphone · brightness
+//   volume ▾ (the outputs) · microphone · brightness · night light
 //   Spotify: cover, track, controls, seek bar, cava bars behind (MediaCard.qml)
 //   lock · suspend · log out · reboot · shut down (all but lock: click twice)
 //
@@ -171,6 +171,7 @@ DropPanel {
     }
     if (sourceReady) r.push({ id: "mic", n: 1, slider: true })
     if (Settings.brightness >= 0) r.push({ id: "bright", n: 1, slider: true })
+    r.push({ id: "night", n: 1, slider: true })
     if (Media.active) r.push({ id: "media", n: 3 })
     r.push({ id: "power", n: 5 })
     return r
@@ -192,6 +193,7 @@ DropPanel {
     if (row.id === "vol") setVolume((sinkReady ? sink.audio.volume : 0) + d * 0.05)
     else if (row.id === "mic") setMic((sourceReady ? source.audio.volume : 0) + d * 0.05)
     else if (row.id === "bright") Settings.setBrightness(Settings.brightness + d * 5)
+    else if (row.id === "night") Toggles.setNightWarmth(Toggles.nightWarmth + d * 0.05)
     else navC = Math.max(0, Math.min(row.n - 1, navC + d))
   }
   function activate(space) {
@@ -209,6 +211,7 @@ DropPanel {
     else if (id === "toggles") toggleActs[c]()
     else if (id === "vol") space ? Settings.unfold("output") : toggleMute()
     else if (id === "mic") toggleMic()
+    else if (id === "night") Toggles.toggleNight()
     else if (id === "media") media.act(c)
     else if (id === "power") Settings.power(powerItems[c].key, powerItems[c].cmd, powerItems[c].confirm)
   }
@@ -672,6 +675,19 @@ DropPanel {
             focused: panel.nf("bright")
             onMoved: v => Settings.setBrightness(v * 100)
             onDragged: down => Settings.dragging = down
+          }
+
+          // night light: how warm; the icon turns it on / off
+          Slider {
+            width: parent.width
+            icon: "\u{f0594}"
+            value: Toggles.nightWarmth
+            muted: !Toggles.night
+            label: Toggles.night ? Toggles.nightLevel + "K" : "off"
+            hue: Theme.hue.night
+            focused: panel.nf("night")
+            onMoved: v => Toggles.setNightWarmth(v)
+            onIconClicked: Toggles.toggleNight()
           }
         }
 

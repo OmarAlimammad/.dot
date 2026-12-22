@@ -8,7 +8,7 @@ pragma Singleton
 // while its window is shown, and SUPER + B hides the bar.
 //
 // Night light and grayscale are checked in one small shell: is hyprsunset
-// running, is a screen shader set.
+// running, is a screen shader set, and which level night light has.
 // The check reruns when a toggle script calls `qs ipc call bar refresh`, when
 // the bar starts, and every 30 s as a fallback. The layout needs no shell: it
 // comes from Hyprland's own workspace data.
@@ -39,6 +39,7 @@ Singleton {
   function toggleBar() { persist.bar = !persist.bar }
   readonly property bool caffeine: persist.caffeine
   property bool night: false
+  property int nightLevel: 3500      // K, the level picked last (sunset.sh keeps it)
   property bool grayscale: false
 
   function setCaffeine(on) {
@@ -50,6 +51,28 @@ Singleton {
   // Night light and grayscale: their scripts (they show the OSD and call
   // `qs ipc call bar refresh`). The layout: Hyprland's toggle_layout().
   function toggleNight() { Quickshell.execDetached([scripts + "sunset.sh"]) }
+  // The slider: 0 = 6000 K, barely warm … 1 = 2000 K. Turns it on if it's off.
+  // One change at a time; while one runs only the latest waits, so dragging
+  // never piles them up and the last one always goes.
+  readonly property real nightWarmth: (6000 - nightLevel) / 4000
+  property bool nightPending: false
+  function setNightWarmth(v) {
+    nightLevel = 6000 - Math.round(Math.max(0, Math.min(1, v)) * 40) * 100
+    night = true
+    nightPending = true
+    if (!nightSet.running) sendNight()
+  }
+  function sendNight() {
+    if (!nightPending) return
+    nightPending = false
+    nightSet.command = [scripts + "sunset.sh", "set", String(nightLevel)]
+    nightSet.running = true
+  }
+  Process {
+    id: nightSet
+    onExited: root.sendNight()
+  }
+
   function toggleGrayscale() { Quickshell.execDetached([scripts + "grayscale.sh"]) }
   function toggleLayout() {
     Quickshell.execDetached(["hyprctl", "eval", "toggle_layout()"])
@@ -89,13 +112,16 @@ Singleton {
     command: ["bash", "-c",
       'pgrep -x hyprsunset >/dev/null && echo 1 || echo 0; ' +
       's=$(hyprctl getoption decoration:screen_shader | awk \'/str:/ {print $2}\'); ' +
-      '[ -n "$s" ] && [ "$s" != "[[EMPTY]]" ] && echo 1 || echo 0']
+      '[ -n "$s" ] && [ "$s" != "[[EMPTY]]" ] && echo 1 || echo 0; ' +
+      '"$1" level', "check", root.scripts + "sunset.sh"]
     stdout: StdioCollector {
       onStreamFinished: {
         const v = text.trim().split("\n")
-        if (v.length === 2) {
-          root.night = v[0] === "1"
+        if (v.length === 3) {
           root.grayscale = v[1] === "1"
+          if (nightSet.running || root.nightPending) return     // being changed right now
+          root.night = v[0] === "1"
+          root.nightLevel = parseInt(v[2])
         }
       }
     }
