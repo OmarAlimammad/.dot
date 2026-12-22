@@ -23,7 +23,7 @@ Module {
   }
 
   text: Qt.formatDateTime(clock.date, "dddd HH:mm")
-  color: Theme.bright(Theme.hue.clock)
+  color: Theme.hue.clock
   hoverColor: Theme.textHi
 
   readonly property bool pinned: Tips.pinned && Tips.current === root
