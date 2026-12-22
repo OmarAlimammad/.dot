@@ -56,7 +56,7 @@ Singleton {
 
   Timer {
     id: later
-    interval: 120
+    interval: Theme.dur.exit + 120      // its way out, and a frame or two
     onTriggered: freeze.running = true
   }
 

@@ -5,7 +5,7 @@
 //   │ 󰄀 Saved · 1280 × 720  󰆴 │   = drop the file there; 󰆴 = delete it
 //   └──────────────────────────┘   (on hover)
 //
-// It goes away after 5 s (not while the pointer is on it); right-click
+// It slides in from the screen's edge (Reveal.qml) and goes away after 5 s (not while the pointer is on it); right-click
 // hides it at once.
 
 import QtQuick
@@ -16,19 +16,26 @@ import Quickshell.Hyprland
 PanelWindow {
   id: win
 
+  required property Reveal reveal
+
   screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
           ?? Quickshell.screens[0]
 
   anchors { bottom: true; right: true }
-  margins { bottom: 4; right: 4 }       // Hyprland's gaps_out
+  margins.bottom: Theme.gap             // Hyprland's gaps_out
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: "quickshell-shot-preview"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-  implicitWidth: card.width
+  implicitWidth: card.width + Theme.gap
   implicitHeight: card.height
   color: "transparent"
+  mask: reveal.open ? onCard : nothing
+  Region { id: nothing }
+  Region { id: onCard; item: card }
+
+  FirstFrame { reveal: win.reveal }
 
   readonly property int thumbW: 280
   // the shot fits in 280 × 180
@@ -38,7 +45,7 @@ PanelWindow {
   Timer {
     id: timeout
     interval: 5000
-    running: !hover.hovered && !drag.active
+    running: win.reveal.open && !hover.hovered && !drag.active
     onTriggered: Shot.previewing = false
   }
   // a new shot while the card is up: start the 5 s again
@@ -47,29 +54,28 @@ PanelWindow {
     function onSerialChanged() { timeout.restart() }
   }
 
-  Rectangle {
+  Card {
     id: card
-    width: win.thumbW + 2 * 10
-    height: column.implicitHeight + 2 * 10
-    color: Theme.barBg
-    border.width: Theme.border
-    border.color: hover.hovered ? Theme.bg2 : Theme.bg1
-    Behavior on border.color { ColorAnimation { duration: 120 } }
+    x: Math.round(win.width * (1 - win.reveal.progress))
+    width: win.thumbW + 2 * Theme.sp.md
+    height: column.implicitHeight + 2 * Theme.sp.md
+    border.color: hover.hovered ? Theme.controlHover : Theme.cardEdge
+    Behavior on border.color { CAnim {} }
 
     HoverHandler { id: hover }
 
     Column {
       id: column
-      x: 10
-      y: 10
-      spacing: 8
+      x: Theme.sp.md
+      y: Theme.sp.md
+      spacing: Theme.sp.sm
 
       // the shot
       Rectangle {
         id: thumb
         width: win.thumbW
         height: win.thumbH
-        color: Theme.bg0h
+        color: Theme.well
 
         Image {
           anchors.fill: parent
@@ -107,40 +113,41 @@ PanelWindow {
       // 󰄀 Saved · 1280 × 720                    󰆴
       Item {
         width: win.thumbW
-        height: 18
+        height: Theme.ctl.sm
 
-        Text {
+        Row {
           anchors.verticalCenter: parent.verticalCenter
-          text: "\u{f0100}  " + (Shot.shotClip ? "Copied" : "Copied & saved")
-                + "  ·  " + Shot.shotW + " × " + Shot.shotH
-          textFormat: Text.PlainText
-          color: Theme.fg1
-          font.family: Theme.font
-          font.pixelSize: Theme.textSm
-          font.bold: true
-          renderType: Text.NativeRendering
+          spacing: Theme.sp.sm
+          Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: "\u{f0100}"
+            color: Theme.ok
+          }
+          Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: Shot.shotClip ? "Copied" : "Copied & saved"
+            color: Theme.textHi
+            font.pixelSize: Theme.textSm
+            font.bold: true
+          }
+          Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: Shot.shotW + " × " + Shot.shotH
+            color: Theme.textLow
+            font.pixelSize: Theme.textSm
+          }
         }
 
-        Text {
+        Button {
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
           visible: !Shot.shotClip
-          text: "\u{f01b4}"
-          color: trash.containsMouse ? Theme.redB : Theme.fg4
+          size: Theme.ctl.sm
+          ghost: true
+          danger: true
+          icon: "\u{f01b4}"
           opacity: hover.hovered ? 1 : 0
-          Behavior on opacity { NumberAnimation { duration: 120 } }
-          font.family: Theme.font
-          font.pixelSize: Theme.iconSm
-          renderType: Text.NativeRendering
-
-          MouseArea {
-            id: trash
-            anchors.fill: parent
-            anchors.margins: -4
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: Shot.remove()
-          }
+          onClicked: Shot.remove()
         }
       }
     }

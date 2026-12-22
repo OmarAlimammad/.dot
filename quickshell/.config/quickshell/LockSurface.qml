@@ -76,25 +76,28 @@ Item {
     saturation: root.up ? -0.15 : 0
     // a slight zoom hides the blur's soft edges
     scale: root.up ? 1.06 : 1
-    Behavior on blur { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
-    Behavior on saturation { NumberAnimation { duration: 500 } }
-    Behavior on scale { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+    Behavior on blur { Anim { kind: "slow" } }
+    Behavior on saturation { Anim { kind: "slow" } }
+    Behavior on scale { Anim { kind: "slow" } }
   }
 
   Rectangle {
     anchors.fill: parent
     color: Theme.bg0h
     opacity: root.up ? 0.5 : 0
-    Behavior on opacity { NumberAnimation { duration: 400 } }
+    Behavior on opacity { Anim { kind: "slow" } }
   }
 
-  // ── everything on top fades and rises in together ─────────────────────────
+  // ── everything on top fades and rises in, quicker out than in ─────────────
   Item {
     id: content
     anchors.fill: parent
     opacity: root.up ? 1 : 0
-    transform: Translate { y: root.up ? 0 : 16 }
-    Behavior on opacity { NumberAnimation { duration: Lock.unlocking ? 250 : 400; easing.type: Easing.OutCubic } }
+    transform: Translate {
+      y: root.up ? 0 : 2 * Theme.rise
+      Behavior on y { Anim { kind: root.up ? "slow" : "exit" } }
+    }
+    Behavior on opacity { Anim { kind: root.up ? "slow" : "exit" } }
 
     // ── clock ───────────────────────────────────────────────────────────────
     SystemClock {
@@ -106,75 +109,51 @@ Item {
       id: clockBlock
       anchors.horizontalCenter: parent.horizontalCenter
       y: parent.height * 0.13
-      spacing: 2
+      spacing: Theme.sp.xxs
 
       Row {
         anchors.horizontalCenter: parent.horizontalCenter
         Repeater {
           model: [
-            { text: Qt.formatTime(clock.date, "HH"), color: Theme.fg0 },
-            { text: ":",                             color: Theme.purpleB },
-            { text: Qt.formatTime(clock.date, "mm"), color: Theme.fg0 },
+            { text: Qt.formatTime(clock.date, "HH"), color: Theme.textHi },
+            { text: ":",                             color: Theme.bright(Theme.hue.clock) },
+            { text: Qt.formatTime(clock.date, "mm"), color: Theme.textHi },
           ]
-          Text {
+          Label {
             required property var modelData
             text: modelData.text
             color: modelData.color
-            font.family: Theme.font
             font.pixelSize: Math.round(132 * root.scale_)
-            font.weight: Font.Bold
+            font.bold: true
+            renderType: Text.QtRendering
           }
         }
       }
 
-      Text {
+      Label {
         anchors.horizontalCenter: parent.horizontalCenter
         text: Qt.formatDate(clock.date, "dddd, d MMMM")
-        color: Theme.fg4
-        font.family: Theme.font
+        color: Theme.textMid
         font.pixelSize: Math.round(22 * root.scale_)
         font.letterSpacing: 1
       }
     }
 
     // ── volume / brightness / toggles (Osd.qml can't show over the lock) ────
-    Rectangle {
-      id: osd
+    OsdCard {
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.top: clockBlock.bottom
-      anchors.topMargin: 28
-      width: Math.max(260, osdLabel.implicitWidth + 2 * (15 + Theme.border))
-      height: osdLabel.implicitHeight + 2 * (10 + Theme.border)
-      color: Theme.barBg
-      opacity: Osd.shown && !root.preview ? 1 : 0    // the preview has the real one
+      anchors.topMargin: Theme.sp.xl
+      width: implicitWidth
+      height: implicitHeight
+      readonly property bool up: Osd.shown && !root.preview    // the preview has the real one
+      opacity: up ? 1 : 0
       visible: opacity > 0
-      Behavior on opacity { NumberAnimation { duration: 150 } }
-
-      Rectangle {
-        x: Theme.border
-        y: Theme.border
-        height: parent.height - 2 * Theme.border
-        width: Osd.value < 0 ? 0 : (parent.width - 2 * Theme.border) * Math.min(Osd.value, 100) / 100
-        color: Theme.bg2
-        Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+      transform: Translate {
+        y: up ? 0 : Theme.rise
+        Behavior on y { Anim { kind: up ? "enter" : "exit" } }
       }
-      Rectangle {
-        anchors.fill: parent
-        color: "transparent"
-        border.width: Theme.border
-        border.color: Theme.yellow
-      }
-      Text {
-        id: osdLabel
-        anchors.centerIn: parent
-        text: Osd.text
-        textFormat: Text.PlainText
-        color: Theme.fg1
-        font.family: Theme.font
-        font.pixelSize: Theme.textMd
-        font.bold: true
-        renderType: Text.NativeRendering
-      }
+      Behavior on opacity { Anim { kind: up ? "enter" : "exit" } }
     }
 
     // ── the password ────────────────────────────────────────────────────────
@@ -182,102 +161,76 @@ Item {
       id: auth
       anchors.horizontalCenter: parent.horizontalCenter
       y: parent.height * 0.52
-      spacing: 10
+      spacing: Theme.sp.md
 
-      Item {
+      Card {
         id: field
-        width: 360
-        height: 52
+        width: Theme.notifWidth
+        height: Theme.ctl.lg + Theme.sp.md
         transform: Translate { id: shake }
 
-        readonly property color accent: Lock.unlocking ? Theme.greenB
-          : Lock.checking ? Theme.aquaB
-          : Lock.messageIsError ? Theme.redB
-          : Lock.buffer !== "" ? Theme.yellowB
-          : Theme.bg2
+        readonly property bool idle: !Lock.unlocking && !Lock.checking && !Lock.messageIsError && Lock.buffer === ""
+        readonly property color state_: Lock.unlocking ? Theme.ok
+          : Lock.messageIsError && !Lock.checking ? Theme.crit
+          : idle ? Theme.controlHover : Theme.accent
+        border.color: state_
+        Behavior on border.color { CAnim {} }
 
-        Rectangle {
-          anchors.fill: parent
-          color: Theme.barBg
-          border.width: Theme.border
-          border.color: field.accent
-          Behavior on border.color { ColorAnimation { duration: 150 } }
-        }
-
-        Text {
-          x: 16
+        Icon {
+          x: Theme.sp.lg
           anchors.verticalCenter: parent.verticalCenter
-          text: Lock.unlocking ? "\u{f0fc6}" : "\u{f033e}"          // 󰿆 / 󰌾
-          color: field.accent === Theme.bg2 ? Theme.fg4 : field.accent
-          font.family: Theme.font
-          font.pixelSize: Theme.iconSm
-          renderType: Text.NativeRendering
-          Behavior on color { ColorAnimation { duration: 150 } }
+          glyph: Lock.unlocking ? "\u{f0fc6}" : "\u{f033e}"          // 󰿆 / 󰌾
+          color: field.idle ? Theme.textMid : field.state_
         }
 
         // one square per character, popping in as you type
         Row {
           id: dots
           anchors.centerIn: parent
-          spacing: 7
+          spacing: Theme.sp.sm
           Repeater {
             model: Math.min(Lock.buffer.length, 18)
             Rectangle {
-              width: 9
-              height: 9
-              color: Theme.fg1
+              width: Theme.sp.sm
+              height: width
+              color: Theme.textBody
               scale: 0
               Component.onCompleted: scale = 1
-              Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
+              Behavior on scale { Anim { kind: "pop" } }
             }
           }
           // while PAM checks, the dots breathe
           SequentialAnimation on opacity {
-            running: Lock.checking
+            running: Lock.checking && Theme.motion > 0
             loops: Animation.Infinite
-            NumberAnimation { to: 0.3; duration: 400; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 1; duration: 400; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 0.3; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
             onRunningChanged: if (!running) dots.opacity = 1
           }
         }
 
-        Text {
+        Label {
           anchors.centerIn: parent
           visible: Lock.buffer === "" && !Lock.checking && !Lock.unlocking
           text: "password"
-          color: Theme.gray
-          font.family: Theme.font
-          font.pixelSize: Theme.textMd
-          renderType: Text.NativeRendering
+          color: Theme.textLow
         }
 
         // keyboard layout (SUPER + Space switches it here too)
-        Rectangle {
+        Chip {
           anchors.right: parent.right
-          anchors.rightMargin: 10
+          anchors.rightMargin: Theme.sp.md
           anchors.verticalCenter: parent.verticalCenter
           visible: Lock.layout !== ""
-          width: layoutText.implicitWidth + 14
-          height: 22
-          color: Theme.bg1
-          Text {
-            id: layoutText
-            anchors.centerIn: parent
-            text: Lock.layout
-            color: Theme.fg4
-            font.family: Theme.font
-            font.pixelSize: Theme.textXs
-            font.bold: true
-            renderType: Text.NativeRendering
-          }
+          text: Lock.layout
         }
 
         SequentialAnimation {
           id: shakeAnim
-          NumberAnimation { target: shake; property: "x"; to: -12; duration: 45 }
-          NumberAnimation { target: shake; property: "x"; to: 10; duration: 70 }
-          NumberAnimation { target: shake; property: "x"; to: -6; duration: 60 }
-          NumberAnimation { target: shake; property: "x"; to: 3; duration: 50 }
+          NumberAnimation { target: shake; property: "x"; to: -12 * Theme.motion; duration: 45 }
+          NumberAnimation { target: shake; property: "x"; to: 10 * Theme.motion; duration: 70 }
+          NumberAnimation { target: shake; property: "x"; to: -6 * Theme.motion; duration: 60 }
+          NumberAnimation { target: shake; property: "x"; to: 3 * Theme.motion; duration: 50 }
           NumberAnimation { target: shake; property: "x"; to: 0; duration: 40 }
         }
         Connections {
@@ -287,199 +240,66 @@ Item {
       }
 
       // what's going on, always one line high so nothing jumps
-      Text {
+      Label {
         width: field.width
-        height: 18
+        height: Theme.sp.lg + Theme.sp.xxs
         horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideRight
         text: Lock.unlocking ? "welcome back"
             : Lock.checking ? "checking…"
             : Lock.message !== "" ? Lock.message + (Lock.messageIsError && Lock.failures > 1 ? "  ·  " + Lock.failures + " tries" : "")
             : root.preview ? "preview · Enter checks the password · Esc closes"
             : "Enter unlocks · Esc clears"
-        color: Lock.unlocking ? Theme.greenB
-             : Lock.checking ? Theme.aquaB
-             : Lock.messageIsError ? Theme.redB
-             : Lock.message !== "" ? Theme.fg4
-             : Theme.bg4
-        font.family: Theme.font
+        color: Lock.unlocking ? Theme.ok
+             : Lock.checking ? Theme.accent
+             : Lock.messageIsError ? Theme.crit
+             : Lock.message !== "" ? Theme.textMid
+             : Theme.textLow
         font.pixelSize: Theme.textSm
-        renderType: Text.NativeRendering
+        Behavior on color { CAnim {} }
       }
     }
 
     // ── Spotify ─────────────────────────────────────────────────────────────
-    // Spotify only reports the position when asked
-    Timer {
-      running: Media.playing
-      repeat: true
-      interval: 1000
-      onTriggered: Media.player.positionChanged()
-    }
-
-    Rectangle {
-      id: media
+    MediaCard {
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.top: auth.bottom
-      anchors.topMargin: 36
+      anchors.topMargin: Theme.sp.xl
       width: field.width
-      height: 76
-      color: Theme.barBg
+      color: Theme.card
       visible: Media.active
-      clip: true
-
-      // accent line along the top, orange like the panel's Spotify card
-      Rectangle { width: parent.width; height: Theme.border; color: Theme.orange }
-
-      Rectangle {
-        id: cover
-        x: 10
-        anchors.verticalCenter: parent.verticalCenter
-        width: 56
-        height: 56
-        color: Theme.bg2
-        Text {
-          anchors.centerIn: parent
-          visible: art.status !== Image.Ready
-          text: "\u{f075a}"
-          color: Theme.bg4
-          font.family: Theme.font
-          font.pixelSize: Theme.iconLg
-          renderType: Text.NativeRendering
-        }
-        Image {
-          id: art
-          anchors.fill: parent
-          source: Media.player?.trackArtUrl ?? ""
-          fillMode: Image.PreserveAspectCrop
-          asynchronous: true
-          sourceSize.width: 112
-          sourceSize.height: 112
-        }
-      }
-
-      Column {
-        anchors.left: cover.right
-        anchors.leftMargin: 12
-        anchors.right: controls.left
-        anchors.rightMargin: 8
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 3
-        Text {
-          width: parent.width
-          text: Media.player?.trackTitle ?? ""
-          elide: Text.ElideRight
-          color: Theme.fg0
-          font.family: Theme.font
-          font.pixelSize: Theme.textMd
-          font.bold: true
-          renderType: Text.NativeRendering
-        }
-        Text {
-          width: parent.width
-          text: Media.player?.trackArtist ?? ""
-          elide: Text.ElideRight
-          color: Theme.fg4
-          font.family: Theme.font
-          font.pixelSize: Theme.textSm
-          renderType: Text.NativeRendering
-        }
-        Text {
-          visible: (Media.player?.length ?? 0) > 0
-          text: Media.time(Media.player?.position ?? 0) + " / " + Media.time(Media.player?.length ?? 0)
-          color: Theme.gray
-          font.family: Theme.font
-          font.pixelSize: Theme.textXs
-          renderType: Text.NativeRendering
-        }
-      }
-
-      Row {
-        id: controls
-        anchors.right: parent.right
-        anchors.rightMargin: 8
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
-        Repeater {
-          model: [
-            { icon: "\u{f04ae}", act: () => Media.player.previous() },
-            { icon: Media.playing ? "\u{f03e4}" : "\u{f040a}", act: () => Media.player.togglePlaying(), big: true },
-            { icon: "\u{f04ad}", act: () => Media.player.next() },
-          ]
-          Rectangle {
-            required property var modelData
-            width: 32
-            height: 32
-            color: mediaMouse.containsMouse ? Theme.bg2 : "transparent"
-            Text {
-              anchors.centerIn: parent
-              text: parent.modelData.icon
-              color: parent.modelData.big ? Theme.orangeB : Theme.fg1
-              font.family: Theme.font
-              font.pixelSize: parent.modelData.big ? Theme.iconLg : Theme.iconSm
-              renderType: Text.NativeRendering
-            }
-            MouseArea {
-              id: mediaMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: parent.modelData.act()
-            }
-          }
-        }
-      }
-
-      // progress along the bottom
-      Rectangle {
-        anchors.bottom: parent.bottom
-        width: parent.width
-        height: 2
-        color: Theme.bg2
-        Rectangle {
-          height: parent.height
-          width: (Media.player?.length ?? 0) > 0
-                 ? Math.min(1, Media.player.position / Media.player.length) * parent.width : 0
-          color: Theme.orangeB
-        }
-      }
     }
 
     // ── bottom left: battery · notifications · since when ──────────────────
     Row {
       anchors.left: parent.left
       anchors.bottom: parent.bottom
-      anchors.margins: 24
-      spacing: 18
+      anchors.margins: Theme.sp.xl
+      height: Theme.ctl.lg
+      spacing: Theme.sp.lg
 
       Repeater {
         model: [
           { show: Power.present, icon: Power.icon, text: Power.capacity + "%",
-            color: Power.critical ? Theme.redB : Power.warning ? Theme.yellowB : Theme.blueB },
-          { show: Notifs.history.length > 0, icon: "\u{f009a}", text: String(Notifs.history.length),
-            color: Notifs.dnd ? Theme.orangeB : Theme.fg4 },
+            color: Power.critical ? Theme.crit : Power.warning ? Theme.warn : Theme.bright(Theme.hue.battery) },
+          { show: Notifs.history.length > 0, icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}", text: String(Notifs.history.length),
+            color: Theme.bright(Notifs.dnd ? Theme.hue.dnd : Theme.hue.notifs) },
           { show: true, icon: "\u{f033e}", text: "since " + Qt.formatTime(Lock.since, "HH:mm"),
-            color: Theme.gray },
+            color: Theme.textLow },
         ]
         Row {
           required property var modelData
           visible: modelData.show
-          spacing: 7
-          Text {
+          height: parent.height
+          spacing: Theme.sp.sm
+          Icon {
             anchors.verticalCenter: parent.verticalCenter
-            text: parent.modelData.icon
+            glyph: parent.modelData.icon
             color: parent.modelData.color
-            font.family: Theme.font
-            font.pixelSize: Theme.iconSm
-            renderType: Text.NativeRendering
           }
-          Text {
+          Label {
             anchors.verticalCenter: parent.verticalCenter
             text: parent.modelData.text
-            color: Theme.fg4
-            font.family: Theme.font
-            font.pixelSize: Theme.textMd
-            renderType: Text.NativeRendering
+            color: Theme.textMid
           }
         }
       }
@@ -493,8 +313,8 @@ Item {
       id: powerButtons
       anchors.right: parent.right
       anchors.bottom: parent.bottom
-      anchors.margins: 24
-      spacing: 6
+      anchors.margins: Theme.sp.xl
+      spacing: Theme.sp.sm
 
       Repeater {
         model: [
@@ -502,41 +322,23 @@ Item {
           { key: "reboot",   icon: "\u{f0709}", title: "Reboot",    cmd: ["systemctl", "reboot"] },
           { key: "shutdown", icon: "\u{f0425}", title: "Shut down", cmd: ["systemctl", "poweroff"] },
         ]
-        Rectangle {
+        Button {
           id: button
           required property var modelData
           readonly property bool asking: content.asking === modelData.key
-          width: 40
-          height: 40
-          color: asking ? Qt.rgba(251 / 255, 73 / 255, 52 / 255, 0.2)
-               : powerMouse.containsMouse ? Theme.bg1 : Theme.barBg
-          border.width: asking ? Theme.border : 0
-          border.color: Theme.redB
-
-          Text {
-            anchors.centerIn: parent
-            text: button.modelData.icon
-            color: button.asking ? Theme.redB : powerMouse.containsMouse ? Theme.fg1 : Theme.fg4
-            font.family: Theme.font
-            font.pixelSize: Theme.iconSm
-            renderType: Text.NativeRendering
-          }
-
-          MouseArea {
-            id: powerMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-              if (button.asking) {
-                content.asking = ""
-                Quickshell.execDetached(button.modelData.cmd)
-              } else {
-                content.asking = button.modelData.key
-                askTimeout.restart()
-              }
-              root.forceActiveFocus()
+          size: Theme.ctl.lg
+          icon: modelData.icon
+          on: asking
+          hue: Theme.hue.power
+          onClicked: {
+            if (asking) {
+              content.asking = ""
+              Quickshell.execDetached(modelData.cmd)
+            } else {
+              content.asking = modelData.key
+              askTimeout.restart()
             }
+            root.forceActiveFocus()
           }
         }
       }

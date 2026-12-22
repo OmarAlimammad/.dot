@@ -194,7 +194,7 @@ Singleton {
   readonly property QtObject ease: QtObject {
     readonly property var standard: [0.2, 0, 0, 1, 1, 1]        // state changes
     readonly property var decel: [0.2, 0.8, 0.2, 1, 1, 1]       // enter
-    readonly property var accel: [0.3, 0, 0.8, 0.15, 1, 1]      // exit (Hyprland's emphAccel)
+    readonly property var accel: [0.3, 0, 0.8, 0.15, 1, 1]      // exit (Hyprland's "accel")
     readonly property var pop: [0.3, 1.4, 0.5, 1, 1, 1]         // a slight overshoot, small things only
     readonly property var trail: [0.3, 0.45, 0.2, 1, 1, 1]       // slow to leave: the back edge of what stretches
   }

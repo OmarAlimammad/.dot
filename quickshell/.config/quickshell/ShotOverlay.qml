@@ -8,8 +8,8 @@
 //   Esc / right-click     cancel
 //
 // A loupe next to the cursor magnifies the pixels under it, 8×, unsmoothed,
-// for exact edges. The rest of the screen is dimmed; the pick has a yellow
-// border, like the OSD.
+// for exact edges. The rest of the screen is dimmed; the pick has an aqua
+// border, which glides from window to window (a region follows the mouse).
 
 import QtQuick
 import Quickshell
@@ -79,24 +79,36 @@ PanelWindow {
   }
 
   // the dimming: four bands around the pick (or the whole screen)
-  readonly property color shade: Qt.rgba(0, 0, 0, 0.45)
-  readonly property var hole: pick ?? { x: 0, y: 0, w: 0, h: 0 }
-  Rectangle { color: win.shade; x: 0; y: 0; width: win.width; height: win.hole.y }
-  Rectangle { color: win.shade; x: 0; y: win.hole.y + win.hole.h; width: win.width; height: win.height - y }
-  Rectangle { color: win.shade; x: 0; y: win.hole.y; width: win.hole.x; height: win.hole.h }
-  Rectangle { color: win.shade; x: win.hole.x + win.hole.w; y: win.hole.y; width: win.width - x; height: win.hole.h }
+  readonly property color shade: Theme.alpha(Theme.bg0h, 0.55)
+  readonly property var goal: pick ?? { x: 0, y: 0, w: width, h: height }
+  // Only what you see glides; a click takes `pick` itself.
+  QtObject {
+    id: hole
+    property real x: win.goal.x
+    property real y: win.goal.y
+    property real r: win.goal.x + win.goal.w        // right and bottom edge
+    property real b: win.goal.y + win.goal.h
+    Behavior on x { enabled: !win.dragging; Anim {} }
+    Behavior on y { enabled: !win.dragging; Anim {} }
+    Behavior on r { enabled: !win.dragging; Anim {} }
+    Behavior on b { enabled: !win.dragging; Anim {} }
+  }
+  Rectangle { color: win.shade; x: 0; y: 0; width: win.width; height: hole.y }
+  Rectangle { color: win.shade; x: 0; y: hole.b; width: win.width; height: win.height - y }
+  Rectangle { color: win.shade; x: 0; y: hole.y; width: hole.x; height: hole.b - hole.y }
+  Rectangle { color: win.shade; x: hole.r; y: hole.y; width: win.width - x; height: hole.b - hole.y }
 
   // the pick's border, just outside it (inside it at the screen's edges)
   Rectangle {
-    visible: win.pick !== null && win.hole.w > 0 && win.hole.h > 0
-    readonly property int b: Theme.border
-    x: Math.max(0, win.hole.x - b)
-    y: Math.max(0, win.hole.y - b)
-    width: Math.min(win.width, win.hole.x + win.hole.w + b) - x
-    height: Math.min(win.height, win.hole.y + win.hole.h + b) - y
+    visible: win.pick !== null && hole.r > hole.x && hole.b > hole.y
+    readonly property int edge: Theme.line
+    x: Math.max(0, hole.x - edge)
+    y: Math.max(0, hole.y - edge)
+    width: Math.min(win.width, hole.r + edge) - x
+    height: Math.min(win.height, hole.b + edge) - y
     color: "transparent"
-    border.width: b
-    border.color: Theme.yellow
+    border.width: edge
+    border.color: Theme.accent
   }
 
   // ── the mouse and the keys ────────────────────────────────────────────────
@@ -166,7 +178,7 @@ PanelWindow {
   Column {
     id: loupe
     visible: win.inside
-    spacing: 4
+    spacing: Theme.sp.xs
 
     readonly property int zoom: 8
     readonly property int cells: 15                   // pixels across
@@ -176,15 +188,15 @@ PanelWindow {
     y: win.my + 24 + height > win.height ? win.my - 24 - height : win.my + 24
 
     Rectangle {
-      width: loupe.size + 2 * Theme.border
+      width: loupe.size + 2 * Theme.line
       height: width
       color: Theme.bg0h
-      border.width: Theme.border
-      border.color: Theme.bg2
+      border.width: Theme.line
+      border.color: Theme.controlHover
 
       Item {
-        x: Theme.border
-        y: Theme.border
+        x: Theme.line
+        y: Theme.line
         width: loupe.size
         height: loupe.size
         clip: true
@@ -211,19 +223,18 @@ PanelWindow {
           height: width
           color: "transparent"
           border.width: 1
-          border.color: Theme.fg0
+          border.color: Theme.textHi
         }
       }
     }
 
     // what you'd take: "firefox  1280 × 720", or the region's size
-    Rectangle {
-      width: label.implicitWidth + 16
-      height: label.implicitHeight + 8
-      color: Theme.barBg
+    Card {
+      width: label.implicitWidth + 2 * Theme.sp.md
+      height: Theme.ctl.sm + Theme.sp.xs
       visible: win.pick !== null
 
-      Text {
+      Label {
         id: label
         anchors.centerIn: parent
         text: {
@@ -232,12 +243,9 @@ PanelWindow {
           const size = Math.round(p.w * win.ratio) + " × " + Math.round(p.h * win.ratio)
           return win.what !== "" ? win.what + "  " + size : size
         }
-        textFormat: Text.PlainText
-        color: Theme.fg1
-        font.family: Theme.font
+        color: Theme.textHi
         font.pixelSize: Theme.textSm
         font.bold: true
-        renderType: Text.NativeRendering
       }
     }
   }

@@ -78,9 +78,10 @@ ShellRoot {
     model: Shot.picking ? Quickshell.screens : []
     ShotOverlay {}
   }
+  Reveal { id: shotReveal; open: Shot.previewing; waits: true }
   LazyLoader {
-    active: Shot.previewing
-    ShotPreview {}
+    active: shotReveal.alive
+    ShotPreview { reveal: shotReveal }
   }
 
   IpcHandler {
