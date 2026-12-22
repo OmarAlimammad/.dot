@@ -69,8 +69,11 @@ Singleton {
   // ── roles: surfaces, deepest first ────────────────────────────────────────
   // Every floating card (panels, menus, tooltips, OSD, notifications) is the
   // same glass: bg0 at 92%, Hyprland blurs what's behind (layerrules.lua).
-  // What sits on a card steps up one shade per level; no borders.
+  // Its edge is a quiet 2px bg1, like an unfocused window's, or a card over a
+  // dark window would have no outline. What sits on a card steps up one shade
+  // per level, without borders.
   readonly property color card: alpha(bg0, 0.92)
+  readonly property color cardEdge: bg1
   readonly property color well: alpha(bg0h, 0.7)     // sunk into a card (unfolded lists)
   readonly property color control: bg1                // a button, tile or field at rest
   readonly property color controlHover: bg2
@@ -109,6 +112,7 @@ Singleton {
     readonly property color grayscale: theme.fg4
     readonly property color layout: theme.aqua
     readonly property color power: theme.red
+    readonly property color notifs: theme.aqua
     readonly property color saver: theme.green
     readonly property color balanced: theme.blue
     readonly property color performance: theme.orange
@@ -152,9 +156,10 @@ Singleton {
 
   readonly property int line: 2         // focus rings, underlines, meters
   readonly property int barHeight: 30   // the bar's window (content is 28)
+  readonly property int barContent: barHeight - line
   readonly property int border: 2       // the old name for `line`
   readonly property int pad: sp.sm      // left / right padding of every bar module
-  readonly property int gap: sp.xs      // between floating cards and the screen edge (gaps_out 8 / 2)
+  readonly property int gap: sp.xs      // between floating cards and the bar / screen edges
 
   // Off toggles in the controls drawer
   readonly property real dim: 0.3
@@ -173,18 +178,21 @@ Singleton {
     readonly property int exit: Math.round(160 * theme.motion)    // … and going
     readonly property int list: Math.round(220 * theme.motion)    // list add / remove / move
     readonly property int slow: Math.round(420 * theme.motion)    // the lock screen
+    readonly property int breath: 700                             // half a breath of an alarm (critical battery)
     readonly property int stagger: Math.round(16 * theme.motion)  // per row in a panel (≤ 6 rows)
   }
 
   readonly property QtObject ease: QtObject {
     readonly property var standard: [0.2, 0, 0, 1, 1, 1]        // state changes
-    readonly property var decel: [0.05, 0.7, 0.1, 1, 1, 1]      // enter (Hyprland's emphDecel)
-    readonly property var accel: [0.3, 0, 0.8, 0.15, 1, 1]      // exit (emphAccel)
-    readonly property real overshoot: 1.3                       // Easing.OutBack, small things only
+    readonly property var decel: [0.2, 0.8, 0.2, 1, 1, 1]       // enter
+    readonly property var accel: [0.3, 0, 0.8, 0.15, 1, 1]      // exit (Hyprland's emphAccel)
+    readonly property var pop: [0.3, 1.4, 0.5, 1, 1, 1]         // a slight overshoot, small things only
+    readonly property var trail: [0.3, 0.45, 0.2, 1, 1, 1]       // slow to leave: the back edge of what stretches
   }
 
   // How far a popup travels and how much it grows while it comes in
   readonly property int rise: 8
+  readonly property int tipDelay: 350   // hovering this long shows a tooltip
   readonly property real grow: 0.96
 
   function toggleMotion() { persist.reduceMotion = !persist.reduceMotion }

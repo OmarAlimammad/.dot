@@ -1,155 +1,92 @@
-// Tip.qml — a tooltip card under a bar module:
+// Tip.qml — what's inside a tooltip card (the card itself: TipLayer.qml):
 //
-//   ┌───────────────────────────┐  accent line on top (the module's colour)
-//   │ 󰕾  Speakers               │  icon + title
-//   │ ▬▬▬▬▬▬▬▬▬▬▬───────        │  meter (optional, 0 … 1)
-//   │ Output    Built-in Audio  │  rows: label / value
-//   └───────────────────────────┘
+//   󰕾  Speakers                  icon (in the module's hue) + title
+//   ▬▬▬▬▬▬▬▬▬▬▬───────           meter (optional, 0 … 1)
+//   Output    Built-in Audio     rows: label / value
 //
-// Anything put inside it goes under the rows (the calendar).
-// Fades and slides in.
+// or plain lines. Anything put inside it goes under them (the calendar).
+// Long text is cut off with an ellipsis, so the card never gets silly.
 
 import QtQuick
-import Quickshell
 
-PopupWindow {
+Column {
   id: tip
 
-  required property Item target
   property string icon: ""
   property string title: ""
-  property color accent: Theme.fg4
-  property string text: ""
+  property color hue: Theme.textMid
+  property var lines: []
   property real meter: -1
-  property color meterColor: accent
   property var rows: []          // [[label, value], …]
   default property alias content: extra.data
 
-  // Centered under the target, 6px below the bar.
-  anchor.item: target
-  anchor.rect.x: 0
-  anchor.rect.y: 0
-  anchor.rect.width: target.width
-  anchor.rect.height: target.height + Theme.border + 6
-  anchor.edges: Edges.Bottom
-  anchor.gravity: Edges.Bottom
+  readonly property int maxText: 320
 
-  implicitWidth: card.width
-  implicitHeight: card.height + 6     // room for the slide
-  color: "transparent"
-  visible: true
+  spacing: Theme.sp.sm
 
-  Component.onCompleted: Tips.opened()
-  Component.onDestruction: Tips.closed()
-
-  Rectangle {
-    id: card
-    width: Math.max(170, body.contentWidth + 2 * 14)
-    height: body.implicitHeight + 2 * 11 + 2
-    color: Theme.bg0
-    border.width: Theme.border
-    border.color: Theme.bg1
-
-    opacity: 0
-    y: -6
-    Component.onCompleted: { opacity = 1; y = 0 }
-    Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-    Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-    // accent line along the top
-    Rectangle {
-      width: parent.width
-      height: Theme.border
-      color: tip.accent
+  Row {
+    visible: tip.title !== ""
+    spacing: Theme.sp.sm
+    Icon {
+      visible: tip.icon !== ""
+      anchors.verticalCenter: parent.verticalCenter
+      glyph: tip.icon
+      color: tip.hue
     }
+    Label {
+      anchors.verticalCenter: parent.verticalCenter
+      width: Math.min(implicitWidth, tip.maxText)
+      text: tip.title
+      color: Theme.textHi
+      font.pixelSize: Theme.fontSize
+      font.bold: true
+    }
+  }
 
-    Column {
-      id: body
-      x: 14
-      y: 11 + 2
-      spacing: 7
-
-      // The widest of the text parts: the meter stretches to it.
-      readonly property real contentWidth: Math.max(142,
-        header.visible ? header.implicitWidth : 0,
-        txt.visible ? txt.implicitWidth : 0,
-        grid.visible ? grid.implicitWidth : 0,
-        extra.visible ? extra.implicitWidth : 0)
-
-      Row {
-        id: header
-        visible: tip.title !== ""
-        spacing: 8
-        Text {
-          visible: tip.icon !== ""
-          text: tip.icon
-          color: tip.accent
-          font.family: Theme.font
-          font.pixelSize: Theme.iconSm
-          anchors.verticalCenter: parent.verticalCenter
-          renderType: Text.NativeRendering
-        }
-        Text {
-          text: tip.title
-          textFormat: Text.PlainText
-          color: Theme.fg0
-          font.family: Theme.font
-          font.pixelSize: Theme.fontSize
-          font.bold: true
-          anchors.verticalCenter: parent.verticalCenter
-          renderType: Text.NativeRendering
-        }
-      }
-
-      Text {
-        id: txt
-        visible: tip.text !== ""
-        text: tip.text
-        textFormat: Text.PlainText
-        color: Theme.fg1
-        font.family: Theme.font
-        font.pixelSize: Theme.textMd
-        lineHeight: 1.15
-        renderType: Text.NativeRendering
-      }
-
-      Meter {
-        visible: tip.meter >= 0
-        width: body.contentWidth
-        value: tip.meter
-        fill: tip.meterColor
-      }
-
-      Grid {
-        id: grid
-        visible: tip.rows.length > 0
-        columns: 2
-        columnSpacing: 18
-        rowSpacing: 3
-        Repeater {
-          model: tip.rows.length * 2
-          Text {
-            required property int index
-            readonly property bool isLabel: index % 2 === 0
-            text: tip.rows[Math.floor(index / 2)][index % 2] ?? ""
-            textFormat: Text.PlainText
-            color: isLabel ? Theme.gray : Theme.fg1
-            font.family: Theme.font
-            font.pixelSize: Theme.textMd
-            font.bold: !isLabel
-            renderType: Text.NativeRendering
-          }
-        }
-      }
-
-      Item {
-        id: extra
-        visible: children.length > 0
-        implicitWidth: childrenRect.width
-        implicitHeight: childrenRect.height
-        width: implicitWidth
-        height: implicitHeight
+  Column {
+    visible: tip.lines.length > 0
+    spacing: Theme.sp.xs
+    Repeater {
+      model: tip.lines
+      Label {
+        required property string modelData
+        width: Math.min(implicitWidth, tip.maxText)
+        text: modelData
+        color: Theme.textMid
       }
     }
+  }
+
+  Meter {
+    visible: tip.meter >= 0
+    width: Math.max(implicitWidth, grid.visible ? grid.implicitWidth : 0)
+    value: tip.meter
+    fill: tip.hue
+  }
+
+  Grid {
+    id: grid
+    visible: tip.rows.length > 0
+    columns: 2
+    columnSpacing: Theme.sp.lg
+    rowSpacing: Theme.sp.xs
+    Repeater {
+      model: tip.rows.length * 2
+      Label {
+        required property int index
+        readonly property bool isLabel: index % 2 === 0
+        width: Math.min(implicitWidth, isLabel ? 120 : 220)
+        text: tip.rows[Math.floor(index / 2)]?.[index % 2] ?? ""
+        color: isLabel ? Theme.textLow : Theme.textBody
+        font.bold: !isLabel
+      }
+    }
+  }
+
+  Item {
+    id: extra
+    visible: children.length > 0
+    implicitWidth: childrenRect.width
+    implicitHeight: childrenRect.height
   }
 }

@@ -1,4 +1,4 @@
-// Month.qml — one month of the clock's calendar. Today is an aqua square,
+// Month.qml — one month of the clock's calendar. Today is an accent square,
 // weekends are a shade dimmer, the days around the month are faint.
 
 import QtQuick
@@ -10,7 +10,7 @@ Column {
   required property int month        // 0 … 11
   property bool showTitle: true
   property bool showYear: true
-  readonly property date today: new Date()
+  property date today: new Date()     // the clock passes its own, so midnight moves it
 
   // Sunday or Monday first, from the locale (Qt: Monday = 1 … Sunday = 7)
   readonly property int firstDow: Qt.locale().firstDayOfWeek % 7
@@ -18,20 +18,17 @@ Column {
   readonly property int lead: (new Date(year, month, 1).getDay() - firstDow + 7) % 7
   readonly property int days: new Date(year, month + 1, 0).getDate()
   readonly property int cells: Math.ceil((lead + days) / 7) * 7
-  readonly property int cell: 26
+  readonly property int cell: Theme.sp.xl + Theme.sp.xxs
 
-  spacing: 4
+  spacing: Theme.sp.xs
 
-  Text {
+  Label {
     visible: root.showTitle
     width: grid.width
     horizontalAlignment: Text.AlignHCenter
     text: Qt.locale().standaloneMonthName(root.month) + (root.showYear ? " " + root.year : "")
-    color: Theme.yellow
-    font.family: Theme.font
-    font.pixelSize: Theme.textMd
+    color: Theme.bright(Theme.hue.clock)
     font.bold: true
-    renderType: Text.NativeRendering
   }
 
   Grid {
@@ -42,17 +39,15 @@ Column {
 
     Repeater {
       model: 7
-      Text {
+      Label {
         required property int index
         width: root.cell
-        height: 20
+        height: Theme.ctl.sm
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         text: Qt.locale().standaloneDayName((root.firstDow + index) % 7, Locale.ShortFormat).substr(0, 2)
-        color: Theme.gray
-        font.family: Theme.font
+        color: Theme.textLow
         font.pixelSize: Theme.textSm
-        renderType: Text.NativeRendering
       }
     }
 
@@ -67,20 +62,18 @@ Column {
           && d.getMonth() === root.today.getMonth() && d.getFullYear() === root.today.getFullYear()
 
         width: root.cell
-        height: 22
-        color: isToday && inMonth ? Theme.aquaB : "transparent"
+        height: Theme.ctl.sm
+        color: isToday && inMonth ? Theme.accent : "transparent"
+        radius: Theme.radiusSm
 
-        Text {
+        Label {
           anchors.centerIn: parent
           text: parent.d.getDate()
           color: parent.isToday && parent.inMonth ? Theme.bg0
                : !parent.inMonth ? Theme.bg2
-               : parent.weekend ? Theme.fg4
-               : Theme.fg1
-          font.family: Theme.font
-          font.pixelSize: Theme.textMd
+               : parent.weekend ? Theme.textMid
+               : Theme.textBody
           font.bold: parent.isToday && parent.inMonth
-          renderType: Text.NativeRendering
         }
       }
     }

@@ -12,6 +12,7 @@
 //   bar refresh / toggle
 //   caffeine state / toggle / set <true|false>
 //   settings toggle / unfold <wifi|bluetooth|output>
+//   motion state / toggle / reduce <true|false>   reduced motion (Theme.qml)
 //   lock lock / preview             the lock screen (Lock.qml)
 //   shot take <region|window|screen|clip>   a screenshot (Shot.qml)
 
@@ -90,6 +91,14 @@ ShellRoot {
     function clear(): void { Notifs.clearAll() }
     function dismiss(): void { Notifs.dismissLatest() }
     function restore(): void { Notifs.restore() }
+  }
+
+  // reduced motion: every animation off (kept across restarts)
+  IpcHandler {
+    target: "motion"
+    function state(): string { return Theme.reduceMotion ? "reduced" : "full" }
+    function toggle(): void { Theme.toggleMotion() }
+    function reduce(on: bool): void { Theme.setReduceMotion(on) }
   }
 
   // caffeine from a keybind or a script

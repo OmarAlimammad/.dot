@@ -1,16 +1,17 @@
-// Separator.qml — a small dim dot between the right-hand modules.
+// Separator.qml — a small dim square between the right-hand modules.
 
 import QtQuick
 
 Item {
-  implicitWidth: 4 + 2 * Theme.pad
-  implicitHeight: Theme.barHeight - Theme.border
+  implicitWidth: dot.width + 2 * Theme.pad
+  implicitHeight: Theme.barContent
 
   Rectangle {
+    id: dot
     anchors.centerIn: parent
-    width: 4
-    height: 4
-    radius: 2
+    width: Theme.sp.xs
+    height: width
+    radius: Theme.radiusSm
     color: Theme.bg3
   }
 }

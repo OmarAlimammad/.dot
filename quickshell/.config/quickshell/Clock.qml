@@ -1,4 +1,4 @@
-// Clock.qml — "Sunday 17:10" with a calendar card.
+// Clock.qml — "Sunday 17:10", with a calendar card on hover.
 // Over the clock: wheel = previous / next month (or year), right-click = month /
 // year view, middle-click = back to today.
 
@@ -14,7 +14,8 @@ Module {
   }
 
   text: Qt.formatDateTime(clock.date, "dddd HH:mm")
-  color: Theme.purple
+  color: Theme.bright(Theme.hue.clock)
+  hoverColor: Theme.textHi
 
   property bool yearView: false
   property int shift: 0                 // months (month view) or years (year view)
@@ -26,13 +27,13 @@ Module {
   onWheelDown: shift += 1
   onRightClicked: { yearView = !yearView; shift = 0 }
   onMiddleClicked: shift = 0
-  onHoveredChanged: if (!hovered) { shift = 0; yearView = false }
+  // back to this month once the card is gone (not while it's leaving)
+  onHoveredChanged: if (hovered) { shift = 0; yearView = false }
 
   tipComponent: Component {
     Tip {
-      target: root
       icon: "\u{f00ed}"
-      accent: Theme.purpleB
+      hue: Theme.bright(Theme.hue.clock)
       // Month view: the month's own heading is enough; year view: the year.
       title: root.yearView ? String(root.shown.getFullYear()) : ""
 
@@ -49,6 +50,7 @@ Module {
       month: root.shown.getMonth()
       showTitle: true
       showYear: true
+      today: clock.date
     }
   }
 
@@ -56,8 +58,8 @@ Module {
     id: yearCal
     Grid {
       columns: 3
-      columnSpacing: 18
-      rowSpacing: 10
+      columnSpacing: Theme.sp.lg
+      rowSpacing: Theme.sp.md
       Repeater {
         model: 12
         Month {
@@ -65,6 +67,7 @@ Module {
           year: root.shown.getFullYear()
           month: index
           showYear: false
+          today: clock.date
         }
       }
     }

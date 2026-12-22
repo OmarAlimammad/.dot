@@ -7,16 +7,20 @@ Rectangle {
   id: root
 
   property real value: 0
-  property color fill: Theme.fg4
+  property color fill: Theme.textMid
 
-  implicitWidth: 142
-  implicitHeight: 4
-  color: Theme.bg2
+  implicitWidth: 144
+  implicitHeight: Theme.sp.xs
+  color: Theme.track
 
   Rectangle {
     height: parent.height
-    width: parent.width * Math.max(0, Math.min(1, root.value))
+    width: parent.width
     color: root.fill
-    Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    // scaled, not resized: nothing is laid out again while it moves
+    transform: Scale {
+      xScale: Math.max(0, Math.min(1, root.value))
+      Behavior on xScale { Anim {} }
+    }
   }
 }

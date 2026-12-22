@@ -1,6 +1,12 @@
-// Module.qml — one bar module: a bold label (optionally with an icon in front)
-// with 8px padding on each side, mouse buttons and the wheel, and a tooltip
-// card (Tip.qml) on hover.
+// Module.qml — one bar module: an optional glyph, the bold text and an
+// optional small glyph after it, 8px of padding on each side,
+// mouse buttons, the wheel, and a tooltip on hover (TipLayer.qml).
+//
+//   rest      its hue
+//   hover     the hue's bright twin
+//   pressed   shrinks a little
+//   active    a line along the bottom, like the active workspace's
+//   dimmed    40% (nothing to show or control right now)
 
 import QtQuick
 import Quickshell
@@ -8,26 +14,31 @@ import Quickshell
 Item {
   id: root
 
+  property string icon: ""
   property string text: ""
-  property string icon: ""            // drawn before the text, same colour
-  property color color: Theme.fg1
-  property real textOpacity: 1
+  property string mark: ""            // a small glyph after the text (charging)
+  property color color: Theme.textBody
+  property color hoverColor: Theme.bright(color)
   property int padLeft: Theme.pad
   property int padRight: Theme.pad
-  property int minWidth: 0            // wider than the text: the text is centered
+  property int minWidth: 0            // wider than the content: it's centred
+  property string reserve: ""         // keep at least this text's width (no jitter)
+  property bool active: false
+  property bool dimmed: false
+  property bool iconTurned: false     // the gear
 
-  // The tooltip card (see Tip.qml). Nothing set = no tooltip.
+  // The tooltip. Nothing set = none.
   property string tipTitle: ""
   property string tipIcon: ""
-  property color tipAccent: color
-  property string tip: ""             // plain text
+  property color tipHue: hoverColor
+  property var tipLines: []
   property real tipMeter: -1
   property var tipRows: []
-  // A whole custom tooltip (a Component making a Tip): replaces the above.
-  property Component tipComponent: null
-  readonly property bool hasTip: tipComponent !== null || tipTitle !== "" || tip !== ""
+  property Component tipComponent: null   // a whole custom Tip instead
+  readonly property bool hasTip: tipComponent !== null || tipTitle !== ""
 
   readonly property bool hovered: mouse.containsMouse
+  readonly property color shownColor: hovered ? hoverColor : color
 
   signal clicked()
   signal rightClicked()
@@ -35,39 +46,71 @@ Item {
   signal wheelUp()
   signal wheelDown()
 
-  implicitWidth: visible ? Math.max(minWidth, row.implicitWidth + padLeft + padRight) : 0
-  implicitHeight: Theme.barHeight - Theme.border
+  implicitWidth: Math.max(minWidth, row.implicitWidth + padLeft + padRight)
+  implicitHeight: Theme.barContent
 
   Row {
     id: row
     x: root.minWidth > 0 ? Math.round((root.width - implicitWidth) / 2) : root.padLeft
     anchors.verticalCenter: parent.verticalCenter
-    spacing: 5
-    opacity: root.textOpacity
-    Behavior on opacity { NumberAnimation { duration: 150 } }
+    spacing: Theme.sp.xs
+    opacity: root.dimmed ? Theme.disabled : 1
+    scale: mouse.pressed ? 0.92 : 1
+    layer.enabled: scale !== 1          // native text doesn't scale cleanly
+    layer.smooth: true
+    Behavior on opacity { Anim {} }
+    Behavior on scale { Anim { kind: "hover" } }
 
-    Text {
+    Icon {
       visible: root.icon !== ""
-      text: root.icon
-      color: root.color
-      font.family: Theme.font
-      font.pixelSize: Theme.fontSize
       anchors.verticalCenter: parent.verticalCenter
-      renderType: Text.NativeRendering
-      Behavior on color { ColorAnimation { duration: 150 } }
+      glyph: root.icon
+      size: Theme.fontSize
+      bold: true
+      color: root.shownColor
+      turns: root.iconTurned || rotation !== 0
+      rotation: root.iconTurned ? 60 : 0
+      Behavior on rotation { Anim { kind: "enter" } }
     }
 
-    Text {
+    Label {
       visible: root.text !== ""
+      anchors.verticalCenter: parent.verticalCenter
+      width: Math.max(implicitWidth, root.reserve !== "" ? Math.ceil(room.advanceWidth) : 0)
+      horizontalAlignment: Text.AlignRight
+      elide: Text.ElideNone
       text: root.text
-      textFormat: Text.PlainText
-      color: root.color
-      font.family: Theme.font
+      color: root.shownColor
       font.pixelSize: Theme.fontSize
       font.bold: true
+      Behavior on color { CAnim {} }
+      TextMetrics {
+        id: room
+        font { family: Theme.font; pixelSize: Theme.fontSize; bold: true }
+        text: root.reserve
+      }
+    }
+
+    Icon {
+      visible: root.mark !== ""
       anchors.verticalCenter: parent.verticalCenter
-      renderType: Text.NativeRendering
-      Behavior on color { ColorAnimation { duration: 150 } }
+      glyph: root.mark
+      size: Theme.textMd
+      color: root.shownColor
+    }
+  }
+
+  // active: the line grows from the middle
+  Rectangle {
+    anchors.bottom: parent.bottom
+    x: root.padLeft - Theme.sp.xs
+    width: root.width - root.padLeft - root.padRight + 2 * Theme.sp.xs
+    height: Theme.line
+    color: root.color
+    transform: Scale {
+      origin.x: (root.width - root.padLeft - root.padRight) / 2 + Theme.sp.xs
+      xScale: root.active ? 1 : 0
+      Behavior on xScale { Anim {} }
     }
   }
 
@@ -78,10 +121,9 @@ Item {
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
     onClicked: e => {
-      tipDelay.stop(); tipLoader.active = false   // the click opens something: out of its way
       if (e.button === Qt.RightButton) root.rightClicked()
       else if (e.button === Qt.MiddleButton) root.middleClicked()
-      else root.clicked()
+      else { Tips.dismiss(); root.clicked() }
     }
 
     // One step per notch; a touchpad adds up its small deltas first.
@@ -93,33 +135,8 @@ Item {
     }
 
     onContainsMouseChanged: {
-      if (containsMouse) { tipDelay.interval = Tips.delay; tipDelay.restart() }
-      else { tipDelay.stop(); tipLoader.active = false; acc = 0 }
-    }
-  }
-
-  Timer {
-    id: tipDelay
-    // no tooltips over the settings panel (it shows all of it anyway)
-    onTriggered: tipLoader.active = root.hasTip && !Settings.open
-  }
-
-  LazyLoader {
-    id: tipLoader
-    active: false
-    component: root.tipComponent ?? cardTip
-  }
-
-  Component {
-    id: cardTip
-    Tip {
-      target: root
-      icon: root.tipIcon
-      title: root.tipTitle
-      accent: root.tipAccent
-      text: root.tip
-      meter: root.tipMeter
-      rows: root.tipRows
+      if (containsMouse) Tips.enter(root)
+      else { Tips.exit(root); acc = 0 }
     }
   }
 }

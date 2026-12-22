@@ -27,14 +27,18 @@ Module {
     }
   }
 
-  text: capacity + (charging ? " \u{f0e7}" : "")
-  color: critical ? Theme.fg0
-       : warning ? Theme.yellowB
-       : plugged ? Theme.blueB
-       : Theme.blue
+  text: Power.present ? capacity : "–"
+  reserve: critical ? "" : "00"       // centred in its red box
+  mark: charging ? "\u{f0241}" : ""
+  dimmed: !Power.present
+  color: critical ? Theme.textHi
+       : warning ? Theme.warn
+       : plugged ? Theme.bright(Theme.hue.battery)
+       : Theme.hue.battery
+  hoverColor: critical || warning ? color : Theme.bright(Theme.hue.battery)
 
   tipIcon: Power.icon
-  tipAccent: critical ? Theme.redB : warning ? Theme.yellowB : Theme.blueB
+  tipHue: critical ? Theme.crit : warning ? Theme.warn : Theme.bright(Theme.hue.battery)
   tipTitle: "Battery · " + capacity + "%"
   tipMeter: capacity / 100
   tipRows: {
@@ -46,20 +50,24 @@ Module {
     return r
   }
 
-  // Critical: a red background that breathes in and out.
+  // Critical: a red background that breathes in and out (steady with reduced
+  // motion, still while the bar is hidden).
   Rectangle {
     id: pulse
+    readonly property bool breathing: root.critical && root.visible && Toggles.bar && Theme.motion > 0
     z: -1
-    width: parent.width - 8
-    height: parent.height
-    color: Theme.redB
-    opacity: 0
+    anchors.fill: parent
+    anchors.leftMargin: Theme.sp.xs
+    anchors.rightMargin: Theme.sp.xs
+    radius: Theme.radiusSm
+    color: Theme.red
+    opacity: root.critical ? 0.9 : 0
     SequentialAnimation on opacity {
-      running: root.critical
+      running: pulse.breathing
       loops: Animation.Infinite
-      NumberAnimation { to: 0.9; duration: 600; easing.type: Easing.InOutSine }
-      NumberAnimation { to: 0.25; duration: 600; easing.type: Easing.InOutSine }
-      onRunningChanged: if (!running) pulse.opacity = 0
+      NumberAnimation { to: 0.35; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
+      NumberAnimation { to: 0.9; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
+      onRunningChanged: if (!running) pulse.opacity = Qt.binding(() => root.critical ? 0.9 : 0)
     }
   }
 

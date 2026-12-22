@@ -3,17 +3,22 @@
 //   hover, state, list   standard curve
 //   enter                decelerating
 //   exit                 accelerating, shorter
-//   pop                  state duration, a small overshoot (small things only)
+//   pop                  state duration, a slight overshoot (small things only)
+//   trail                enter duration, slow to leave (the workspace line)
 
 import QtQuick
 
 NumberAnimation {
   property string kind: "state"
 
-  duration: kind === "pop" ? Theme.dur.state : (Theme.dur[kind] ?? Theme.dur.state)
-  easing.type: kind === "pop" ? Easing.OutBack : Easing.BezierSpline
-  easing.overshoot: Theme.ease.overshoot
+  duration: kind === "pop" ? Theme.dur.state
+          : kind === "trail" ? Theme.dur.enter
+          : (Theme.dur[kind] ?? Theme.dur.state)
+  // (a bezierCurve always sets the type to BezierSpline: no OutBack here)
+  easing.type: Easing.BezierSpline
   easing.bezierCurve: kind === "enter" ? Theme.ease.decel
                     : kind === "exit" ? Theme.ease.accel
+                    : kind === "pop" ? Theme.ease.pop
+                    : kind === "trail" ? Theme.ease.trail
                     : Theme.ease.standard
 }

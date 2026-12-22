@@ -19,7 +19,10 @@ PanelWindow {
   color: "transparent"
 
   WlrLayershell.namespace: "quickshell"
-  visible: Toggles.bar                // SUPER + B
+  // SUPER + B: the content slides off the top first, then the window goes
+  // (and the windows below take its space).
+  Reveal { id: reveal; open: Toggles.bar }
+  visible: reveal.alive
   // The overlay layer, above the menus (top layer): they slide in from the
   // top of the screen behind the bar.
   WlrLayershell.layer: WlrLayer.Overlay
@@ -32,13 +35,18 @@ PanelWindow {
   mask: fullscreen ? nothing : null
   Region { id: nothing }
 
+  // the tooltip card, shared by all the modules
+  TipLayer { bar: bar }
+
   // No background: the modules sit straight on the wallpaper.
 
   Item {
     id: content
     visible: !bar.fullscreen
-    anchors { top: parent.top; left: parent.left; right: parent.right }
-    height: Theme.barHeight - Theme.border
+    width: parent.width
+    height: Theme.barContent
+    y: -height * (1 - reveal.progress)
+    opacity: reveal.progress
 
     Row {
       anchors.left: parent.left
@@ -53,8 +61,7 @@ PanelWindow {
     Row {
       anchors.right: parent.right
       height: parent.height
-      Inbox { id: inbox }
-      Separator { visible: inbox.visible }
+      Inbox {}
       Volume {}
       Separator {}
       Battery {}

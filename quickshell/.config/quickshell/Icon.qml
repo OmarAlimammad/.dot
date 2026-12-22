@@ -12,6 +12,7 @@ Item {
   property color color: Theme.textMid
   property bool bold: false
   property bool animateColor: true
+  property bool turns: false            // it rotates: drawn smooth, not pixel-snapped
 
   implicitWidth: Math.max(size, Math.ceil(metrics.tightBoundingRect.width))
   implicitHeight: size
@@ -25,14 +26,17 @@ Item {
   Text {
     id: label
     readonly property rect box: metrics.tightBoundingRect
-    x: Math.round(root.width / 2 - (box.x + box.width / 2))
-    y: Math.round(root.height / 2 - (baselineOffset + box.y + box.height / 2))
+    readonly property real cx: root.width / 2 - (box.x + box.width / 2)
+    readonly property real cy: root.height / 2 - (baselineOffset + box.y + box.height / 2)
+    x: root.turns ? cx : Math.round(cx)
+    y: root.turns ? cy : Math.round(cy)
     text: root.glyph
     color: root.color
     font.family: Theme.font
     font.pixelSize: root.size
     font.bold: root.bold
-    renderType: Text.NativeRendering
+    renderType: root.turns ? Text.QtRendering : Text.NativeRendering
+    antialiasing: root.turns
     Behavior on color { enabled: root.animateColor; CAnim {} }
   }
 }

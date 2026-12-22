@@ -53,9 +53,11 @@ Item {
   Row {
     id: row
     anchors.centerIn: parent
-    spacing: Theme.sp.sm - 2
+    spacing: Theme.sp.sm
     scale: root.pressed ? 0.96 : 1
     Behavior on scale { Anim { kind: "hover" } }
+    layer.enabled: scale !== 1          // native text doesn't scale cleanly
+    layer.smooth: true
 
     Icon {
       visible: root.icon !== ""
