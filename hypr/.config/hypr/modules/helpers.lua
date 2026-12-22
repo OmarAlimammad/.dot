@@ -59,7 +59,7 @@ hl.on("workspace.active", refresh_layout_icon)
 -- So: entering scratch slides down from above (correct), leaving it fades.
 SCRATCH = "name:scratch"
 MAX_WS  = 5   -- numbered workspaces 1 … MAX_WS; nothing goes past it
-local WORKSPACE_ANIM = { leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutExpo", style = "slidefadevert 20%" }
+local WORKSPACE_ANIM = { leaf = "workspaces", enabled = true, speed = 3, bezier = "decel", style = "slidefadevert 20%" }
 
 function on_scratch()
   local ws = hl.get_active_workspace()
@@ -68,7 +68,7 @@ end
 
 function go(target)
   if on_scratch() then
-    hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutExpo", style = "fade" })
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "decel", style = "fade" })
     hl.dispatch(hl.dsp.focus({ workspace = target }))
     hl.animation(WORKSPACE_ANIM)
   else
