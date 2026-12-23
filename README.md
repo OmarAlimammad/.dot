@@ -202,6 +202,7 @@ New columns open 95% wide.
 | `SUPER + Space` | switch keyboard layout us ↔ az |
 | `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` (and the clipboard) |
 | `ALT + Print` | screenshot a region to the clipboard only, no file |
+| `SUPER + Print` | screenshot, then draw on it before it's copied and saved |
 | `SUPER + CTRL + C` / `SUPER + CTRL + N` | caffeine (never dim, lock or sleep) / night light (at the level picked last in the settings panel) |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
 | `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) and how warm the night light is |
@@ -303,7 +304,14 @@ critical ones (low battery). `qs ipc call notifs panel` opens the panel from a k
 
 **Screenshots**: `Print` freezes the screen: drag a region, click a window (the aqua border
 glides to the one under the mouse) or click the desktop for the whole screen. A preview card
-slides in at the bottom right: click opens the shot, drag it into an app, or delete it.
+slides in at the bottom right: click opens the shot, drag it into an app, draw on it (the
+pencil), or delete it.
+
+**Drawing on a screenshot**: `SUPER + Print`, or the pencil on the preview card (that saves a
+second file, `…-edited.png`; the first one stays). Arrow `A`, box `R`, pen `P`, marker `H`,
+text `T`, blur `B`, numbers `N`, move `V`; `1`-`8` the colour, `[` `]` or the wheel the size,
+`Shift` straight or square, `Ctrl + Z` / `Ctrl + Shift + Z` undo / redo, right-click deletes a
+mark, `Enter` copies and saves, `Esc` leaves (twice, if you drew something).
 
 It's QML in `quickshell/.config/quickshell/`. `Theme.qml` has every colour, size and duration;
 the shared pieces are `Button`, `Tile`, `Slider`, `Card`, `Icon`, `Label` …, `Reveal.qml`

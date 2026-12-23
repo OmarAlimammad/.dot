@@ -126,6 +126,7 @@ bind("PRINT",         exec("qs ipc call shot take region"), "Screenshot: drag a 
 bind("SHIFT + PRINT", exec("qs ipc call shot take window"), "Screenshot: the focused window")
 bind("CTRL + PRINT",  exec("qs ipc call shot take screen"), "Screenshot: whole screen")
 bind("ALT + PRINT",   exec("qs ipc call shot take clip"),   "Screenshot: pick, clipboard only (no file)")
+bind("SUPER + PRINT", exec("qs ipc call shot take edit"),   "Screenshot: pick, then draw on it")
 
 -- ─── Mouse and touchpad ────────────────────────────────────────────────────
 bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")

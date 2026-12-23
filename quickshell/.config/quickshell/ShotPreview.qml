@@ -2,8 +2,8 @@
 //
 //   ┌──────────────────────────┐
 //   │        [the shot]        │   click = open it; drag it into an app
-//   │ 󰄀 Saved · 1280 × 720  󰆴 │   = drop the file there; 󰆴 = delete it
-//   └──────────────────────────┘   (on hover)
+//   │ 󰄀 Saved · 1280 × 720 󰏫󰆴 │   = drop the file there; on hover: 󰏫 = draw
+//   └──────────────────────────┘   on it (ShotEditor.qml), 󰆴 = delete it
 //
 // It slides in from the screen's edge (Reveal.qml) and goes away after 5 s (not while the pointer is on it); right-click
 // hides it at once.
@@ -140,16 +140,24 @@ PanelWindow {
           }
         }
 
-        Button {
+        Row {
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
-          visible: !Shot.shotClip
-          size: Theme.ctl.sm
-          ghost: true
-          danger: true
-          icon: "\u{f01b4}"
           opacity: hover.hovered ? 1 : 0
-          onClicked: Shot.remove()
+          Button {
+            size: Theme.ctl.sm
+            ghost: true
+            icon: "\u{f03eb}"
+            onClicked: Shot.annotate()
+          }
+          Button {
+            visible: !Shot.shotClip
+            size: Theme.ctl.sm
+            ghost: true
+            danger: true
+            icon: "\u{f01b4}"
+            onClicked: Shot.remove()
+          }
         }
       }
     }

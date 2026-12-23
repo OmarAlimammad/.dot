@@ -7,12 +7,16 @@ pragma Singleton
 //   SHIFT + PRINT  the focused window, at once
 //   CTRL + PRINT   the focused monitor, at once
 //   ALT + PRINT    like PRINT, but only to the clipboard (no file)
+//   SUPER + PRINT  like PRINT, then draw on it (ShotEditor.qml) before it's
+//                  copied and saved
 //
-// `qs ipc call shot take <region|window|screen|clip>` (binds.lua).
+// `qs ipc call shot take <region|window|screen|clip|edit>` (binds.lua).
 // scripts/shot.sh grabs every monitor first (grim, raw PPM in /run), so what
 // you pick from is a still picture: menus and tooltips stay put. The crop
 // comes from that picture (ffmpeg), goes to the clipboard and to
-// ~/Pictures/Screenshots, and a preview card shows it (ShotPreview.qml).
+// ~/Pictures/Screenshots, and a preview card shows it (ShotPreview.qml). The
+// card's pencil opens the editor too; that saves a second file, <name>-edited,
+// and the first one stays as it was.
 
 import QtQuick
 import Quickshell
@@ -36,12 +40,27 @@ Singleton {
   property int shotW: 0
   property int shotH: 0
   property bool shotClip: false
+  property string shotMonitor: ""     // where it was taken, and that monitor's scale
+  property real shotScale: 1
   property int serial: 0              // bumps on every shot: restarts the card's timer
 
+  // the editor
+  property bool toEditor: false       // this shot goes there first
+  property bool editing: false
+  property string editFile: ""        // the picture being drawn on
+  property string editFrom: ""        // the saved shot it is, or "" for a new one
+  property bool editClip: false       // the result only goes to the clipboard
+  readonly property string drawnFile: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-shot-drawn.ppm"
+  // remembered from one shot to the next
+  property string tool: "arrow"
+  property int ink: 0
+  property int inkSize: 1
+
   function take(m) {
-    if (mode !== "") return
+    if (mode !== "" || editing) return
     clipOnly = m === "clip"
-    mode = m === "clip" ? "region" : m
+    toEditor = m === "edit"
+    mode = m === "clip" || m === "edit" ? "region" : m
     dir = Quickshell.env("XDG_RUNTIME_DIR") + "/qs-shot/" + Date.now()
     // The preview card mustn't end up in the shot: hide it, give the
     // compositor a moment to take it off, then freeze.
@@ -107,9 +126,11 @@ Singleton {
     if (x1 - x0 < 1 || y1 - y0 < 1) { cancel(); return }
     shotW = x1 - x0
     shotH = y1 - y0
+    shotMonitor = mon.name
+    shotScale = s
     save.command = [script, "save", dir + "/" + mon.name + ".ppm",
                     String(x0), String(y0), String(shotW), String(shotH),
-                    clipOnly ? "1" : "0"]
+                    toEditor ? "edit" : clipOnly ? "clip" : "file"]
     save.running = true
   }
 
@@ -148,10 +169,50 @@ Singleton {
         const path = text.trim()
         root.mode = ""
         if (path === "") return
-        root.file = path
-        root.shotClip = root.clipOnly
-        root.serial++
-        root.previewing = true
+        if (root.toEditor) root.edit(path, "", false)
+        else root.show(path, root.clipOnly)
+      }
+    }
+    stderr: StdioCollector {
+      onStreamFinished: if (text.trim() !== "") console.warn("shot:", text.trim())
+    }
+  }
+
+  function show(path, clip) {
+    file = path
+    shotClip = clip
+    serial++
+    previewing = true
+  }
+
+  // ── the editor ────────────────────────────────────────────────────────────
+  function edit(path, from, clip) {
+    editFile = path
+    editFrom = from
+    editClip = clip
+    editing = true
+  }
+  // the preview card's pencil
+  function annotate() {
+    if (mode !== "" || editing) return
+    previewing = false
+    edit(file, shotClip ? "" : file, shotClip)
+  }
+  signal keepFailed()
+  function closeEditor() { editing = false }
+  // the editor wrote `drawnFile`: make it a PNG, copy it, show the card
+  function keep() {
+    keeper.command = [script, "keep", drawnFile, editClip ? "clip" : "file", editFrom]
+    keeper.running = true
+  }
+  Process {
+    id: keeper
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const path = text.trim()
+        if (path === "") { root.keepFailed(); return }   // the drawing stays up
+        root.editing = false
+        root.show(path, root.editClip)
       }
     }
     stderr: StdioCollector {

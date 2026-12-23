@@ -14,7 +14,7 @@
 //   settings toggle / unfold <wifi|bluetooth|output>
 //   motion state / toggle / reduce <true|false>   reduced motion (Theme.qml)
 //   lock lock / preview             the lock screen (Lock.qml)
-//   shot take <region|window|screen|clip>   a screenshot (Shot.qml)
+//   shot take <region|window|screen|clip|edit>   a screenshot (Shot.qml)
 
 import QtQuick
 import Quickshell
@@ -73,7 +73,7 @@ ShellRoot {
   }
 
   // screenshots: the frozen screen to pick from (one per monitor), then the
-  // preview card
+  // preview card; the editor to draw on one
   Variants {
     model: Shot.picking ? Quickshell.screens : []
     ShotOverlay {}
@@ -82,6 +82,12 @@ ShellRoot {
   LazyLoader {
     active: shotReveal.alive
     ShotPreview { reveal: shotReveal }
+  }
+
+  Reveal { id: editReveal; open: Shot.editing; waits: true }
+  LazyLoader {
+    active: editReveal.alive
+    ShotEditor { reveal: editReveal }
   }
 
   IpcHandler {
