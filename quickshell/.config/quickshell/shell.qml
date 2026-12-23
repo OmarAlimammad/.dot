@@ -22,6 +22,46 @@ import Quickshell.Io
 import Quickshell.Wayland
 
 ShellRoot {
+  // ── the lock: these two stay FIRST, in this order ─────────────────────────
+  // When quickshell reloads, it hands the running lock over to the new config.
+  // It finds it by its place in this list and nothing else (a reloadableId
+  // doesn't count up here): put something above them, save while the screen is
+  // locked, and the lock screen is gone with the session still locked.
+  //
+  // The Wayland session lock (state and UI: Lock.qml, LockSurface.qml) has to
+  // live here in the shell's tree: inside a singleton quickshell never sets it
+  // up, and locking silently does nothing.
+  // `held` survives quickshell reloading itself, so a reload while locked
+  // stays locked: the new lock takes over the old one.
+  PersistentProperties {
+    id: held
+    reloadableId: "session-lock"
+    property bool locked: false
+    onLoaded: Lock.wanted = locked
+  }
+  WlSessionLock {
+    id: sessionLock
+    locked: held.locked
+    // Whatever ended it (unlocking, or the compositor refusing the lock),
+    // stop wanting it too, so the next lock always gets through.
+    onLockStateChanged: if (!locked) Lock.wanted = false
+
+    WlSessionLockSurface {
+      color: Theme.bg0h
+      LockSurface {
+        anchors.fill: parent
+      }
+    }
+  }
+  Connections {
+    target: Lock
+    function onWantedChanged() { held.locked = Lock.wanted }
+  }
+  // Locked, but by nobody any more (that hand-over failed, or quickshell died
+  // and is back)? Then this puts hyprlock up, to have somewhere to type.
+  Component.onCompleted: Quickshell.execDetached([Toggles.scripts + "lock.sh", "rescue"])
+
+  // ── everything else ───────────────────────────────────────────────────────
   Variants {
     model: Quickshell.screens
     Bar {}
@@ -140,43 +180,15 @@ ShellRoot {
     function set(on: bool): void { Toggles.setCaffeine(on) }
   }
 
-  // the lock screen (Lock.qml): lock / preview / locked
+  // the lock screen (Lock.qml): lock / preview / locked / secure
   IpcHandler {
     target: "lock"
     function lock(): void { Lock.lock() }
     function preview(): void { Lock.preview(!Lock.previewing) }
     // straight from the lock: its change signal isn't reliable after an unlock
     function locked(): string { return sessionLock.locked ? "true" : "false" }
-  }
-
-  // The Wayland session lock (state and UI: Lock.qml, LockSurface.qml). It
-  // has to live here in the shell's tree: inside a singleton quickshell never
-  // sets it up, and locking silently does nothing.
-  // `held` survives quickshell reloading itself, so a reload while locked
-  // stays locked: the new lock takes over the old one.
-  PersistentProperties {
-    id: held
-    reloadableId: "session-lock"
-    property bool locked: false
-    onLoaded: Lock.wanted = locked
-  }
-  Connections {
-    target: Lock
-    function onWantedChanged() { held.locked = Lock.wanted }
-  }
-  WlSessionLock {
-    id: sessionLock
-    locked: held.locked
-    // Whatever ended it (unlocking, or the compositor refusing the lock),
-    // stop wanting it too, so the next lock always gets through.
-    onLockStateChanged: if (!locked) Lock.wanted = false
-
-    WlSessionLockSurface {
-      color: Theme.bg0h
-      LockSurface {
-        anchors.fill: parent
-      }
-    }
+    // locked, and the compositor says so too: what lock.sh waits for
+    function secure(): string { return sessionLock.locked && sessionLock.secure ? "true" : "false" }
   }
 
   // apps / clipboard / templates / emoji / keybinds (see Menus.qml)
