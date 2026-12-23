@@ -5,6 +5,7 @@
 //   power profile: saver | balanced | performance
 //   [ Wi-Fi ▾ ] [ Bluetooth ▾ ]         ▾ unfolds the networks / devices
 //   do not disturb · caffeine · night light · grayscale · layout
+//   screenshot · record the screen (while it records: stop, and the time)
 //   volume ▾ (the outputs) · microphone · brightness · night light
 //   Spotify: cover, track, controls, seek bar, cava bars behind (MediaCard.qml)
 //   lock · suspend · log out · reboot · shut down (all but lock: click twice)
@@ -138,6 +139,15 @@ DropPanel {
     () => Notifs.toggleDnd(), () => Toggles.toggleCaffeine(), () => Toggles.toggleNight(),
     () => Toggles.toggleGrayscale(), () => Toggles.toggleLayout(),
   ]
+  // Both close the panel, and wait until it's gone: it shouldn't be in there.
+  readonly property var captureActs: [
+    () => { Settings.open = false; Shot.take(false, true) },
+    () => {
+      Settings.open = false
+      if (Record.running) Record.stop()
+      else if (!Record.starting) Shot.take(true, true)
+    },
+  ]
   readonly property var powerItems: [
     { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "~/.config/hypr/scripts/lock.sh", confirm: false },
     { key: "suspend", icon: "\u{f04b2}", title: "Suspend", cmd: "systemctl suspend", confirm: true },
@@ -164,7 +174,7 @@ DropPanel {
       r.push({ id: "btbtn", n: btButtons.length })
       shownDevs.forEach((d, i) => r.push({ id: "bt:" + i, n: d.connected || d.paired ? 2 : 1 }))
     }
-    r.push({ id: "toggles", n: 5 }, { id: "vol", n: 1, slider: true })
+    r.push({ id: "toggles", n: 5 }, { id: "capture", n: 2 }, { id: "vol", n: 1, slider: true })
     if (Settings.section === "output") {
       r.push({ id: "outbtn", n: outButtons.length })
       shownOuts.forEach((o, i) => r.push({ id: "out:" + i, n: 1 }))
@@ -209,6 +219,7 @@ DropPanel {
     else if (id.startsWith("bt:")) { const d = at(shownDevs, "bt:"); if (d) c === 0 ? devClick(d) : devAction(d) }
     else if (id.startsWith("out:")) { const o = at(shownOuts, "out:"); if (o) Pipewire.preferredDefaultAudioSink = o }
     else if (id === "toggles") toggleActs[c]()
+    else if (id === "capture") captureActs[c]()
     else if (id === "vol") space ? Settings.unfold("output") : toggleMute()
     else if (id === "mic") toggleMic()
     else if (id === "night") Toggles.toggleNight()
@@ -602,6 +613,35 @@ DropPanel {
                 focused: panel.nf("toggles", index)
                 onClicked: panel.toggleActs[index]()
               }
+            }
+          }
+        }
+
+        // ── screenshot · record ────────────────────────────────────────────
+        Section {
+          host: panel
+          order: 3
+          width: parent.width
+          Row {
+            width: parent.width
+            spacing: Theme.sp.sm
+            Button {
+              width: (parent.width - parent.spacing) / 2
+              icon: "\u{f0100}"
+              iconColor: Theme.accent
+              text: "Screenshot"
+              focused: panel.nf("capture", 0)
+              onClicked: panel.captureActs[0]()
+            }
+            Button {
+              width: (parent.width - parent.spacing) / 2
+              icon: Record.running ? "\u{f04db}" : "\u{f044a}"
+              iconColor: Theme.bright(Theme.hue.record)
+              text: Record.running ? "Stop  " + Record.time : "Record"
+              on: Record.running
+              hue: Theme.hue.record
+              focused: panel.nf("capture", 1)
+              onClicked: panel.captureActs[1]()
             }
           }
         }

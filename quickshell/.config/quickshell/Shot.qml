@@ -15,7 +15,8 @@ pragma Singleton
 //   the pencil  draw on it (ShotEditor.qml): copied, and saved as a second
 //               file, <name>-edited
 //   the bin     clipboard only: every file of this shot goes, the picture stays
-//               on the clipboard (wl-copy has its own copy)
+//               on the clipboard (wl-copy has its own copy). A recording moves
+//               out of the way instead (record.sh clip)
 
 import QtQuick
 import Quickshell
@@ -55,14 +56,15 @@ Singleton {
   property int ink: 0
   property int inkSize: 1
 
-  function take(record) {
+  // `after`: something of ours is on its way out (the settings panel), wait for it
+  function take(record, after) {
     if (busy || editing) return
     toRecord = record
     busy = true
     dir = Quickshell.env("XDG_RUNTIME_DIR") + "/qs-shot/" + Date.now()
     // The preview card mustn't end up in the shot: hide it, give the
     // compositor a moment to take it off, then freeze.
-    if (previewing) { previewing = false; later.restart() }
+    if (previewing || after) { previewing = false; later.restart() }
     else freeze.running = true
   }
 
@@ -73,7 +75,7 @@ Singleton {
 
   Timer {
     id: later
-    interval: Theme.dur.exit + 120      // its way out, and a frame or two
+    interval: Math.max(Theme.dur.exit, Theme.dur.panelExit) + 120   // the way out, and a frame or two
     onTriggered: freeze.running = true
   }
 
@@ -243,8 +245,8 @@ Singleton {
     previewing = false
   }
   function remove() {
-    Quickshell.execDetached([video ? Record.script : script, "delete"].concat(files))
-    if (!video) Osd.show("\u{f014c}  only on the clipboard now", -1)
+    Quickshell.execDetached(video ? [Record.script, "clip", file] : [script, "delete"].concat(files))
+    Osd.show("\u{f014c}  only on the clipboard now", -1)
     previewing = false
   }
 }

@@ -178,7 +178,11 @@ Singleton {
               title: img ? "Image " + img[3] + "×" + img[4] : preview.replace(/\s+/g, " ").trim(),
               sub: img ? img[2].toUpperCase() + " · " + img[1] : "",
               search: "",
-              act: () => { root.run(`cliphist decode ${id} | wl-copy`); return false },
+              // a copied file (a recording, from a file manager) stays one
+              act: () => {
+                root.run(`cliphist decode ${id} | wl-copy` + (preview.startsWith("file://") ? " --type text/uri-list" : ""))
+                return false
+              },
               action: img ? undefined : {
                 keys: ["Ctrl", "T"], label: "to templates",
                 run: () => tpl.add(id),

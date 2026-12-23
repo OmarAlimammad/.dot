@@ -204,7 +204,7 @@ New columns open 95% wide.
 | `SHIFT + Print` | record the screen; the same keys stop it → `~/Videos/Recordings` |
 | `SUPER + CTRL + C` / `SUPER + CTRL + N` | caffeine (never dim, lock or sleep) / night light (at the level picked last in the settings panel) |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
-| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) and how warm the night light is |
+| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify, the toggles (do not disturb, caffeine, night light, grayscale, layout), screenshot and record, and how warm the night light is |
 | `SUPER + B` | show / hide the bar |
 | `SUPER + M` | notification history |
 
@@ -316,7 +316,9 @@ mark, `Enter` copies and saves, `Esc` goes back to the card (twice, if you drew 
 whole screen, as for a screenshot. While picking, `S` is the computer's sound and `M` the
 microphone (remembered). While it records, a red dot and the time are in the bar: click = stop,
 right-click = pause. A red frame marks a region, and the screen doesn't dim, lock or sleep by
-itself. The video goes to `~/Videos/Recordings` and is copied as a file, ready to paste. It
+itself. The video goes to `~/Videos/Recordings` and is copied as a file, ready to paste. The bin on the
+card is clipboard only here too: the video moves to `~/.cache/qs-recordings`, where it can still be
+pasted until the next recording or the next boot. It
 records a fixed part of the screen: it doesn't follow a window you move. The recorder is
 `gpu-screen-recorder` (`scripts/record.sh`), on its own: restarting quickshell doesn't stop it.
 
