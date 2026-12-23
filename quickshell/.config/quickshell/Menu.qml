@@ -1,7 +1,8 @@
 // Menu.qml — the menu window for every mode in Menus.qml (rofi's job before).
 // A search field and a list (a grid for emoji), dropping down from behind the
 // bar under the clock (DropPanel.qml). One highlight glides to the selected
-// row; the list scrolls after it.
+// row; the list scrolls after it. While a key is held down both jump instead:
+// the repeats come faster than a glide takes, and it would trail behind.
 //
 //   type          search            Enter / click   choose
 //   ↑ ↓  Tab      move              Esc             back / close
@@ -44,7 +45,7 @@ DropPanel {
   Connections {
     target: Menus
     function onQueryChanged() { win.top() }
-    function onOpened() { input.text = ""; win.top(); input.forceActiveFocus() }
+    function onOpened() { input.text = ""; listView.rebuild(); win.top(); input.forceActiveFocus() }
   }
   function top() {
     still = true
@@ -54,15 +55,30 @@ DropPanel {
   }
   Component.onCompleted: still = false
 
-  function move(d) {
+  // d items on; in the grid ↑ ↓ and the pages keep to their column
+  function move(d, held) {
     if (items.length === 0) return
-    current = Math.max(0, Math.min(items.length - 1, current + d))
-    // bring it into view
+    const last = items.length - 1
+    let to = current + d
+    if (Menus.grid && Math.abs(d) >= cols) {
+      const col = current % cols
+      if (to < 0) to = col
+      else if (to > last) to = last - last % cols + col
+    }
+    still = held
+    current = Math.max(0, Math.min(last, to))
+    show(held)
+    still = false
+  }
+  // bring the selected one into view
+  function show(jump) {
     const v = Menus.grid ? gridView : listView
     const size = Menus.grid ? cell : rowH
     const y = Menus.grid ? Math.floor(current / cols) * cell : current * step
     const from = scroll.running && scroll.target === v ? scroll.to : v.contentY
     const to = y < from ? y : y + size > from + v.height ? y + size - v.height : from
+    v.cancelFlick()
+    if (jump) { scroll.stop(); v.contentY = to; return }
     if (to === from) return
     scroll.stop()
     scroll.target = v
@@ -77,9 +93,11 @@ DropPanel {
   property point lastMouse: Qt.point(-1, -1)
   function hoverAt(i, p) {
     const first = lastMouse.x < 0
-    const moved = p.x !== lastMouse.x || p.y !== lastMouse.y
+    // (a whole pixel: mapping through a scrolling list rounds a little)
+    const moved = Math.abs(p.x - lastMouse.x) >= 1 || Math.abs(p.y - lastMouse.y) >= 1
+    if (!first && !moved) return
     lastMouse = p
-    if (!first && moved) current = i   // the first event only says where it rests
+    if (!first) current = i   // the first event only says where it rests
   }
 
   // the selected row's second action (Ctrl + T / Del), shown on the row
@@ -140,12 +158,12 @@ DropPanel {
         // Del inside the search text still deletes letters
         else if (e.key === Qt.Key_Delete && Menus.mode === "templates" && input.cursorPosition === input.text.length) win.action(win.current)
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.choose(win.current)
-        else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) win.move(step)
-        else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P))) win.move(-step)
-        else if (e.key === Qt.Key_PageDown) win.move(step * (Menus.grid ? 5 : Menus.lines))
-        else if (e.key === Qt.Key_PageUp) win.move(-step * (Menus.grid ? 5 : Menus.lines))
-        else if (Menus.grid && e.key === Qt.Key_Right) win.move(1)
-        else if (Menus.grid && e.key === Qt.Key_Left) win.move(-1)
+        else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) win.move(step, e.isAutoRepeat)
+        else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P))) win.move(-step, e.isAutoRepeat)
+        else if (e.key === Qt.Key_PageDown) win.move(step * (Menus.grid ? 5 : Menus.lines), e.isAutoRepeat)
+        else if (e.key === Qt.Key_PageUp) win.move(-step * (Menus.grid ? 5 : Menus.lines), e.isAutoRepeat)
+        else if (Menus.grid && e.key === Qt.Key_Right) win.move(1, e.isAutoRepeat)
+        else if (Menus.grid && e.key === Qt.Key_Left) win.move(-1, e.isAutoRepeat)
         else return
         e.accepted = true
       }
@@ -161,6 +179,41 @@ DropPanel {
     }
   }
 
+  // ── the highlight, under the rows ──
+  // Behind the list and following its scrolling, not inside it: in there it
+  // stopped being drawn once the list had scrolled.
+  Item {
+    id: marks
+    readonly property Flickable view: Menus.grid ? gridView : listView
+    visible: win.items.length > 0
+    x: view.x
+    y: view.y
+    width: view.width
+    height: view.height
+    clip: true
+
+    Rectangle {
+      id: mark
+      // its place in the list; what glides
+      property real atX: Menus.grid ? win.current % win.cols * win.cell : 0
+      property real atY: Menus.grid ? Math.floor(win.current / win.cols) * win.cell : win.current * win.step
+      Behavior on atX { enabled: !win.still; Anim { kind: "hover" } }
+      Behavior on atY { enabled: !win.still; Anim { kind: "hover" } }
+      x: atX
+      y: atY - marks.view.contentY
+      width: Menus.grid ? win.cell : marks.width
+      height: Menus.grid ? win.cell : win.rowH
+      radius: Theme.radius
+      color: Theme.controlHover
+      Rectangle {               // at the left of a row, under an emoji
+        y: Menus.grid ? parent.height - height : 0
+        width: Menus.grid ? parent.width : Theme.stripe
+        height: Menus.grid ? Theme.stripe : parent.height
+        color: Theme.accent
+      }
+    }
+  }
+
   // ── list ──
   ListView {
     id: listView
@@ -168,27 +221,26 @@ DropPanel {
     x: win.pad
     y: search.height + win.pad
     width: parent.width - 2 * win.pad
-    height: win.listHeight(Math.min(win.items.length, Menus.lines)) - 2 * win.pad
+    height: Math.max(0, win.listHeight(Math.min(win.items.length, Menus.lines)) - 2 * win.pad)
     clip: true
     spacing: Theme.sp.xxs
-    model: Menus.grid ? [] : win.items
+    // A new model puts the list back at the top. When it's only read again
+    // (clipboard, templates, keybinds) it has to stay where it was, or the
+    // selected row is left out of sight. (A search goes to the top: top().)
+    readonly property var rows: Menus.grid ? [] : win.items
+    // another menu's rows can be taller (clipboard): lay them out afresh, or
+    // the first row doesn't end up at 0, where the highlight expects it
+    function rebuild() { model = []; model = rows }
+    onRowsChanged: {
+      const y = contentY
+      model = rows
+      const n = rows.length
+      contentY = Math.max(0, Math.min(y, (n - Math.min(n, Menus.lines)) * win.step))
+    }
     boundsBehavior: Flickable.StopAtBounds
     onMovementStarted: scroll.stop()
     // rows are reused while you type, not built again on every key
     reuseItems: true
-
-    // the highlight, under the rows
-    Rectangle {
-      visible: win.items.length > 0
-      z: -1
-      width: listView.width
-      height: win.rowH
-      radius: Theme.radius
-      color: Theme.controlHover
-      y: win.current * win.step
-      Behavior on y { enabled: !win.still; Anim { kind: "hover" } }
-      Rectangle { width: Theme.stripe; height: parent.height; color: Theme.accent }
-    }
 
     delegate: MenuRow {
       required property var modelData
@@ -216,19 +268,6 @@ DropPanel {
     model: Menus.grid ? win.items : []
     boundsBehavior: Flickable.StopAtBounds
     onMovementStarted: scroll.stop()
-
-    Rectangle {
-      z: -1
-      width: win.cell
-      height: win.cell
-      radius: Theme.radius
-      color: Theme.controlHover
-      x: win.current % win.cols * win.cell
-      y: Math.floor(win.current / win.cols) * win.cell
-      Behavior on x { enabled: !win.still; Anim { kind: "hover" } }
-      Behavior on y { enabled: !win.still; Anim { kind: "hover" } }
-      Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.stripe; color: Theme.accent }
-    }
 
     delegate: MouseArea {
       id: cellMouse
