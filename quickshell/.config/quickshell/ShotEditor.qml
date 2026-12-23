@@ -1,8 +1,8 @@
-// ShotEditor.qml — draw on a screenshot (Shot.qml): SUPER + PRINT opens it
-// after the pick, the pencil on the preview card for a shot already taken.
+// ShotEditor.qml — draw on a screenshot (Shot.qml): the pencil on the preview
+// card opens it.
 //
 //   A arrow   R box   P pen   H marker   T text   B blur   N numbers   V move
-//   1-8 colour        [ ] or the wheel: size        Shift: straight / square
+//   1-9 colour        [ ] or the wheel: size        Shift: straight / square
 //   Ctrl+Z undo       Ctrl+Shift+Z / Ctrl+Y redo    Del: the mark picked with V
 //   Enter / Ctrl+C / Ctrl+S  copy & save            Esc  leave (twice, if you drew)
 //   right-click       undo the mark under the pointer
@@ -50,6 +50,7 @@ PanelWindow {
     { name: "Yellow", color: Theme.yellowB }, { name: "Green", color: Theme.greenB },
     { name: "Aqua", color: Theme.aquaB }, { name: "Blue", color: Theme.blueB },
     { name: "Purple", color: Theme.purpleB }, { name: "White", color: Theme.fg0 },
+    { name: "Black", color: Theme.bg0h },
   ]
   readonly property string source: Shot.editFile !== "" ? "file://" + Shot.editFile : ""
 
@@ -192,7 +193,7 @@ PanelWindow {
       else if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) win.drop(win.picked)
       else if (e.key === Qt.Key_BracketLeft) win.setSize(Shot.inkSize - 1)
       else if (e.key === Qt.Key_BracketRight) win.setSize(Shot.inkSize + 1)
-      else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_8) Shot.ink = e.key - Qt.Key_1
+      else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_9) Shot.ink = e.key - Qt.Key_1
       else {
         const t = win.tools.find(t => t.key.charCodeAt(0) === e.key)
         if (t) win.setTool(t.id)
@@ -391,7 +392,8 @@ PanelWindow {
         visible: active
         width: Math.max(input.implicitWidth, input.font.pixelSize * 0.6) + 2 * input.x
         height: input.implicitHeight + 2 * input.y
-        color: Theme.alpha(Theme.bg0h, 0.9)
+        readonly property bool dark: Qt.colorEqual(win.inks[Shot.ink].color, Theme.bg0h)
+        color: Theme.alpha(dark ? Theme.fg0 : Theme.bg0h, 0.9)      // as ShotMark's
 
         function start(px, py) {
           x = px
@@ -502,8 +504,10 @@ PanelWindow {
             width: swatch.chosen ? Theme.sp.xl : over.containsMouse ? 20 : Theme.sp.lg
             height: width
             color: swatch.modelData.color
-            border.width: swatch.chosen ? Theme.line : 0
-            border.color: Theme.bg0h
+            // black needs an edge to show on the toolbar
+            readonly property bool dark: Qt.colorEqual(color, Theme.bg0h)
+            border.width: swatch.chosen ? Theme.line : dark ? 1 : 0
+            border.color: dark ? Theme.textMid : Theme.bg0h
             Behavior on width { Anim { kind: "hover" } }
           }
           MouseArea {
@@ -553,7 +557,7 @@ PanelWindow {
       Tool {
         icon: "\u{f012c}"
         text: win.saving ? "Saving" : "Done"
-        tip: Shot.editClip ? "Copy  Enter" : "Copy & save  Enter"
+        tip: "Copy & save  Enter"
         on: true
         ghost: false
         onClicked: win.done()

@@ -121,12 +121,10 @@ bind(mainMod .. " + CTRL + N", exec(scripts .. "sunset.sh"), "Night light")
 
 -- ─── Screenshots ───────────────────────────────────────────────────────────
 -- quickshell (Shot.qml): the screen freezes, then drag a region, click a
--- window or click the desktop for the whole monitor
-bind("PRINT",         exec("qs ipc call shot take region"), "Screenshot: drag a region, click a window or the desktop")
-bind("SHIFT + PRINT", exec("qs ipc call shot take window"), "Screenshot: the focused window")
-bind("CTRL + PRINT",  exec("qs ipc call shot take screen"), "Screenshot: whole screen")
-bind("ALT + PRINT",   exec("qs ipc call shot take clip"),   "Screenshot: pick, clipboard only (no file)")
-bind("SUPER + PRINT", exec("qs ipc call shot take edit"),   "Screenshot: pick, then draw on it")
+-- window or click the desktop for the whole monitor. Drawing on it and
+-- clipboard-only are on the preview card. SHIFT = record it instead.
+bind("PRINT",         exec("qs ipc call shot take"),     "Screenshot: drag a region, click a window or the desktop")
+bind("SHIFT + PRINT", exec("qs ipc call record toggle"), "Record the screen: pick what, the same keys stop it")
 
 -- ─── Mouse and touchpad ────────────────────────────────────────────────────
 bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")

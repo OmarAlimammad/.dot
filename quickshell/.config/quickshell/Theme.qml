@@ -119,6 +119,7 @@ Singleton {
     readonly property color layout: theme.aqua
     readonly property color power: theme.red
     readonly property color notifs: theme.aqua
+    readonly property color record: theme.red
     readonly property color saver: theme.green
     readonly property color balanced: theme.blue
     readonly property color performance: theme.orange

@@ -1,7 +1,7 @@
 // Bar.qml — the top bar:
 //   left:   scratchpad + workspaces (Spotify is in the settings panel)
 //   center: clock
-//   right:  notifications bell, volume | battery | the gear at the edge
+//   right:  the recording (while there is one), notifications bell, volume | battery | the gear at the edge
 //           (all but the bell open the settings panel; Wi-Fi is in there)
 
 import QtQuick
@@ -61,6 +61,7 @@ PanelWindow {
     Row {
       anchors.right: parent.right
       height: parent.height
+      Recorder {}
       Inbox {}
       Volume {}
       Separator {}

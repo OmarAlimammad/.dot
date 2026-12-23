@@ -20,6 +20,7 @@ packages=(
   brightnessctl playerctl cava
   libnotify jq ffmpeg                   # ffmpeg: clipboard thumbnails, screenshot crops
   wl-clipboard cliphist grim            # grim: screenshots (quickshell Shot.qml)
+  gpu-screen-recorder                   # screen recording (quickshell Record.qml)
   cmake meson cpio pkgconf git          # hyprpm builds the plugins with these
   brave-bin spotify-adblock
   yazi

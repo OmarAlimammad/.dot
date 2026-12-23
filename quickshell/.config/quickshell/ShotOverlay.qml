@@ -7,6 +7,9 @@
 //   click the desktop     the whole monitor
 //   Esc / right-click     cancel
 //
+// It also picks what to record (Record.qml): the border is red then, and a card
+// at the bottom has the sound (S) and the microphone (M).
+//
 // A loupe next to the cursor magnifies the pixels under it, 8×, unsmoothed,
 // for exact edges. The rest of the screen is dimmed; the pick has an aqua
 // border, which glides from window to window (a region follows the mouse).
@@ -108,7 +111,7 @@ PanelWindow {
     height: Math.min(win.height, hole.b + edge) - y
     color: "transparent"
     border.width: edge
-    border.color: Theme.accent
+    border.color: Shot.toRecord ? Theme.bright(Theme.hue.record) : Theme.accent
   }
 
   // ── the mouse and the keys ────────────────────────────────────────────────
@@ -166,12 +169,57 @@ PanelWindow {
     Keys.onPressed: e => {
       if (e.key === Qt.Key_Escape) { Shot.cancel(); e.accepted = true }
       else if (e.key === Qt.Key_Space) { win.moving = true; e.accepted = true }
+      else if (Shot.toRecord && e.key === Qt.Key_S) { Record.toggleSound(); e.accepted = true }
+      else if (Shot.toRecord && e.key === Qt.Key_M) { Record.toggleMic(); e.accepted = true }
     }
     Keys.onReleased: e => {
       if (e.key === Qt.Key_Space && !e.isAutoRepeat) { win.moving = false; e.accepted = true }
     }
 
     Component.onCompleted: forceActiveFocus()
+  }
+
+  // ── recording: with which sound ───────────────────────────────────────────
+  Card {
+    visible: Shot.toRecord && !win.dragging
+    anchors.horizontalCenter: parent.horizontalCenter
+    y: win.height - height - 48
+    width: sounds.implicitWidth + 2 * Theme.sp.md
+    height: Theme.ctl.md + 2 * Theme.sp.sm
+    // the gaps between the buttons aren't a pick
+    MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons }
+
+    Row {
+      id: sounds
+      anchors.centerIn: parent
+      spacing: Theme.sp.sm
+      Icon {
+        anchors.verticalCenter: parent.verticalCenter
+        glyph: "\u{f044a}"
+        color: Theme.bright(Theme.hue.record)
+      }
+      Label {
+        anchors.verticalCenter: parent.verticalCenter
+        text: "Pick what to record"
+        color: Theme.textHi
+        font.bold: true
+        rightPadding: Theme.sp.sm
+      }
+      Button {
+        icon: Record.sound ? "\u{f057e}" : "\u{f0581}"
+        text: "Sound  S"
+        on: Record.sound
+        hue: Theme.hue.volume
+        onClicked: Record.toggleSound()
+      }
+      Button {
+        icon: Record.mic ? "\u{f036c}" : "\u{f036d}"
+        text: "Mic  M"
+        on: Record.mic
+        hue: Theme.hue.mic
+        onClicked: Record.toggleMic()
+      }
+    }
   }
 
   // ── the loupe, next to the cursor ─────────────────────────────────────────

@@ -4,19 +4,18 @@ pragma Singleton
 //   PRINT          freeze the screen, then pick (ShotOverlay.qml):
 //                    drag = a region, click a window = that window,
 //                    click the desktop = the whole monitor
-//   SHIFT + PRINT  the focused window, at once
-//   CTRL + PRINT   the focused monitor, at once
-//   ALT + PRINT    like PRINT, but only to the clipboard (no file)
-//   SUPER + PRINT  like PRINT, then draw on it (ShotEditor.qml) before it's
-//                  copied and saved
+//   SHIFT + PRINT  the same pick, to record it (Record.qml)
 //
-// `qs ipc call shot take <region|window|screen|clip|edit>` (binds.lua).
-// scripts/shot.sh grabs every monitor first (grim, raw PPM in /run), so what
-// you pick from is a still picture: menus and tooltips stay put. The crop
-// comes from that picture (ffmpeg), goes to the clipboard and to
-// ~/Pictures/Screenshots, and a preview card shows it (ShotPreview.qml). The
-// card's pencil opens the editor too; that saves a second file, <name>-edited,
-// and the first one stays as it was.
+// `qs ipc call shot take` (binds.lua). scripts/shot.sh grabs every monitor
+// first (grim, raw PPM in /run), so what you pick from is a still picture:
+// menus and tooltips stay put. The crop comes from that picture (ffmpeg), goes
+// to the clipboard and to ~/Pictures/Screenshots, and a preview card shows it
+// (ShotPreview.qml). The rest happens there:
+//
+//   the pencil  draw on it (ShotEditor.qml): copied, and saved as a second
+//               file, <name>-edited
+//   the bin     clipboard only: every file of this shot goes, the picture stays
+//               on the clipboard (wl-copy has its own copy)
 
 import QtQuick
 import Quickshell
@@ -27,8 +26,8 @@ Singleton {
 
   readonly property string script: Quickshell.shellPath("scripts/shot.sh")
 
-  property string mode: ""            // region / window / screen, while a shot is on
-  property bool clipOnly: false
+  property bool busy: false           // from the keypress until the picture is there
+  property bool toRecord: false       // no shot: the pick gets recorded
   property bool picking: false        // the overlay is up
   property string dir: ""             // this shot's frozen pictures, <dir>/<monitor>.ppm
   property var monitors: []           // hyprctl monitors, at the moment of the freeze
@@ -39,28 +38,27 @@ Singleton {
   property string file: ""
   property int shotW: 0
   property int shotH: 0
-  property bool shotClip: false
+  property var files: []              // everything saved of it: the shot, then what was drawn on it
+  property bool video: false          // it's a recording
+  property string thumb: ""          // the picture on the card: the shot, or a video's first frame
+  property string length: ""         // a video's
   property string shotMonitor: ""     // where it was taken, and that monitor's scale
   property real shotScale: 1
   property int serial: 0              // bumps on every shot: restarts the card's timer
 
   // the editor
-  property bool toEditor: false       // this shot goes there first
   property bool editing: false
   property string editFile: ""        // the picture being drawn on
-  property string editFrom: ""        // the saved shot it is, or "" for a new one
-  property bool editClip: false       // the result only goes to the clipboard
   readonly property string drawnFile: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-shot-drawn.ppm"
   // remembered from one shot to the next
   property string tool: "arrow"
   property int ink: 0
   property int inkSize: 1
 
-  function take(m) {
-    if (mode !== "" || editing) return
-    clipOnly = m === "clip"
-    toEditor = m === "edit"
-    mode = m === "clip" || m === "edit" ? "region" : m
+  function take(record) {
+    if (busy || editing) return
+    toRecord = record
+    busy = true
     dir = Quickshell.env("XDG_RUNTIME_DIR") + "/qs-shot/" + Date.now()
     // The preview card mustn't end up in the shot: hide it, give the
     // compositor a moment to take it off, then freeze.
@@ -70,7 +68,7 @@ Singleton {
 
   function cancel() {
     picking = false
-    mode = ""
+    busy = false
   }
 
   Timer {
@@ -79,14 +77,10 @@ Singleton {
     onTriggered: freeze.running = true
   }
 
-  // Physical size of a monitor (rotated ones swap) and its logical size.
+  // Physical size of a monitor (rotated ones swap).
   function physical(mon) {
     const swap = mon.transform % 2 === 1
     return { w: swap ? mon.height : mon.width, h: swap ? mon.width : mon.height }
-  }
-  function logical(mon) {
-    const p = physical(mon)
-    return { w: p.w / mon.scale, h: p.h / mon.scale }
   }
 
   // Windows you can see, per monitor, in that monitor's logical coordinates.
@@ -106,7 +100,6 @@ Singleton {
         label: c.class || c.initialClass || c.title || "window",
         rank: (special ? 0 : 4) + (c.floating ? 0 : 2),
         recent: c.focusHistoryID,
-        focused: c.focusHistoryID === 0,
       })
     }
     return out.sort((a, b) => a.rank - b.rank || a.recent - b.recent)
@@ -124,13 +117,23 @@ Singleton {
     const x1 = Math.max(0, Math.min(p.w, Math.round((x + w) * s)))
     const y1 = Math.max(0, Math.min(p.h, Math.round((y + h) * s)))
     if (x1 - x0 < 1 || y1 - y0 < 1) { cancel(); return }
+    if (toRecord) {
+      busy = false
+      if (x1 - x0 < 16 || y1 - y0 < 16) return        // a slip of the hand
+      // The encoder wants even sizes of 128 and up (it fills up with black
+      // bars): a smaller pick grows, and stays on the screen.
+      const fit = v => Math.max(128, Math.floor(v / 2) * 2)
+      const w1 = fit(x1 - x0), h1 = fit(y1 - y0)
+      Record.start(mon, Math.min(x0, p.w - w1) / s, Math.min(y0, p.h - h1) / s, w1 / s, h1 / s,
+                   x1 - x0 === p.w && y1 - y0 === p.h)
+      return
+    }
     shotW = x1 - x0
     shotH = y1 - y0
     shotMonitor = mon.name
     shotScale = s
     save.command = [script, "save", dir + "/" + mon.name + ".ppm",
-                    String(x0), String(y0), String(shotW), String(shotH),
-                    toEditor ? "edit" : clipOnly ? "clip" : "file"]
+                    String(x0), String(y0), String(shotW), String(shotH)]
     save.running = true
   }
 
@@ -147,17 +150,7 @@ Singleton {
         }
         root.monitors = data.monitors
         root.windows = root.collect(data.monitors, data.clients)
-
-        if (root.mode === "region") { root.picking = true; return }
-
-        const focusedMon = data.monitors.find(m => m.focused) ?? data.monitors[0]
-        const win = root.mode === "window" ? root.windows.find(w => w.focused) : null
-        if (win) {
-          root.finish(win.monitor, win.x, win.y, win.w, win.h)
-        } else {
-          const l = root.logical(focusedMon)
-          root.finish(focusedMon.name, 0, 0, l.w, l.h)
-        }
+        root.picking = true
       }
     }
   }
@@ -167,10 +160,8 @@ Singleton {
     stdout: StdioCollector {
       onStreamFinished: {
         const path = text.trim()
-        root.mode = ""
-        if (path === "") return
-        if (root.toEditor) root.edit(path, "", false)
-        else root.show(path, root.clipOnly)
+        root.busy = false
+        if (path !== "") root.show(path, [path])
       }
     }
     stderr: StdioCollector {
@@ -178,31 +169,58 @@ Singleton {
     }
   }
 
-  function show(path, clip) {
+  function show(path, all) {
     file = path
-    shotClip = clip
+    files = all
+    thumb = path
+    video = false
     serial++
     previewing = true
   }
 
-  // ── the editor ────────────────────────────────────────────────────────────
-  function edit(path, from, clip) {
-    editFile = path
-    editFrom = from
-    editClip = clip
-    editing = true
+  // A finished recording. Not in the middle of a shot, the editor, or another
+  // card: those use the same properties.
+  property var nextVideo: null
+  function showVideo(path, picture, w, h, time) {
+    nextVideo = { path: path, picture: picture, w: w, h: h, time: time }
+    flush()
   }
+  function flush() {
+    const v = nextVideo
+    if (!v || busy || editing || previewing) return
+    nextVideo = null
+    shotW = v.w
+    shotH = v.h
+    shotMonitor = ""
+    file = v.path
+    files = [v.path]
+    thumb = v.picture
+    length = v.time
+    video = true
+    serial++
+    previewing = true
+  }
+  onBusyChanged: Qt.callLater(flush)
+  onEditingChanged: Qt.callLater(flush)
+  onPreviewingChanged: Qt.callLater(flush)
+
+  // ── the editor ────────────────────────────────────────────────────────────
   // the preview card's pencil
   function annotate() {
-    if (mode !== "" || editing) return
+    if (busy || editing || video) return
     previewing = false
-    edit(file, shotClip ? "" : file, shotClip)
+    editFile = file
+    editing = true
   }
   signal keepFailed()
-  function closeEditor() { editing = false }
+  // left without saving: back to the card
+  function closeEditor() {
+    editing = false
+    show(file, files)
+  }
   // the editor wrote `drawnFile`: make it a PNG, copy it, show the card
   function keep() {
-    keeper.command = [script, "keep", drawnFile, editClip ? "clip" : "file", editFrom]
+    keeper.command = [script, "keep", drawnFile, editFile]
     keeper.running = true
   }
   Process {
@@ -212,7 +230,7 @@ Singleton {
         const path = text.trim()
         if (path === "") { root.keepFailed(); return }   // the drawing stays up
         root.editing = false
-        root.show(path, root.editClip)
+        root.show(path, root.files.concat([path]))
       }
     }
     stderr: StdioCollector {
@@ -225,7 +243,8 @@ Singleton {
     previewing = false
   }
   function remove() {
-    Quickshell.execDetached([script, "delete", file])
+    Quickshell.execDetached([video ? Record.script : script, "delete"].concat(files))
+    if (!video) Osd.show("\u{f014c}  only on the clipboard now", -1)
     previewing = false
   }
 }

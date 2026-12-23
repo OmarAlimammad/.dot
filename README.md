@@ -200,9 +200,8 @@ New columns open 95% wide.
 | `SUPER + Esc` | lock screen (see [The lock screen](#the-lock-screen)) |
 | `SUPER + N` / `SUPER + SHIFT + N` | dismiss / bring back a notification |
 | `SUPER + Space` | switch keyboard layout us ↔ az |
-| `Print` / `SHIFT + Print` / `CTRL + Print` | screenshot region / window / screen → `~/Pictures/Screenshots` (and the clipboard) |
-| `ALT + Print` | screenshot a region to the clipboard only, no file |
-| `SUPER + Print` | screenshot, then draw on it before it's copied and saved |
+| `Print` | screenshot: drag a region, click a window or the desktop → `~/Pictures/Screenshots` and the clipboard; draw on it or keep it on the clipboard only from the preview card |
+| `SHIFT + Print` | record the screen; the same keys stop it → `~/Videos/Recordings` |
 | `SUPER + CTRL + C` / `SUPER + CTRL + N` | caffeine (never dim, lock or sleep) / night light (at the level picked last in the settings panel) |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
 | `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify and the toggles (do not disturb, caffeine, night light, grayscale, layout) and how warm the night light is |
@@ -233,7 +232,7 @@ Do-not-disturb is the bell in the bar.
 | `modules/binds.lua` | every keybind |
 | `modules/windowrules.lua` | window rules |
 | `modules/layerrules.lua` | layer rules: blur behind everything quickshell draws, and no Hyprland animation on it (quickshell moves its own windows) |
-| `scripts/lock.sh` | lock the screen: quickshell's lock screen, or hyprlock if quickshell isn't running |
+| `scripts/lock.sh` | lock the screen: quickshell's lock screen, or hyprlock if that doesn't work; `lock.sh rescue` puts hyprlock up if the screen is locked with nothing to unlock it |
 | `hyprlock.conf` | the fallback lock screen (clock, date, password box, keyboard layout) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
 | `wallpaper.png` | the wallpaper: a crescent Earth on dark gray (autostart and the lock screen use it) |
@@ -305,13 +304,21 @@ critical ones (low battery). `qs ipc call notifs panel` opens the panel from a k
 **Screenshots**: `Print` freezes the screen: drag a region, click a window (the aqua border
 glides to the one under the mouse) or click the desktop for the whole screen. A preview card
 slides in at the bottom right: click opens the shot, drag it into an app, draw on it (the
-pencil), or delete it.
+pencil), or press the bin for clipboard only: the file goes, the picture stays copied.
 
-**Drawing on a screenshot**: `SUPER + Print`, or the pencil on the preview card (that saves a
-second file, `…-edited.png`; the first one stays). Arrow `A`, box `R`, pen `P`, marker `H`,
-text `T`, blur `B`, numbers `N`, move `V`; `1`-`8` the colour, `[` `]` or the wheel the size,
+**Drawing on a screenshot**: the pencil on the preview card. It saves a second file,
+`…-edited.png`; the first one stays (the bin removes both). Arrow `A`, box `R`, pen `P`, marker `H`,
+text `T`, blur `B`, numbers `N`, move `V`; `1`-`9` the colour, `[` `]` or the wheel the size,
 `Shift` straight or square, `Ctrl + Z` / `Ctrl + Shift + Z` undo / redo, right-click deletes a
-mark, `Enter` copies and saves, `Esc` leaves (twice, if you drew something).
+mark, `Enter` copies and saves, `Esc` goes back to the card (twice, if you drew something).
+
+**Recording the screen**: `SHIFT + Print`, then pick a region, a window's place or the
+whole screen, as for a screenshot. While picking, `S` is the computer's sound and `M` the
+microphone (remembered). While it records, a red dot and the time are in the bar: click = stop,
+right-click = pause. A red frame marks a region, and the screen doesn't dim, lock or sleep by
+itself. The video goes to `~/Videos/Recordings` and is copied as a file, ready to paste. It
+records a fixed part of the screen: it doesn't follow a window you move. The recorder is
+`gpu-screen-recorder` (`scripts/record.sh`), on its own: restarting quickshell doesn't stop it.
 
 It's QML in `quickshell/.config/quickshell/`. `Theme.qml` has every colour, size and duration;
 the shared pieces are `Button`, `Tile`, `Slider`, `Card`, `Icon`, `Label` …, `Reveal.qml`
@@ -327,7 +334,8 @@ rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 ### The lock screen
 `SUPER + Esc`, hypridle (after 3 minutes, and before sleep) and the settings panel's
 lock button all run `scripts/lock.sh`, which locks with quickshell's lock screen
-(`Lock.qml` + `LockSurface.qml`), or with hyprlock if quickshell isn't running.
+(`Lock.qml` + `LockSurface.qml`), or with hyprlock if quickshell isn't running or
+doesn't get the lock.
 
 - The wallpaper on screen right now (asked from awww at each lock, so one you are trying
   out shows too) pulls out of focus as it locks, and comes back into focus as it unlocks.
@@ -355,7 +363,8 @@ screen), switch to a TTY with `CTRL + ALT + F2`, log in and run
 `hyprctl --instance 0 dispatch 'hl.dsp.exec_cmd("hyprlock")'`, then go back with
 `CTRL + ALT + F1` and unlock with hyprlock. (`misc.allow_session_lock_restore`
 in `misc.lua` is what lets hyprlock take over.) A quickshell *reload* while
-locked keeps the lock.
+locked keeps the lock, as long as the lock stays the first thing in `shell.qml`; if it
+ever gets lost, hyprlock comes up by itself.
 
 ### Terminal side
 - **zsh** keeps 50k lines of history shared between terminals, has tab completion

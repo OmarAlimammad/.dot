@@ -14,7 +14,8 @@
 //   settings toggle / unfold <wifi|bluetooth|output>
 //   motion state / toggle / reduce <true|false>   reduced motion (Theme.qml)
 //   lock lock / preview             the lock screen (Lock.qml)
-//   shot take <region|window|screen|clip|edit>   a screenshot (Shot.qml)
+//   shot take                       a screenshot (Shot.qml)
+//   record toggle / stop / pause / state   the screen recorder (Record.qml)
 
 import QtQuick
 import Quickshell
@@ -130,9 +131,22 @@ ShellRoot {
     ShotEditor { reveal: editReveal }
   }
 
+  // the screen recorder: the frame around what's being recorded
+  LazyLoader {
+    active: Record.running && Record.info !== null && !Record.info.whole
+    RecordFrame {}
+  }
+  IpcHandler {
+    target: "record"
+    function toggle(): void { Record.toggle() }
+    function stop(): void { Record.stop() }
+    function pause(): void { Record.togglePause() }
+    function state(): string { return !Record.running ? "off" : Record.paused ? "paused" : Record.time }
+  }
+
   IpcHandler {
     target: "shot"
-    function take(mode: string): void { Shot.take(mode) }
+    function take(): void { Shot.take(false) }
   }
 
   // the settings panel: toggle / unfold <wifi|bluetooth|output>
@@ -198,3 +212,4 @@ ShellRoot {
     function close(): void { Menus.close() }
   }
 }
+

@@ -129,7 +129,7 @@ Singleton {
   }
 
   LazyLoader {
-    active: root.caffeine
+    active: root.caffeine || Record.running     // a recording keeps the screen on too
 
     PanelWindow {
       id: holder

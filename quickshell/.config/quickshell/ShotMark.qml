@@ -23,6 +23,8 @@ Item {
   readonly property string type: mark?.type ?? ""
   readonly property int size: mark?.size ?? 1
   readonly property color ink: mark?.color ?? "transparent"
+  // what goes with the ink: behind text, and the digit on a step
+  readonly property color paper: Qt.colorEqual(ink, Theme.bg0h) ? Theme.fg0 : Theme.bg0h
   readonly property real stroke: (type === "marker" ? [14, 22, 34] : [3, 5, 8])[size] * unit
   readonly property rect box: Qt.rect(x + item.x, y + item.y, item.width, item.height)
   readonly property Item item: loader.item ?? loader
@@ -173,7 +175,7 @@ Item {
       y: root.mark.y0
       width: label.implicitWidth + 2 * label.x
       height: label.implicitHeight + 2 * label.y
-      color: Theme.alpha(Theme.bg0h, 0.9)
+      color: Theme.alpha(root.paper, 0.9)
       Text {
         id: label
         x: Math.round(8 * root.unit)
@@ -201,7 +203,7 @@ Item {
       Text {
         anchors.centerIn: parent
         text: root.mark.n
-        color: Theme.bg0h
+        color: root.paper
         font.family: Theme.font
         font.bold: true
         font.pixelSize: Math.round(parent.width * 0.58)

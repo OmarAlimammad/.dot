@@ -2,8 +2,12 @@
 //
 //   ┌──────────────────────────┐
 //   │        [the shot]        │   click = open it; drag it into an app
-//   │ 󰄀 Saved · 1280 × 720 󰏫󰆴 │   = drop the file there; on hover: 󰏫 = draw
-//   └──────────────────────────┘   on it (ShotEditor.qml), 󰆴 = delete it
+//   │ 󰄀 Saved · 1280 × 720 󰏫󰆴 │   = drop the file there; 󰏫 = draw on it
+//   └──────────────────────────┘   (ShotEditor.qml), 󰆴 = clipboard only: the
+//                                  file goes, the picture stays copied
+//
+// A finished recording (Record.qml) gets the same card, with its first frame
+// and its length, and no pencil.
 //
 // It slides in from the screen's edge (Reveal.qml) and goes away after 5 s (not while the pointer is on it); right-click
 // hides it at once.
@@ -81,7 +85,7 @@ PanelWindow {
 
         Image {
           anchors.fill: parent
-          source: Shot.file !== "" ? "file://" + Shot.file : ""
+          source: Shot.thumb !== "" ? "file://" + Shot.thumb : ""
           sourceSize.width: win.thumbW * 2          // decode small, it's a thumbnail
           fillMode: Image.PreserveAspectFit
           cache: false
@@ -122,19 +126,19 @@ PanelWindow {
           spacing: Theme.sp.sm
           Icon {
             anchors.verticalCenter: parent.verticalCenter
-            glyph: "\u{f0100}"
+            glyph: Shot.video ? "\u{f0567}" : "\u{f0100}"
             color: Theme.ok
           }
           Label {
             anchors.verticalCenter: parent.verticalCenter
-            text: Shot.shotClip ? "Copied" : "Copied & saved"
+            text: "Copied & saved"
             color: Theme.textHi
             font.pixelSize: Theme.textSm
             font.bold: true
           }
           Label {
             anchors.verticalCenter: parent.verticalCenter
-            text: Shot.shotW + " × " + Shot.shotH
+            text: Shot.video ? Shot.length : Shot.shotW + " × " + Shot.shotH
             color: Theme.textLow
             font.pixelSize: Theme.textSm
           }
@@ -143,15 +147,14 @@ PanelWindow {
         Row {
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
-          opacity: hover.hovered ? 1 : 0
           Button {
+            visible: !Shot.video
             size: Theme.ctl.sm
             ghost: true
             icon: "\u{f03eb}"
             onClicked: Shot.annotate()
           }
           Button {
-            visible: !Shot.shotClip
             size: Theme.ctl.sm
             ghost: true
             danger: true

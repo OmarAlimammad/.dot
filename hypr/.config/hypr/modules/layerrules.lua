@@ -5,3 +5,5 @@ hl.layer_rule({ name = "blur-quickshell", match = { namespace = "^quickshell(-.+
 -- Quickshell animates all of its windows itself (Reveal.qml, Theme.qml's
 -- motion), so they can turn around halfway: Hyprland keeps its hands off
 hl.layer_rule({ name = "quickshell-self", match = { namespace = "^quickshell(-.+)?$" }, no_anim = true })
+-- The frame around what is being recorded (RecordFrame.qml): not animated either, and no blur
+hl.layer_rule({ name = "record-frame", match = { namespace = "^qs-record-frame$" }, no_anim = true })
