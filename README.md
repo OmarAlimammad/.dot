@@ -280,6 +280,8 @@ down in one place (`SettingsPanel.qml`):
 - Wi-Fi and Bluetooth tiles: click = on / off, ▾ = the networks / devices. Click a network
   to join it (a new one asks for its password), a device to connect or pair it; hover for
   disconnect / forget. `iwctl` and blueman are a button away.
+- On a cable the Wi-Fi tile becomes Ethernet, with the link speed; click = the Wi-Fi
+  networks, with Wi-Fi's on / off there.
 - do not disturb · caffeine · night light · grayscale · layout
 - sliders: volume (▾ = pick the output), microphone, brightness, and night light (6000 K,
   barely warm, to 2000 K; dragging it turns it on). Click an icon to mute, or to turn

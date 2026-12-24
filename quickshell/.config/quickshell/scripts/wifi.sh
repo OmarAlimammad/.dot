@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Wi-Fi for the settings panel (Settings.qml), through iwd: the facts from its
 # D-Bus objects (clean JSON, unlike iwctl's tables), the actions through iwctl.
+# The status also says whether a cable carries the connection (wired).
 #
 # usage: wifi.sh status                 one JSON line:
 #          {available, device, powered, state, scanning,
-#           networks: [{name, type, connected, known, signal}]}   strongest first
+#           networks: [{name, type, connected, known, signal}],   strongest first
+#           ethernet: null or {device, speed}}   speed in Mbit/s, 0 = unknown
 #        wifi.sh scan | disconnect
 #        wifi.sh power on|off
 #        wifi.sh connect <name>         a new secured network: the passphrase
@@ -17,6 +19,24 @@ objs() {
     org.freedesktop.DBus.ObjectManager GetManagedObjects 2>/dev/null | jq '.data[0]'
 }
 
+# The wired connection: a real network card (not Wi-Fi, a phone modem or a
+# bridge: those have a DEVTYPE; nor a VPN or a container: no device behind
+# them) with a way out to the internet. A plugged-in cable alone doesn't count.
+wired() {
+  local d s speed
+  while read -r d; do
+    s=/sys/class/net/$d
+    [ -e "$s/device" ] && ! grep -q '^DEVTYPE=' "$s/uevent" || continue
+    speed=$(cat "$s/speed" 2>/dev/null)
+    [ "${speed:-0}" -gt 0 ] 2>/dev/null || speed=0
+    jq -nc --arg d "$d" --argjson s "$speed" '{device: $d, speed: $s}'
+    return
+  done < <({ ip -j route show default; ip -j -6 route show default; } 2>/dev/null |
+    jq -rs 'add // [] | sort_by(.metric // 0)[]
+            | select((.flags // []) | index("linkdown") | not) | .dev // empty')
+  echo null
+}
+
 # the Wi-Fi device: its object path and its name (wlan0). With several, the
 # first one in station (client) mode.
 o=$(objs)
@@ -25,7 +45,7 @@ path=$(jq -r '[to_entries[] | select(.value["net.connman.iwd.Device"])]
 dev=$(jq -r --arg p "$path" '.[$p]["net.connman.iwd.Device"].Name.data // empty' <<<"$o" 2>/dev/null)
 
 if [ -z "$path" ]; then
-  [ "$1" = status ] && echo '{"available":false}'
+  [ "$1" = status ] && echo "{\"available\":false,\"ethernet\":$(wired)}"
   exit 1
 fi
 
@@ -39,10 +59,11 @@ case "$1" in
       ordered=$(busctl --system --json=short call net.connman.iwd "$path" \
         net.connman.iwd.Station GetOrderedNetworks 2>/dev/null | jq '.data[0] // []')
     fi
-    jq -c --arg p "$path" --argjson ord "${ordered:-[]}" '
+    jq -c --arg p "$path" --argjson ord "${ordered:-[]}" --argjson eth "$(wired)" '
       .[$p] as $d | . as $all |
       {
         available: true,
+        ethernet: $eth,
         device: $d["net.connman.iwd.Device"].Name.data,
         powered: $d["net.connman.iwd.Device"].Powered.data,
         state: ($d["net.connman.iwd.Station"].State.data // "off"),

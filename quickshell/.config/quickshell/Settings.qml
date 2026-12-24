@@ -90,7 +90,7 @@ Singleton {
     onExited: root.sendBrightness()
   }
 
-  // ── Wi-Fi (scripts/wifi.sh, iwd) ───────────────────────────────────────────
+  // ── Wi-Fi, and the cable (scripts/wifi.sh, iwd) ────────────────────────────
   property var wifi: ({ available: false, networks: [] })
   property string busy: ""            // the network being connected to
   property string error: ""

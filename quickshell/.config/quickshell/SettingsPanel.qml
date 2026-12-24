@@ -4,6 +4,7 @@
 //   battery and time left · the notifications button (the history)
 //   power profile: saver | balanced | performance
 //   [ Wi-Fi ▾ ] [ Bluetooth ▾ ]         ▾ unfolds the networks / devices
+//     (on a cable the first one is Ethernet; Wi-Fi's on / off is then in its list)
 //   do not disturb · caffeine · night light · grayscale · layout
 //   screenshot · record the screen (while it records: stop, and the time)
 //   volume ▾ (the outputs) · microphone · brightness · night light
@@ -85,6 +86,11 @@ DropPanel {
   readonly property var wifi: Settings.wifi
   readonly property bool wifiOn: wifi.available && wifi.powered
   readonly property var wifiNow: (wifi.networks ?? []).find(n => n.connected) ?? null
+  // connected by cable: { device, speed }, else null
+  readonly property var ethernet: wifi.ethernet ?? null
+  function linkSpeed(mbit) {
+    return mbit >= 1000 ? mbit / 1000 + " Gb/s" : mbit > 0 ? mbit + " Mb/s" : ""
+  }
   function wifiIcon(signal) {
     return signal >= 75 ? "\u{f0928}" : signal >= 50 ? "\u{f0925}"
          : signal >= 25 ? "\u{f0922}" : "\u{f091f}"
@@ -105,6 +111,8 @@ DropPanel {
   // ── actions (the mouse and the keyboard both use these) ─────────────────────
   function openNotifs() { Notifs.panelOpen = true }      // closes this panel
   function wifiToggle() { if (wifi.available) Settings.setWifiPower(!wifi.powered) }
+  // the tile: there's no switching a cable off, so on Ethernet it unfolds the list
+  function netClick() { if (ethernet) Settings.unfold("wifi"); else wifiToggle() }
   function btToggle() { if (adapter) adapter.enabled = !adapter.enabled }
   function netAction(n) { n.connected ? Settings.disconnect() : Settings.forget(n) }
   function devClick(d) {
@@ -122,11 +130,13 @@ DropPanel {
   }
   function toggleMic() { if (sourceReady) source.audio.muted = !source.audio.muted }
 
-  readonly property var wifiButtons: [
+  readonly property var wifiButtons: (ethernet && wifi.available ? [
+    { label: wifiOn ? "turn off" : "turn on", act: () => wifiToggle() },
+  ] : []).concat([
     { icon: "\u{f0450}", label: "scan", act: () => Settings.scanWifi() },
     { label: "iwctl", act: () => { Settings.open = false
         Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"]) } },
-  ]
+  ])
   readonly property var btButtons: [
     { icon: adapter?.discovering ? "\u{f04db}" : "\u{f0450}", label: adapter?.discovering ? "stop" : "search",
       act: () => { if (adapter && btOn) adapter.discovering = !adapter.discovering } },
@@ -211,7 +221,7 @@ DropPanel {
     const at = (list, prefix) => list[parseInt(id.slice(prefix.length))]
     if (id === "notif") openNotifs()
     else if (id === "profile") PowerProfiles.profile = profiles.items[c].p
-    else if (id === "net") [wifiToggle, () => Settings.unfold("wifi"), btToggle, () => Settings.unfold("bluetooth")][c]()
+    else if (id === "net") [netClick, () => Settings.unfold("wifi"), btToggle, () => Settings.unfold("bluetooth")][c]()
     else if (id === "wifibtn") wifiButtons[c].act()
     else if (id === "btbtn") btButtons[c].act()
     else if (id === "outbtn") outButtons[c].act()
@@ -435,12 +445,13 @@ DropPanel {
             Tile {
               wide: true
               width: (parent.width - parent.spacing) / 2
-              available: panel.wifi.available || !Settings.wifiReady
-              on: panel.wifiOn
+              available: panel.ethernet !== null || panel.wifi.available || !Settings.wifiReady
+              on: panel.ethernet !== null || panel.wifiOn
               hue: Theme.hue.wifi
-              icon: !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
-              title: "Wi-Fi"
+              icon: panel.ethernet ? "\u{f0200}" : !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
+              title: panel.ethernet ? "Ethernet" : "Wi-Fi"
               sub: !Settings.wifiReady ? "checking…"
+                 : panel.ethernet ? panel.linkSpeed(panel.ethernet.speed) || "connected"
                  : !panel.wifi.available ? "no Wi-Fi device"
                  : !panel.wifi.powered ? "off"
                  : Settings.busy !== "" ? "connecting…"
@@ -449,7 +460,7 @@ DropPanel {
               unfolded: Settings.section === "wifi"
               focused: panel.nf("net", 0)
               chevFocused: panel.nf("net", 1)
-              onClicked: panel.wifiToggle()
+              onClicked: panel.netClick()
               onChevronClicked: Settings.unfold("wifi")
             }
             Tile {
@@ -475,11 +486,11 @@ DropPanel {
           // the Wi-Fi networks
           Fold {
             open: Settings.section === "wifi"
-            title: panel.wifi.scanning ? "Networks · scanning…" : "Networks"
+            title: (panel.ethernet ? "Wi-Fi networks" : "Networks") + (panel.wifi.scanning ? " · scanning…" : "")
             buttons: panel.wifiButtons
             focusIndex: panel.navId === "wifibtn" ? panel.navC : -1
             error: Settings.error
-            empty: !Settings.wifiReady ? "Checking…" : !panel.wifiOn ? "Wi-Fi is off"
+            empty: !Settings.wifiReady ? "Checking…" : !panel.wifi.available ? "No Wi-Fi device" : !panel.wifiOn ? "Wi-Fi is off"
                  : (panel.wifi.networks ?? []).length === 0 ? (panel.wifi.scanning ? "Looking for networks…" : "No networks found") : ""
 
             Repeater {
