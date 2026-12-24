@@ -47,15 +47,43 @@ Singleton {
   // wallpaper you're trying out shows here too; the usual one otherwise.
   readonly property string defaultWallpaper: Quickshell.env("HOME") + "/.config/hypr/wallpaper.png"
   property string wallpaper: defaultWallpaper
+  // Mostly the same path with another picture in it (set-wallpaper.sh), so
+  // the file's date is part of the address: a new picture is a new address.
+  property string wallpaperDate: ""
+  readonly property string wallpaperUrl: wallpaperDate === "" ? ""
+    : "file://" + wallpaper.split("/").map(encodeURIComponent).join("/") + "?" + wallpaperDate
+  // Decoding it can take half a second, too long to start with when the screen
+  // locks. This keeps it ready in memory: LockSurface.qml asks for exactly the
+  // same (address, size, fillMode) and has it at once.
+  readonly property size wallpaperSize: Qt.size(Quickshell.screens[0]?.width ?? 1920, Quickshell.screens[0]?.height ?? 1080)
+  readonly property Image keepWallpaper: Image {
+    source: root.wallpaperUrl
+    sourceSize: root.wallpaperSize
+    fillMode: Image.PreserveAspectCrop
+    asynchronous: true
+  }
+  // the file was replaced (set-wallpaper.sh): only watched, not read here
+  FileView {
+    path: root.defaultWallpaper
+    preload: false
+    watchChanges: true
+    printErrors: false
+    onFileChanged: readWallpaper.running = true
+  }
   Process {
     id: readWallpaper
     running: true
-    command: ["awww", "query"]
+    command: ["bash", "-c",
+      'p=$(awww query | sed -n "s/.*image: //p" | head -n1); [ -f "$p" ] || p=$0; stat -Lc "%Y.%s %n" -- "$p"',
+      root.defaultWallpaper]
     stdout: StdioCollector {
-      // ": eDP-1: 1920x1080, scale: 1, currently displaying: image: /path/to/file"
+      // awww: ": eDP-1: 1920x1080, scale: 1, currently displaying: image: /path/to/file"
+      // out of here: "<date>.<size> /path/to/file"
       onStreamFinished: {
-        const m = text.match(/image: (.+)$/m)
-        root.wallpaper = m ? m[1].trim() : root.defaultWallpaper
+        const m = text.match(/^(\S+) (.+)$/m)
+        if (!m) return
+        root.wallpaper = m[2]
+        root.wallpaperDate = m[1]
       }
     }
   }

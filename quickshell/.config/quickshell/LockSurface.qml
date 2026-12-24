@@ -57,9 +57,9 @@ Item {
   Image {
     id: wall
     anchors.fill: parent
-    source: "file://" + Lock.wallpaper
+    source: Lock.wallpaperUrl          // already in memory (Lock.qml), if nothing here differs
     fillMode: Image.PreserveAspectCrop
-    sourceSize: Qt.size(root.width, root.height)
+    sourceSize: Lock.wallpaperSize
     asynchronous: true
     visible: false
   }

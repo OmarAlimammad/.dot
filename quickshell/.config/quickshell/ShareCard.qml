@@ -122,7 +122,7 @@ MouseArea {
         layer.mipmap: true
         Image {
           anchors.fill: parent
-          source: "file://" + Lock.wallpaper
+          source: Lock.wallpaperUrl
           sourceSize.width: root.over * box.width
           fillMode: Image.PreserveAspectCrop
           asynchronous: true
