@@ -1,3 +1,0 @@
-[submodule "zsh/.zsh/fsh"]
-	path = zsh/.zsh/fsh
-	url = https://github.com/zdharma-continuum/fast-syntax-highlighting

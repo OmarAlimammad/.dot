@@ -6,7 +6,7 @@
 #   graphics driver  all open-source: mesa, intel-media-driver, vulkan-intel, …
 #   greeter          ly
 #   more packages    the noto fonts (noto-fonts-emoji for the emoji menu)
-#   git clone --recursive <this repo> ~/.dot && ~/.dot/install.sh
+#   git clone <this repo> ~/.dot && ~/.dot/install.sh
 # Safe to run again: it skips what's already done.
 set -euo pipefail
 
@@ -58,8 +58,6 @@ for p in kitty dolphin dunst wofi; do
 done
 
 # ── dotfiles ─────────────────────────────────────────────────────────────────
-git submodule update --init          # zsh/.zsh/fsh (fast-syntax-highlighting)
-
 folded=(ghostty hypr nvim quickshell spotify tmux yazi zsh)  # whole folders become links
 files_only=(fonts gtk)               # only the files: these folders hold other things too
 

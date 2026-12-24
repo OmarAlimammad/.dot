@@ -27,4 +27,4 @@ alias ls="eza --icons -la"
 alias set-wallpaper="~/.config/hypr/scripts/set-wallpaper.sh"
 
 # Keep last: highlighting must wrap the widgets defined above
-source ~/.zsh/fsh/fast-syntax-highlighting.plugin.zsh   # git submodule
+source ~/.zsh/fsh/fast-syntax-highlighting.plugin.zsh   # a copy, in the dotfiles

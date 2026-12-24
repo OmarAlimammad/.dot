@@ -13,7 +13,7 @@ so editing a file here edits the live config.
 ├── ghostty/    terminal                                           → ~/.config/ghostty
 ├── yazi/       file manager (gruvbox flavor)                      → ~/.config/yazi
 ├── tmux/       tmux (prefix Alt+S)                                → ~/.tmux.conf
-├── zsh/        zsh, starship prompt, syntax highlighting (submodule) → ~/.zshrc …
+├── zsh/        zsh, starship prompt, syntax highlighting (a copy) → ~/.zshrc …
 ├── gtk/        GTK 3/4 + XWayland theme settings (nwg-look's)     → ~/.config/gtk-*/settings.ini …
 ├── fonts/      FiraCode Nerd Font italics                         → ~/.local/share/fonts
 ├── spotify/    Spotify's launch flags (native Wayland)            → ~/.config/spotify-flags.conf
@@ -547,7 +547,7 @@ noto fonts under additional packages (`noto-fonts-emoji` is what the emoji menu 
 with). The script counts on all of that and only installs the rest. Then:
 
 ```sh
-git clone --recursive <this repo> ~/.dot && ~/.dot/install.sh
+git clone <this repo> ~/.dot && ~/.dot/install.sh
 ```
 
 It installs the packages (and paru, from the AUR, if it's missing), removes kitty,
