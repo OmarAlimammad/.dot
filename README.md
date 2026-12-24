@@ -178,7 +178,7 @@ workspaces (`MAX_WS` in `modules/helpers.lua`) plus the scratchpad.
 | `SUPER + SHIFT + F` | fullscreen |
 | `SUPER + O` | float / unfloat |
 | `SUPER + P` | pin a floating window to every workspace |
-| `SUPER + C` | center the focused column |
+| `SUPER + X` | center the focused column |
 | `SUPER + -` / `SUPER + =` | column 5% narrower / wider |
 | `SUPER + W` | every column on this workspace back to 95% wide |
 
@@ -207,6 +207,7 @@ New columns open 95% wide.
 | `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify, the toggles (do not disturb, caffeine, night light, grayscale, layout), screenshot and record, and how warm the night light is |
 | `SUPER + B` | show / hide the bar |
 | `SUPER + M` | notification history |
+| `SUPER + C` | the calendar: your events, with reminders |
 
 Do-not-disturb is the bell in the bar.
 
@@ -261,9 +262,8 @@ Each item keeps its own colour and brightens under the mouse.
 - **Left**: the scratchpad (Arch logo) and the workspaces (light = has windows, dim = empty,
   aqua = current, red = something wants attention). The aqua line under the current one
   glides and stretches to the next.
-- **Center**: the clock. Hover = the full date and time with seconds; click = the calendar
-  (wheel = month, right-click = year view, middle-click = today; click again, Esc or a
-  click elsewhere closes it).
+- **Center**: the clock. Hover = the full date and time with seconds, and the next event;
+  click = the calendar, right-click = the calendar on its year view.
 - **Right**: the bell (only with notifications) · volume (wheel = ±1%, right-click = mute) ·
   battery (a bolt while charging; yellow ≤ 30%, pulsing red ≤ 15%) · the gear at the edge
   (yellow while do not disturb, caffeine, night light or grayscale is on), with small dots between.
@@ -296,6 +296,19 @@ Esc backs out of a "Sure?" or a password first, then closes.
 
 Click outside or press Esc to close. `qs ipc call settings toggle` (or
 `unfold wifi|bluetooth|output|input`) opens it from a keybind.
+
+**Calendar**: `SUPER + C`, or click the clock (`CalendarPanel.qml`, `Cal.qml`):
+- a dot per event on each day; click a day for its events. Wheel = month, right-click = the
+  whole year (click a month to open it), middle-click = today
+- the `+` next to the chosen day adds one: type `15:00 dentist` and Enter (no time = all day), once or
+  every week, month or year. Click an event to edit it, hover it to delete it; a repeating
+  one can go for one day only
+- a notification comes 10 minutes before, or at 9:00 for an all-day event. What came up
+  while the laptop was off or asleep is told when it's back
+- **keyboard**: arrows (or `h` `j` `k` `l`) = day / week, PgUp / PgDn = month, `T` = today, `Y` = year,
+  Enter = add. Tab = the day's events (Enter edits, `Del` deletes); while typing, Tab = how often
+- it's all in `~/.local/share/calendar/events.txt`, one line per event (not in this repo, and
+  not synced anywhere); the format is at the top of `calendar.js`. Deleted ones go to `trash.txt` there
 
 **Notifications** pop up top-right under the bar (newest on top) and stay in the
 history: the bell shows how many (click = the history panel,

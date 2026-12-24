@@ -25,7 +25,6 @@ Item {
   property string reserve: ""         // keep at least this text's width (no jitter)
   property bool active: false
   property bool dimmed: false
-  property bool pins: false           // its click toggles its own card (the calendar)
   property bool iconTurned: false     // the gear
 
   // The tooltip. Nothing set = none.
@@ -124,7 +123,7 @@ Item {
     onClicked: e => {
       if (e.button === Qt.RightButton) root.rightClicked()
       else if (e.button === Qt.MiddleButton) root.middleClicked()
-      else { if (!root.pins) Tips.dismiss(); root.clicked() }
+      else { Tips.dismiss(); root.clicked() }
     }
 
     // One step per notch; a touchpad adds up its small deltas first.

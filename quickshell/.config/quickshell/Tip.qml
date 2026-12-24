@@ -4,7 +4,7 @@
 //   ▬▬▬▬▬▬▬▬▬▬▬───────           meter (optional, 0 … 1)
 //   Output    Built-in Audio     rows: label / value
 //
-// or plain lines. Anything put inside it goes under them (the calendar).
+// or plain lines. Anything put inside it goes under them.
 // Long text is cut off with an ellipsis, so the card never gets silly.
 
 import QtQuick
