@@ -283,7 +283,7 @@ down in one place (`SettingsPanel.qml`):
 - On a cable the Wi-Fi tile becomes Ethernet, with the link speed; click = the Wi-Fi
   networks, with Wi-Fi's on / off there.
 - do not disturb · caffeine · night light · grayscale · layout
-- sliders: volume (▾ = pick the output), microphone, brightness, and night light (6000 K,
+- sliders: volume (▾ = pick the output), microphone (▾ = pick which one), brightness, and night light (6000 K,
   barely warm, to 2000 K; dragging it turns it on). Click an icon to mute, or to turn
   night light on / off; the wheel works on all of them
 - Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
@@ -291,11 +291,11 @@ down in one place (`SettingsPanel.qml`):
 
 **Keyboard**: ↑ ↓ (or `j` `k`, Tab) move between rows and ← → (`h` `l`) along a row,
 with an aqua outline on what's chosen (from the first arrow press); Enter clicks it.
-On a slider ← → change it; Enter mutes (or turns night light on / off), and on the volume Space unfolds the outputs.
+On a slider ← → change it; Enter mutes (or turns night light on / off), and Space on the volume or the microphone unfolds its list.
 Esc backs out of a "Sure?" or a password first, then closes.
 
 Click outside or press Esc to close. `qs ipc call settings toggle` (or
-`unfold wifi|bluetooth|output`) opens it from a keybind.
+`unfold wifi|bluetooth|output|input`) opens it from a keybind.
 
 **Notifications** pop up top-right under the bar (newest on top) and stay in the
 history: the bell shows how many (click = the history panel,

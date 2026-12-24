@@ -15,7 +15,7 @@ Singleton {
   id: root
 
   property bool open: false
-  property string section: ""        // the unfolded list: "wifi", "bluetooth", "output" or ""
+  property string section: ""        // the unfolded list: "wifi", "bluetooth", "output", "input" or ""
 
   function toggle(sec) {
     if (open && (sec ?? "") === section) { open = false; return }

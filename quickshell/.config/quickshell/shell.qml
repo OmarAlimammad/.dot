@@ -11,7 +11,7 @@
 //   menu toggle <apps|clipboard|templates|emoji|keybinds> / close
 //   bar refresh / toggle
 //   caffeine state / toggle / set <true|false>
-//   settings toggle / unfold <wifi|bluetooth|output>
+//   settings toggle / unfold <wifi|bluetooth|output|input>
 //   motion state / toggle / reduce <true|false>   reduced motion (Theme.qml)
 //   lock lock / preview             the lock screen (Lock.qml)
 //   shot take                       a screenshot (Shot.qml)
@@ -169,7 +169,7 @@ ShellRoot {
     function drop(dir: string): void { Share.drop(dir) }
   }
 
-  // the settings panel: toggle / unfold <wifi|bluetooth|output>
+  // the settings panel: toggle / unfold <wifi|bluetooth|output|input>
   IpcHandler {
     target: "settings"
     function toggle(): void { Settings.toggle() }

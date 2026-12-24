@@ -1,5 +1,5 @@
 // SettingsRow.qml — a line in one of the settings panel's unfolded lists (Wi-Fi
-// networks, Bluetooth devices, audio outputs): icon, name, a grey note on the
+// networks, Bluetooth devices, audio outputs and inputs): icon, name, a grey note on the
 // right, and on hover an optional small action button ("forget", …).
 
 import QtQuick

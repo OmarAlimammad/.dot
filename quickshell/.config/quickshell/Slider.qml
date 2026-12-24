@@ -1,6 +1,6 @@
 // Slider.qml — one line of the settings panel: an icon (click: mute, or
 // whatever `iconClicked` does), a bar you click, drag or scroll, the value in
-// %, and an optional ▾ that unfolds a list (the outputs).
+// %, and an optional ▾ that unfolds a list (the outputs, the inputs).
 
 import QtQuick
 

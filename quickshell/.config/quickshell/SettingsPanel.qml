@@ -7,16 +7,16 @@
 //     (on a cable the first one is Ethernet; Wi-Fi's on / off is then in its list)
 //   do not disturb · caffeine · night light · grayscale · layout
 //   screenshot · record the screen (while it records: stop, and the time)
-//   volume ▾ (the outputs) · microphone · brightness · night light
+//   volume ▾ (the outputs) · microphone ▾ (the inputs) · brightness · night light
 //   Spotify: cover, track, controls, seek bar, cava bars behind (MediaCard.qml)
 //   lock · suspend · log out · reboot · shut down (all but lock: click twice)
 //
 // Click outside or press Esc to close.
 //
 // Keyboard: ↑ ↓ (or j k, Tab) move between rows, ← → (h l) along a row and
-// change a slider, Enter clicks what has the aqua outline. On the volume,
-// Enter mutes and Space unfolds the outputs. The outline shows from the first
-// arrow press.
+// change a slider, Enter clicks what has the aqua outline. On the volume and
+// the microphone, Enter mutes and Space unfolds the outputs / inputs. The
+// outline shows from the first arrow press.
 
 import QtQuick
 import Quickshell
@@ -38,10 +38,13 @@ DropPanel {
   readonly property PwNode sink: Pipewire.defaultAudioSink
   readonly property PwNode source: Pipewire.defaultAudioSource
   readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
-  PwObjectTracker { objects: [panel.sink, panel.source].concat(panel.outputs) }
+  readonly property var inputs: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
+  PwObjectTracker { objects: [panel.sink, panel.source].concat(panel.outputs, panel.inputs) }
 
   readonly property bool sinkReady: sink?.ready ?? false
   readonly property bool sourceReady: (source?.ready ?? false) && source.audio !== null
+  // stays while the default moves from one microphone to another
+  readonly property bool micShown: sourceReady || inputs.length > 0
   function isBluetooth(n) { return (n?.properties["device.api"] ?? "") === "bluez5" }
 
   // ── battery ────────────────────────────────────────────────────────────────
@@ -145,6 +148,9 @@ DropPanel {
   readonly property var outButtons: [
     { label: "pavucontrol", act: () => { Settings.open = false; Quickshell.execDetached(["pavucontrol"]) } },
   ]
+  readonly property var inButtons: [    // straight to its Input Devices tab
+    { label: "pavucontrol", act: () => { Settings.open = false; Quickshell.execDetached(["pavucontrol", "--tab=4"]) } },
+  ]
   readonly property var toggleActs: [
     () => Notifs.toggleDnd(), () => Toggles.toggleCaffeine(), () => Toggles.toggleNight(),
     () => Toggles.toggleGrayscale(), () => Toggles.toggleLayout(),
@@ -170,6 +176,7 @@ DropPanel {
   readonly property var shownNets: wifiOn && Settings.section === "wifi" ? (wifi.networks ?? []).slice(0, 8) : []
   readonly property var shownDevs: btOn && Settings.section === "bluetooth" ? btDevices.slice(0, 8) : []
   readonly property var shownOuts: Settings.section === "output" ? outputs : []
+  readonly property var shownIns: Settings.section === "input" ? inputs : []
 
   // ── keyboard ───────────────────────────────────────────────────────────────
   // The rows top to bottom, each with how many stops it has. The outline is
@@ -189,7 +196,11 @@ DropPanel {
       r.push({ id: "outbtn", n: outButtons.length })
       shownOuts.forEach((o, i) => r.push({ id: "out:" + i, n: 1 }))
     }
-    if (sourceReady) r.push({ id: "mic", n: 1, slider: true })
+    if (micShown) r.push({ id: "mic", n: 1, slider: true })
+    if (micShown && Settings.section === "input") {
+      r.push({ id: "inbtn", n: inButtons.length })
+      shownIns.forEach((o, i) => r.push({ id: "in:" + i, n: 1 }))
+    }
     if (Settings.brightness >= 0) r.push({ id: "bright", n: 1, slider: true })
     r.push({ id: "night", n: 1, slider: true })
     if (Media.active) r.push({ id: "media", n: 3 })
@@ -225,13 +236,15 @@ DropPanel {
     else if (id === "wifibtn") wifiButtons[c].act()
     else if (id === "btbtn") btButtons[c].act()
     else if (id === "outbtn") outButtons[c].act()
+    else if (id === "inbtn") inButtons[c].act()
     else if (id.startsWith("wifi:")) { const n = at(shownNets, "wifi:"); if (n) c === 0 ? Settings.connect(n) : netAction(n) }
     else if (id.startsWith("bt:")) { const d = at(shownDevs, "bt:"); if (d) c === 0 ? devClick(d) : devAction(d) }
     else if (id.startsWith("out:")) { const o = at(shownOuts, "out:"); if (o) Pipewire.preferredDefaultAudioSink = o }
+    else if (id.startsWith("in:")) { const o = at(shownIns, "in:"); if (o) Pipewire.preferredDefaultAudioSource = o }
     else if (id === "toggles") toggleActs[c]()
     else if (id === "capture") captureActs[c]()
     else if (id === "vol") space ? Settings.unfold("output") : toggleMute()
-    else if (id === "mic") toggleMic()
+    else if (id === "mic") space ? Settings.unfold("input") : toggleMic()
     else if (id === "night") Toggles.toggleNight()
     else if (id === "media") media.act(c)
     else if (id === "power") Settings.power(powerItems[c].key, powerItems[c].cmd, powerItems[c].confirm)
@@ -705,15 +718,42 @@ DropPanel {
 
           Slider {
             width: parent.width
-            visible: panel.sourceReady
+            visible: panel.micShown
             readonly property bool off: panel.sourceReady && panel.source.audio.muted
             icon: off ? "\u{f036d}" : "\u{f036c}"
             value: panel.sourceReady ? panel.source.audio.volume : 0
             muted: off
             hue: Theme.hue.mic
+            chevron: true
+            unfolded: Settings.section === "input"
             focused: panel.nf("mic")
             onMoved: v => panel.setMic(v)
             onIconClicked: panel.toggleMic()
+            onChevronClicked: Settings.unfold("input")
+          }
+
+          // the microphones
+          Fold {
+            gap: Theme.sp.xs
+            open: panel.micShown && Settings.section === "input"
+            title: "Input"
+            buttons: panel.inButtons
+            focusIndex: panel.navId === "inbtn" ? panel.navC : -1
+            empty: panel.inputs.length === 0 ? "No microphones" : ""
+            Repeater {
+              model: panel.inputs
+              SettingsRow {
+                required property PwNode modelData
+                required property int index
+                focused: panel.nf("in:" + index)
+                icon: panel.isBluetooth(modelData) ? "\u{f02cb}" : "\u{f036c}"
+                title: modelData.nickname || modelData.description || modelData.name
+                active: modelData === panel.source
+                hue: Theme.hue.mic
+                noteIcon: active ? "\u{f012c}" : ""
+                onClicked: Pipewire.preferredDefaultAudioSource = modelData
+              }
+            }
           }
 
           Slider {
