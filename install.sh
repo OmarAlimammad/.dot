@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Fresh install: packages, the dotfiles (stow), services and Hyprland plugins.
+# For archinstall's minimal profile. Not in here, install them yourself: ly and
+# the noto fonts (noto-fonts-emoji for the emoji menu).
 #   git clone --recursive <this repo> ~/.dot && ~/.dot/install.sh
 # Safe to run again: it skips what's already done.
 set -euo pipefail
@@ -10,6 +12,7 @@ cd "$DOT"
 packages=(
   hyprland hyprlock hypridle hyprsunset hyprpm
   xdg-desktop-portal-hyprland           # screen sharing (its picker: quickshell Share.qml)
+  intel-media-driver vulkan-intel       # Intel GPU: video decoding, Vulkan (mesa comes with Hyprland)
   nvidia-prime nvidia-open nvidia-utils
   quickshell awww
   ghostty tmux
@@ -43,11 +46,6 @@ if ! command -v paru >/dev/null; then
 fi
 
 paru -Syu --needed --noconfirm "${packages[@]}"
-
-# Hyprland's example config opens these; they aren't used here
-for p in kitty dolphin; do
-  if pacman -Qq "$p" >/dev/null 2>&1; then paru -Rns --noconfirm "$p"; fi
-done
 
 # ── dotfiles ─────────────────────────────────────────────────────────────────
 git submodule update --init          # zsh/.zsh/fsh (fast-syntax-highlighting)
@@ -114,13 +112,25 @@ sudo systemctl enable --now iwd bluetooth power-profiles-daemon
 
 # ── Hyprland plugins ─────────────────────────────────────────────────────────
 # Built from source by hyprpm. It asks for sudo and to trust each repo; best
-# run from inside Hyprland. The config works without them.
-hyprpm update
-hyprpm add https://github.com/yayuuu/hyprland-scroll-overview.git
-hyprpm add https://github.com/aastrand/hyprland-macos-zoom.git
-hyprpm add https://github.com/gfhdhytghd/hypr-edgehover
-hyprpm enable scrolloverview   # SUPER + Z overview
-hyprpm enable macos-zoom       # SUPER + back button + wheel: screen zoom
-hyprpm enable hypr-edgehover   # the gap at the screen edge passes clicks/scrolls to the window next to it
+# run from inside Hyprland. The config works without them, so a failure here
+# doesn't stop the script.
+plugin() {                           # plugin <repo url> <plugin name>
+  local repo=${1##*/} have
+  repo=${repo%.git}
+  # already there: hyprpm would refuse it, and one you disabled stays disabled
+  have=$(hyprpm list 2>/dev/null) || true
+  if [[ $have == *"Repository $repo "* ]]; then echo "$repo is already installed"; return; fi
+  if ! { hyprpm add "$1" && hyprpm enable "$2"; }; then
+    echo "$repo failed: run this script again from inside Hyprland"
+  fi
+}
+if hyprpm update; then
+  # SUPER + Z overview
+  plugin https://github.com/yayuuu/hyprland-scroll-overview.git scrolloverview
+  # SUPER + back button + wheel: screen zoom
+  plugin https://github.com/aastrand/hyprland-macos-zoom.git macos-zoom
+else
+  echo "hyprpm update failed, no plugins: run this script again from inside Hyprland"
+fi
 
 curl -fsSL https://claude.ai/install.sh | bash

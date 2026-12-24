@@ -540,6 +540,11 @@ hyprctl reload && ~/.config/hypr/scripts/bar.sh
 
 ## Fresh install
 
+Install Arch with `archinstall` first: the minimal profile, and the ISO's network
+configuration rather than NetworkManager (Wi-Fi here is iwd, and the settings panel
+talks to it). The script leaves two things to you: the login screen (`ly`) and the noto
+fonts (`noto-fonts-emoji` is what the emoji menu draws with). Then:
+
 ```sh
 git clone --recursive <this repo> ~/.dot && ~/.dot/install.sh
 ```
@@ -548,10 +553,9 @@ It installs the packages (and paru, from the AUR, if it's missing), links every
 package with stow (anything already in the way is moved to `~/.dot-backup-<date>/`
 first), sets the GTK theme and fonts, makes zsh the login shell, enables iwd,
 Bluetooth and power profiles, and installs the Hyprland plugins with hyprpm:
-the overview, the screen zoom and [hypr-edgehover](https://github.com/gfhdhytghd/hypr-edgehover)
-(the gap at the screen edges passes clicks and scrolls on to the window next to it,
-so a window's edge or scrollbar works right at the edge of the screen).
-It's safe to run again.
+the overview and the screen zoom.
+It's safe to run again: plugins that are already there are left as they are, and a plugin that
+fails to build doesn't stop the rest.
 
 Optional extras that the config will happily use:
 - `wl-clip-persist`: copied text survives closing the app you copied from
