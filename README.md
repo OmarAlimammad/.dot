@@ -233,6 +233,7 @@ Do-not-disturb is the bell in the bar.
 | `modules/windowrules.lua` | window rules |
 | `modules/layerrules.lua` | layer rules: blur behind everything quickshell draws, and no Hyprland animation on it (quickshell moves its own windows) |
 | `scripts/lock.sh` | lock the screen: quickshell's lock screen, or hyprlock if that doesn't work; `lock.sh rescue` puts hyprlock up if the screen is locked with nothing to unlock it |
+| `xdph.conf` | the screen sharing portal: which picker it asks with (quickshell's) |
 | `hyprlock.conf` | the fallback lock screen (clock, date, password box, keyboard layout) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
 | `wallpaper.png` | the wallpaper: a crescent Earth on dark gray (autostart and the lock screen use it) |
@@ -321,6 +322,17 @@ card is clipboard only here too: the video moves to `~/.cache/qs-recordings`, wh
 pasted until the next recording or the next boot. It
 records a fixed part of the screen: it doesn't follow a window you move. The recorder is
 `gpu-screen-recorder` (`scripts/record.sh`), on its own: restarting quickshell doesn't stop it.
+
+**Sharing the screen**: when an app asks (a call in the browser, OBS), the picker drops down from
+behind the bar: the whole screen or a part of it, a window, or a workspace, each with its picture
+(the selected window's is live). Click one, or arrows / `H J K L` and `Enter`; `Tab` or `1`-`3`
+change the tab, `Esc` cancels. "Part of the screen" is picked like a screenshot. `R` turns off
+"remember", which is on every time: the app may ask for the same thing again and get it without the
+picker. Browsers need it: they ask twice for every share (their own preview, then the real thing), and
+without it the picker opens twice. The portal
+runs `scripts/share.sh`, which asks quickshell (`Share.qml`), or opens Hyprland's own picker if
+quickshell isn't running. To go back to that one for good, remove the line in `hypr/.config/hypr/xdph.conf` and run
+`systemctl --user restart xdg-desktop-portal-hyprland`.
 
 It's QML in `quickshell/.config/quickshell/`. `Theme.qml` has every colour, size and duration;
 the shared pieces are `Button`, `Tile`, `Slider`, `Card`, `Icon`, `Label` …, `Reveal.qml`

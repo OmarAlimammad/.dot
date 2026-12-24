@@ -9,6 +9,7 @@ cd "$DOT"
 
 packages=(
   hyprland hyprlock hypridle hyprsunset hyprpm
+  xdg-desktop-portal-hyprland           # screen sharing (its picker: quickshell Share.qml)
   nvidia-prime nvidia-open nvidia-utils
   quickshell awww
   ghostty tmux

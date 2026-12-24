@@ -21,7 +21,7 @@ Singleton {
 
   // nothing stays up over a panel or a menu; when it closes, the module the
   // mouse is already on gets its turn
-  readonly property bool blocked: Settings.open || Notifs.panelOpen || Menus.open
+  readonly property bool blocked: Settings.open || Notifs.panelOpen || Menus.open || Share.open
   onBlockedChanged: if (blocked) dismiss(); else if (under) enter(under)
 
   function enter(m) {

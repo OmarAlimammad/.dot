@@ -87,6 +87,7 @@ Singleton {
     readWallpaper.running = true
     // nothing stays open behind the lock, to greet you after unlocking
     Menus.close()
+    Share.cancel()
     Settings.open = false
     Notifs.panelOpen = false
   }

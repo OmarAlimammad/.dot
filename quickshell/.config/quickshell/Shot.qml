@@ -5,6 +5,7 @@ pragma Singleton
 //                    drag = a region, click a window = that window,
 //                    click the desktop = the whole monitor
 //   SHIFT + PRINT  the same pick, to record it (Record.qml)
+//   screen sharing the same pick, for "part of the screen" (Share.qml)
 //
 // `qs ipc call shot take` (binds.lua). scripts/shot.sh grabs every monitor
 // first (grim, raw PPM in /run), so what you pick from is a still picture:
@@ -29,6 +30,7 @@ Singleton {
 
   property bool busy: false           // from the keypress until the picture is there
   property bool toRecord: false       // no shot: the pick gets recorded
+  property bool toShare: false        // no shot: the pick goes to the app that asked (Share.qml)
   property bool picking: false        // the overlay is up
   property string dir: ""             // this shot's frozen pictures, <dir>/<monitor>.ppm
   property var monitors: []           // hyprctl monitors, at the moment of the freeze
@@ -68,9 +70,19 @@ Singleton {
     else freeze.running = true
   }
 
+  // for Share.qml: its picker is on its way out
+  function pickToShare() {
+    if (busy || editing) return false
+    toShare = true
+    take(false, true)
+    return true
+  }
+
   function cancel() {
+    later.stop()
     picking = false
     busy = false
+    if (toShare) { toShare = false; Share.back() }
   }
 
   Timer {
@@ -119,6 +131,14 @@ Singleton {
     const x1 = Math.max(0, Math.min(p.w, Math.round((x + w) * s)))
     const y1 = Math.max(0, Math.min(p.h, Math.round((y + h) * s)))
     if (x1 - x0 < 1 || y1 - y0 < 1) { cancel(); return }
+    if (toShare) {
+      if (x1 - x0 < 16 || y1 - y0 < 16) { cancel(); return }      // a slip of the hand
+      busy = false
+      toShare = false
+      if (x1 - x0 === p.w && y1 - y0 === p.h) Share.give("screen:" + mon.name)
+      else Share.region(mon.name, x0 / s, y0 / s, (x1 - x0) / s, (y1 - y0) / s)
+      return
+    }
     if (toRecord) {
       busy = false
       if (x1 - x0 < 16 || y1 - y0 < 16) return        // a slip of the hand
@@ -144,6 +164,7 @@ Singleton {
     command: [root.script, "freeze", root.dir]
     stdout: StdioCollector {
       onStreamFinished: {
+        if (!root.busy) return            // cancelled meanwhile
         let data
         try { data = JSON.parse(text) } catch (e) {
           console.warn("shot: freeze failed:", text)

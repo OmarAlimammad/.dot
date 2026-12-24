@@ -16,6 +16,7 @@
 //   lock lock / preview             the lock screen (Lock.qml)
 //   shot take                       a screenshot (Shot.qml)
 //   record toggle / stop / pause / state   the screen recorder (Record.qml)
+//   share ask / asking / drop       screen sharing: scripts/share.sh only (Share.qml)
 
 import QtQuick
 import Quickshell
@@ -147,6 +148,25 @@ ShellRoot {
   IpcHandler {
     target: "shot"
     function take(): void { Shot.take(false) }
+  }
+
+  // screen sharing: an app asks what it can have (scripts/share.sh)
+  Reveal {
+    id: shareReveal
+    open: Share.open
+    waits: true
+    enterDuration: Theme.dur.panel
+    exitDuration: Theme.dur.panelExit
+  }
+  LazyLoader {
+    active: shareReveal.alive
+    SharePicker { reveal: shareReveal }
+  }
+  IpcHandler {
+    target: "share"
+    function ask(dir: string): string { return Share.ask(dir) }
+    function asking(): string { return Share.dir }
+    function drop(dir: string): void { Share.drop(dir) }
   }
 
   // the settings panel: toggle / unfold <wifi|bluetooth|output>

@@ -8,7 +8,8 @@
 //   Esc / right-click     cancel
 //
 // It also picks what to record (Record.qml): the border is red then, and a card
-// at the bottom has the sound (S) and the microphone (M).
+// at the bottom has the sound (S) and the microphone (M). And the part of the
+// screen to share (Share.qml): Esc goes back to that picker.
 //
 // A loupe next to the cursor magnifies the pixels under it, 8×, unsmoothed,
 // for exact edges. The rest of the screen is dimmed; the pick has an aqua
@@ -181,7 +182,7 @@ PanelWindow {
 
   // ── recording: with which sound ───────────────────────────────────────────
   Card {
-    visible: Shot.toRecord && !win.dragging
+    visible: (Shot.toRecord || Shot.toShare) && !win.dragging
     anchors.horizontalCenter: parent.horizontalCenter
     y: win.height - height - 48
     width: sounds.implicitWidth + 2 * Theme.sp.md
@@ -195,17 +196,18 @@ PanelWindow {
       spacing: Theme.sp.sm
       Icon {
         anchors.verticalCenter: parent.verticalCenter
-        glyph: "\u{f044a}"
-        color: Theme.bright(Theme.hue.record)
+        glyph: Shot.toShare ? "\u{f1483}" : "\u{f044a}"
+        color: Shot.toShare ? Theme.accent : Theme.bright(Theme.hue.record)
       }
       Label {
         anchors.verticalCenter: parent.verticalCenter
-        text: "Pick what to record"
+        text: Shot.toShare ? "Pick the part to share" : "Pick what to record"
         color: Theme.textHi
         font.bold: true
         rightPadding: Theme.sp.sm
       }
       Button {
+        visible: Shot.toRecord
         icon: Record.sound ? "\u{f057e}" : "\u{f0581}"
         text: "Sound  S"
         on: Record.sound
@@ -213,6 +215,7 @@ PanelWindow {
         onClicked: Record.toggleSound()
       }
       Button {
+        visible: Shot.toRecord
         icon: Record.mic ? "\u{f036c}" : "\u{f036d}"
         text: "Mic  M"
         on: Record.mic
