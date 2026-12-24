@@ -540,16 +540,18 @@ hyprctl reload && ~/.config/hypr/scripts/bar.sh
 
 ## Fresh install
 
-Install Arch with `archinstall` first: the minimal profile, and the ISO's network
-configuration rather than NetworkManager (Wi-Fi here is iwd, and the settings panel
-talks to it). The script leaves two things to you: the login screen (`ly`) and the noto
-fonts (`noto-fonts-emoji` is what the emoji menu draws with). Then:
+Install Arch with `archinstall` first: the desktop profile with Hyprland, the
+"All open-source" graphics driver, `ly` as the greeter, and the ISO's network configuration
+rather than NetworkManager (Wi-Fi here is iwd, and the settings panel talks to it). Add the
+noto fonts under additional packages (`noto-fonts-emoji` is what the emoji menu draws
+with). The script counts on all of that and only installs the rest. Then:
 
 ```sh
 git clone --recursive <this repo> ~/.dot && ~/.dot/install.sh
 ```
 
-It installs the packages (and paru, from the AUR, if it's missing), links every
+It installs the packages (and paru, from the AUR, if it's missing), removes kitty,
+dolphin, dunst and wofi (the Hyprland profile brings them), links every
 package with stow (anything already in the way is moved to `~/.dot-backup-<date>/`
 first), sets the GTK theme and fonts, makes zsh the login shell, enables iwd,
 Bluetooth and power profiles, and installs the Hyprland plugins with hyprpm:

@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Fresh install: packages, the dotfiles (stow), services and Hyprland plugins.
-# For archinstall's minimal profile. Not in here, install them yourself: ly and
-# the noto fonts (noto-fonts-emoji for the emoji menu).
+# It builds on what archinstall installs, and doesn't repeat it:
+#   profile          desktop, Hyprland: hyprland, xdg-desktop-portal-hyprland (screen
+#                    sharing), grim (screenshots), slurp, uwsm, qt5/6-wayland, …
+#   graphics driver  all open-source: mesa, intel-media-driver, vulkan-intel, …
+#   greeter          ly
+#   more packages    the noto fonts (noto-fonts-emoji for the emoji menu)
 #   git clone --recursive <this repo> ~/.dot && ~/.dot/install.sh
 # Safe to run again: it skips what's already done.
 set -euo pipefail
@@ -10,10 +14,8 @@ DOT=$(cd "$(dirname "$0")" && pwd)
 cd "$DOT"
 
 packages=(
-  hyprland hyprlock hypridle hyprsunset hyprpm
-  xdg-desktop-portal-hyprland           # screen sharing (its picker: quickshell Share.qml)
-  intel-media-driver vulkan-intel       # Intel GPU: video decoding, Vulkan (mesa comes with Hyprland)
-  nvidia-prime nvidia-open nvidia-utils
+  hyprlock hypridle hyprsunset hyprpm
+  nvidia-prime nvidia-open nvidia-utils # prime-run; not in archinstall's open-source drivers
   quickshell awww
   ghostty tmux
   zsh starship eza zoxide fzf
@@ -23,7 +25,7 @@ packages=(
   iwd bluez blueman
   brightnessctl playerctl cava
   libnotify jq ffmpeg                   # ffmpeg: clipboard thumbnails, screenshot crops
-  wl-clipboard cliphist grim            # grim: screenshots (quickshell Shot.qml)
+  wl-clipboard cliphist
   gpu-screen-recorder                   # screen recording (quickshell Record.qml)
   cmake meson cpio pkgconf git          # hyprpm builds the plugins with these
   brave-bin spotify-adblock
@@ -46,6 +48,14 @@ if ! command -v paru >/dev/null; then
 fi
 
 paru -Syu --needed --noconfirm "${packages[@]}"
+
+# archinstall's Hyprland profile brings these; they aren't used here (and dunst
+# would take the notifications over whenever quickshell isn't running)
+for p in kitty dolphin dunst wofi; do
+  if pacman -Qq "$p" >/dev/null 2>&1; then
+    paru -Rns --noconfirm "$p" || echo "couldn't remove $p, going on"
+  fi
+done
 
 # ── dotfiles ─────────────────────────────────────────────────────────────────
 git submodule update --init          # zsh/.zsh/fsh (fast-syntax-highlighting)
