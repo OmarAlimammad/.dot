@@ -13,6 +13,7 @@ Module {
   active: Settings.open
   padRight: Theme.pad + Theme.sp.sm      // reaches the screen's edge
   color: any || Settings.open ? Theme.blueB : Theme.textMid
+  hoverColor: Theme.textBody             // the blue is a bright one already: it has no brighter twin
   onClicked: Settings.toggle()
 
   // on in the toggle's own colour, off faint

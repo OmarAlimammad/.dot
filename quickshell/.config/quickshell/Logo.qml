@@ -8,8 +8,7 @@ Module {
   id: root
 
   icon: "\u{f08c7}"
-  color: Theme.bright(Theme.hue.cpu)
-  hoverColor: Theme.textBody
+  color: Theme.hue.cpu
   active: Sys.open
   padLeft: Theme.pad + Theme.sp.sm       // reaches the screen's edge
   onClicked: Sys.toggle()
@@ -18,7 +17,6 @@ Module {
   onLookingChanged: Sys.peek = looking
 
   tipIcon: icon
-  tipHue: color
   tipTitle: "System"
   tipRows: {
     const d = Sys.now, r = []
