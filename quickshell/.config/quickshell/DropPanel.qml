@@ -9,6 +9,7 @@
 // the card go through; a click elsewhere or Esc asks to close (`dismissed`).
 // The thin gaps to the bar and to the screen's edge belong to the panel: a
 // pointer that overshoots the card must not focus or click the window behind.
+// The rest of the screen's left and right edges: EdgeGuard.qml.
 //
 // Over a fullscreen window (no bar then) it takes the overlay layer, or the
 // window would hide it, and goes up to the top, as when SUPER + B hides the bar.

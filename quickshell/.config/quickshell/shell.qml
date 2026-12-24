@@ -71,6 +71,12 @@ ShellRoot {
     Bar {}
   }
 
+  // clicks at the screen's edges, around the panels
+  EdgeGuard {
+    panel: notifsReveal.alive || menuReveal.alive || settingsReveal.alive
+           || calendarReveal.alive || systemReveal.alive || shareReveal.alive
+  }
+
   Popups {}
 
   BatteryWatch {}

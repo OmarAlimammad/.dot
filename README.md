@@ -275,6 +275,10 @@ Hover anything for a card with the details: one card, which glides from item to 
 The settings panel, the notification history and the menus slide down from behind the bar.
 Every movement can turn around halfway, so toggling fast never jumps.
 
+**Screen edges** (`EdgeGuard.qml`): just under the logo and the gear, and along both edges while a
+panel is open, a click doesn't reach the neighbouring column's slice, so it never switches columns.
+With no panel open, clicking a slice still goes to that column.
+
 **Settings panel**: `SUPER + S`, or click the gear, volume or battery and every control drops
 down in one place (`SettingsPanel.qml`):
 - battery and time left, and the notifications button (how many; click = the history); the power profile (saver · balanced · performance)
