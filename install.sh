@@ -136,7 +136,7 @@ plugin() {                           # plugin <repo url> <plugin name>
 if hyprpm update; then
   # SUPER + Z overview
   plugin https://github.com/yayuuu/hyprland-scroll-overview.git scrolloverview
-  # SUPER + back button + wheel: screen zoom
+  # SUPER + CTRL + wheel: screen zoom
   plugin https://github.com/aastrand/hyprland-macos-zoom.git macos-zoom
 else
   echo "hyprpm update failed, no plugins: run this script again from inside Hyprland"

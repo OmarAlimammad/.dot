@@ -6,9 +6,9 @@
   "diagnostics.globals": [
     "hl",
     "scripts",
-    "mainMod", "bind", "notify",
+    "mainMod", "bind", "bind_button", "notify",
     "is_scrolling", "by_layout", "toggle_layout", "refresh_layout_icon",
-    "SCRATCH", "MAX_WS", "on_scratch", "go", "vertical_target", "step_workspace",
-    "toggle_overview", "zoom_loaded", "zoom_scroll"
+    "SCRATCH", "MAX_WS", "on_scratch", "go", "vertical_target", "step_workspace", "step_window",
+    "toggle_overview", "zoom_loaded"
   ]
 }

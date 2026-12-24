@@ -14,6 +14,7 @@ hl.config({
 
   cursor = {
     hide_on_key_press = true,
+    no_warps          = true,  -- the pointer stays put when the focus moves to another window
   },
 
   render = {

@@ -38,7 +38,7 @@ vertically** on top of each other:
   ◄──── │ prev ││   focused window     ││ next │ ────►
         │slice ││   95% of the screen  ││slice │
         └──────┘└──────────────────────┘└──────┘
-   SUPER + H / wheel up             SUPER + L / wheel down
+   SUPER + H / back button          SUPER + L / forward button
    3 fingers right                  3 fingers left
                       │
                       ▼   SUPER + I  /  3 fingers up
@@ -99,12 +99,10 @@ It loads automatically at login (`hyprpm reload` in the autostart).
 If it ever crashes Hyprland (there's an [open bug](https://github.com/yayuuu/hyprland-scroll-overview/issues/112)
 about that on 0.57.2), run `hyprpm disable scrolloverview` and it stays off.
 
-### Screen zoom (`SUPER + back button + wheel`)
+### Screen zoom (`SUPER + CTRL + wheel`)
 
-Hold `SUPER` and the mouse's thumb **back** button, then turn the wheel: up
-zooms the whole screen in around the pointer, down zooms out (all the way out
-snaps back to normal). Let go of either key and the wheel is back to switching
-windows.
+Hold `SUPER + CTRL` and turn the wheel: up zooms the whole screen in around the
+pointer, down zooms out (all the way out snaps back to normal).
 
 It comes from the [hyprland-macos-zoom](https://github.com/aastrand/hyprland-macos-zoom)
 plugin. Install it once (after the `hyprpm update` above):
@@ -116,7 +114,7 @@ hyprctl reload
 ```
 
 Same deal as the overview: it loads at login, needs `hyprpm update` after a
-Hyprland update, and without it `SUPER + back` does nothing special.
+Hyprland update, and without it `SUPER + CTRL + wheel` does nothing special.
 To remove it: `hyprpm remove hyprland-macos-zoom` (unloading resets the zoom to 1x).
 
 ---
@@ -149,9 +147,9 @@ workspaces (`MAX_WS` in `modules/helpers.lua`) plus the scratchpad.
 | `SUPER + Tab` | back to the previous workspace |
 | ``SUPER + ` `` | scratchpad: jump up to it / back |
 | `SUPER + Z` | overview of all workspaces (plugin, see [Overview](#overview-super--z)) |
-| `SUPER + wheel` (or sideways touchpad scroll) | previous / next window |
-| `SUPER + SHIFT + wheel` | workspace below / above: only workspaces with windows, plus one empty one at the end; skips the scratchpad and stops at the ends |
-| `SUPER + back button + wheel` | zoom the screen in / out (see [Screen zoom](#screen-zoom-super--back-button--wheel)) |
+| `SUPER + wheel` | workspace above / below: 1 to 5, skips the scratchpad and stops at the ends |
+| `SUPER + back / forward button` (the mouse's thumb buttons, or a sideways wheel) | focus the column left / right |
+| `SUPER + CTRL + wheel` | zoom the screen in / out (see [Screen zoom](#screen-zoom-super--ctrl--wheel)) |
 
 ### Touchpad (3 fingers)
 | Gesture | Action |
@@ -165,6 +163,8 @@ workspaces (`MAX_WS` in `modules/helpers.lua`) plus the scratchpad.
 | `SUPER + SHIFT + H / L` | move the column left / right |
 | `SUPER + SHIFT + J / K` | move the window down / up inside its column |
 | `SUPER + SHIFT + U / I` | move the window to the workspace above / below |
+| `SUPER + SHIFT + back / forward button` | move the column left / right (the mouse's thumb buttons) |
+| `SUPER + SHIFT + wheel` | move the window to the workspace above / below and go with it (1 to 5, skips the scratchpad) |
 | `SUPER + SHIFT + 1 … 5` | move the window to workspace 1–5 |
 | ``SUPER + SHIFT + ` `` | send the window to the scratchpad (without following it) |
 | `SUPER + [` / `SUPER + ]` | stack into the column on the left / right, or pop back out |

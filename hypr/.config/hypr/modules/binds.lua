@@ -129,21 +129,24 @@ bind("PRINT",         exec("qs ipc call shot take"),     "Screenshot: drag a reg
 bind("SHIFT + PRINT", exec("qs ipc call record toggle"), "Record the screen: pick what, the same keys stop it")
 
 -- ─── Mouse and touchpad ────────────────────────────────────────────────────
-bind(mainMod .. " + mouse_down",  hl.dsp.focus({ direction = "right" }), "Next window (scroll)")
-bind(mainMod .. " + mouse_up",    hl.dsp.focus({ direction = "left" }),  "Previous window (scroll)")
+bind(mainMod .. " + mouse_down",  function() step_workspace(1) end,  "Workspace below (scroll; 1 to 5, skips the scratchpad)")
+bind(mainMod .. " + mouse_up",    function() step_workspace(-1) end, "Workspace above (scroll)")
+bind(mainMod .. " + SHIFT + mouse_down", function() step_window(1) end,  "Move window to the workspace below and follow it (scroll)")
+bind(mainMod .. " + SHIFT + mouse_up",   function() step_window(-1) end, "Move window to the workspace above and follow it (scroll)")
+bind_button(mainMod .. " + mouse:275",   hl.dsp.focus({ direction = "left" }),  "Focus column left (thumb back button)")
+bind_button(mainMod .. " + mouse:276",   hl.dsp.focus({ direction = "right" }), "Focus column right (thumb forward button)")
+bind_button(mainMod .. " + SHIFT + mouse:275", by_layout(hl.dsp.layout("swapcol l"), hl.dsp.window.move({ direction = "left" })),  "Move column left (thumb back button)")
+bind_button(mainMod .. " + SHIFT + mouse:276", by_layout(hl.dsp.layout("swapcol r"), hl.dsp.window.move({ direction = "right" })), "Move column right (thumb forward button)")
 bind(mainMod .. " + mouse_right", hl.dsp.focus({ direction = "right" }), "Next window (sideways scroll)")
 bind(mainMod .. " + mouse_left",  hl.dsp.focus({ direction = "left" }),  "Previous window (sideways scroll)")
-bind(mainMod .. " + SHIFT + mouse_down", function() step_workspace(1) end,  "Workspace below (scroll; 1 to 5, skips the scratchpad)")
-bind(mainMod .. " + SHIFT + mouse_up",   function() step_workspace(-1) end, "Workspace above (scroll)")
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Hold SUPER + the thumb back button and turn the wheel to zoom the screen
--- (hyprland-macos-zoom plugin; nothing happens without it).
+-- Screen zoom: the plugin catches SUPER + CTRL + wheel before these binds do
+-- (zoom.lua). They're here so SUPER + / lists it.
 if zoom_loaded() then
-  bind(mainMod .. " + mouse:275", function() zoom_scroll(true) end, "Hold, then wheel: zoom the screen")
-  -- Back button released (with or without SUPER still down): wheel is normal again.
-  hl.bind("mouse:275", function() zoom_scroll(false) end, { release = true, ignore_mods = true, non_consuming = true })
+  bind(mainMod .. " + CTRL + mouse_up",   function() hl.plugin.macos_zoom.adjust("in") end,  "Zoom the screen in (scroll)")
+  bind(mainMod .. " + CTRL + mouse_down", function() hl.plugin.macos_zoom.adjust("out") end, "Zoom the screen out (scroll)")
 end
 
 -- ─── Hardware keys (also work on the lock screen) ──────────────────────────

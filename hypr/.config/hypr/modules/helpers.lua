@@ -10,6 +10,25 @@ function bind(keys, action, desc, opts)
   return hl.bind(keys, action, opts)
 end
 
+-- A bind for a mouse button that changes the focus. While any button is held,
+-- Hyprland gives the focus back to the window that was under the pointer, so
+-- acting on the press would scroll the view but leave the old window active.
+-- So: the press only remembers the active window, the release does the work.
+function bind_button(keys, dsp, desc)
+  local from
+  hl.bind(keys, function()
+    local w = hl.get_active_window()
+    from = w and w.address
+  end)
+  bind(keys, function()
+    local w = hl.get_active_window()
+    if from and w and w.address ~= from then
+      hl.dispatch(hl.dsp.focus({ window = "address:" .. from }))
+    end
+    if type(dsp) == "function" then dsp() else hl.dispatch(dsp) end
+  end, desc, { release = true })
+end
+
 -- Some keys do different things in the scrolling and dwindle layouts.
 function is_scrolling()
   local ws = hl.get_active_workspace()
@@ -88,20 +107,28 @@ function vertical_target(dir)
   return id + 1
 end
 
--- The mouse wheel (SUPER + SHIFT + wheel, and the wheel over the bar's
+-- The mouse wheel (SUPER + wheel, and the wheel over the bar's
 -- workspaces) steps through 1 … MAX_WS, empty or not, like U / I. The
 -- scratchpad is skipped (down from it goes to 1), and it stops at the ends
 -- instead of wrapping around.
+local function step_target(dir)
+  if on_scratch() then return dir > 0 and 1 or nil end
+  local ws = hl.get_active_workspace()
+  local id = ws and ws.id
+  if id and id >= 1 and id + dir >= 1 and id + dir <= MAX_WS then return id + dir end
+end
+
 function step_workspace(dir)
-  local target
-  if on_scratch() then
-    if dir > 0 then target = 1 end
-  else
-    local ws = hl.get_active_workspace()
-    local id = ws and ws.id
-    if id and id >= 1 and id + dir >= 1 and id + dir <= MAX_WS then target = id + dir end
-  end
+  local target = step_target(dir)
   if target then go(target) end
+end
+
+-- SUPER + SHIFT + wheel: the same steps, taking the active window along.
+function step_window(dir)
+  local target = step_target(dir)
+  if target and hl.get_active_window() then
+    hl.dispatch(hl.dsp.window.move({ workspace = target }))
+  end
 end
 
 -- Scratchpad: a normal workspace named "scratch", not an overlay, so nothing
