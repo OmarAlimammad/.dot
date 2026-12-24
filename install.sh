@@ -24,6 +24,7 @@ packages=(
   pipewire-pulse wireplumber pavucontrol
   iwd bluez blueman
   brightnessctl playerctl cava
+  python htop                           # the system panel
   libnotify jq ffmpeg                   # ffmpeg: clipboard thumbnails, screenshot crops
   wl-clipboard cliphist
   gpu-screen-recorder                   # screen recording (quickshell Record.qml)

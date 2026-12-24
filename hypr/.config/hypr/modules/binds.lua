@@ -73,6 +73,7 @@ bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss"), "Dismiss notifi
 bind(mainMod .. " + S",      exec("qs ipc call settings toggle"), "Settings panel: Wi-Fi, Bluetooth, sound, toggles, lock / power off")
 bind(mainMod .. " + M",      exec("qs ipc call notifs panel"), "Notification history")
 bind(mainMod .. " + C",      exec("qs ipc call calendar toggle"), "Calendar: your events and reminders")
+bind(mainMod .. " + R",      exec("qs ipc call system toggle"), "System: processor, memory, temperature, busiest apps, updates")
 bind(mainMod .. " + B",      exec("qs ipc call bar toggle"), "Show / hide the bar")
 
 bind(mainMod .. " + Q", hl.dsp.window.close(), "Close window")

@@ -1,6 +1,6 @@
 // Inbox.qml — the bell in the bar, left of the volume, and its separator.
 // Shows how many notifications are waiting (gone when there are none,
-// do-not-disturb or not: the gear turns yellow for that); crossed out and
+// do-not-disturb or not: the gear turns blue for that); crossed out and
 // orange in do-not-disturb. Click = the history panel, right-click = do not
 // disturb.
 

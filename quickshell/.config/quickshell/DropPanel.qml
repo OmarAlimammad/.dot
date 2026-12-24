@@ -1,5 +1,5 @@
 // DropPanel.qml — the window of everything that drops down from the top: the
-// settings, the notification history, the menus. The card slides in from
+// settings, the notification history, the calendar, the system, the menus. The card slides in from
 // above the screen, behind the bar (the bar is on the overlay layer, this on
 // the top one), and back up again; `reveal` drives it, so it turns around
 // from wherever it is.
@@ -24,6 +24,7 @@ PanelWindow {
   required property Reveal reveal
   property string name: "panel"          // the layer's namespace: quickshell-<name>
   property bool centered: false          // under the clock, else in the right corner
+  property bool left: false              // … or the left one
   property bool exclusive: false         // takes the keyboard outright (the menus)
   property int cardWidth: 400
   property real cardHeight: 0
@@ -41,8 +42,8 @@ PanelWindow {
   readonly property int top_: (Toggles.bar && !fullscreen ? Theme.barHeight : 0) + Theme.gap
   readonly property int room: (screen?.height ?? 1080) - Theme.barHeight - 2 * Theme.gap
 
-  anchors { top: true; right: !centered }
-  readonly property int edge: centered ? 0 : Theme.gap      // to the right of the card
+  anchors { top: true; right: !centered && !left; left: left }
+  readonly property int edge: centered ? 0 : Theme.gap      // between the card and the screen's edge
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top
   WlrLayershell.namespace: "quickshell-" + name
@@ -72,7 +73,7 @@ PanelWindow {
   // the card and the gaps around it
   MouseArea {
     id: hold
-    x: card.x
+    x: win.left ? 0 : card.x
     y: Math.min(card.y, win.top_ - Theme.gap)
     width: card.width + win.edge
     height: Math.max(0, card.y + card.height - y)
@@ -82,7 +83,7 @@ PanelWindow {
 
   Card {
     id: card
-    x: Math.round((win.width - win.edge - width) / 2)
+    x: Math.round((win.width - win.edge - width) / 2) + (win.left ? win.edge : 0)
     width: win.cardWidth
     height: Math.min(win.cardHeight, win.room)
     y: Math.round(win.top_ - (win.top_ + height) * (1 - win.reveal.progress))

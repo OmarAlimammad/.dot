@@ -1,5 +1,5 @@
 // Bar.qml — the top bar:
-//   left:   scratchpad + workspaces (Spotify is in the settings panel)
+//   left:   the Arch logo (the system panel) | workspaces (Spotify is in the settings panel)
 //   center: clock
 //   right:  the recording (while there is one), notifications bell, volume | battery | the gear at the edge
 //           (all but the bell open the settings panel; Wi-Fi is in there)
@@ -51,6 +51,8 @@ PanelWindow {
     Row {
       anchors.left: parent.left
       height: parent.height
+      Logo {}
+      Separator {}
       Workspaces {}
     }
 

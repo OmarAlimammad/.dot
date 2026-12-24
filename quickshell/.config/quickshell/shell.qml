@@ -13,6 +13,7 @@
 //   caffeine state / toggle / set <true|false>
 //   settings toggle / unfold <wifi|bluetooth|output|input>
 //   calendar toggle                 (CalendarPanel.qml)
+//   system toggle                   (SystemPanel.qml)
 //   motion state / toggle / reduce <true|false>   reduced motion (Theme.qml)
 //   lock lock / preview             the lock screen (Lock.qml)
 //   shot take                       a screenshot (Shot.qml)
@@ -129,6 +130,22 @@ ShellRoot {
   IpcHandler {
     target: "calendar"
     function toggle(): void { Cal.toggle(false) }
+  }
+
+  Reveal {
+    id: systemReveal
+    open: Sys.open
+    waits: true
+    enterDuration: Theme.dur.panel
+    exitDuration: Theme.dur.panelExit
+  }
+  LazyLoader {
+    active: systemReveal.alive
+    SystemPanel { reveal: systemReveal }
+  }
+  IpcHandler {
+    target: "system"
+    function toggle(): void { Sys.toggle() }
   }
 
   // screenshots: the frozen screen to pick from (one per monitor), then the

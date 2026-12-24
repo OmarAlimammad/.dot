@@ -118,6 +118,8 @@ Singleton {
     Share.cancel()
     Settings.open = false
     Notifs.panelOpen = false
+    Cal.open = false
+    Sys.open = false
   }
 
   // ── typing (LockSurface.qml's keys) ──────────────────────────────────────

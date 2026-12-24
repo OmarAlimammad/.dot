@@ -107,7 +107,7 @@ Singleton {
     readonly property color clock: theme.purple
     readonly property color volume: theme.yellow
     readonly property color mic: theme.aqua
-    readonly property color battery: theme.blue
+    readonly property color battery: theme.green
     readonly property color brightness: theme.orange
     readonly property color wifi: theme.green
     readonly property color bluetooth: theme.blue
@@ -123,6 +123,10 @@ Singleton {
     readonly property color saver: theme.green
     readonly property color balanced: theme.blue
     readonly property color performance: theme.orange
+    readonly property color cpu: theme.blue
+    readonly property color memory: theme.purple
+    readonly property color temperature: theme.orange
+    readonly property color disk: theme.green
   }
 
   // ── type ──────────────────────────────────────────────────────────────────

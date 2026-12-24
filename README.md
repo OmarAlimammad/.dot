@@ -62,7 +62,7 @@ nothing shows or gets dimmed behind it.
 - ``SUPER + ` `` jumps there (it slides down from above) and back to where you were.
 - `SUPER + U` on workspace 1 also goes up into it; `SUPER + I` comes back down.
 - ``SUPER + SHIFT + ` `` sends a window there without following it.
-- In the bar it's the **Arch logo**, always first.
+- It isn't in the bar: while you're on it, no workspace number is lit.
 
 One quirk: Hyprland can't put a named workspace in the numbered order, so leaving
 the scratchpad **fades** instead of sliding. (Otherwise going *down* to 1 would
@@ -208,6 +208,7 @@ New columns open 95% wide.
 | `SUPER + B` | show / hide the bar |
 | `SUPER + M` | notification history |
 | `SUPER + C` | the calendar: your events, with reminders |
+| `SUPER + R` | the system: processor, memory, temperature, disk, the busiest apps, updates |
 
 Do-not-disturb is the bell in the bar.
 
@@ -259,14 +260,14 @@ Do-not-disturb is the bell in the bar.
 The bar has no background: everything sits straight on the wallpaper.
 Each item keeps its own colour and brightens under the mouse.
 
-- **Left**: the scratchpad (Arch logo) and the workspaces (light = has windows, dim = empty,
+- **Left**: the Arch logo (hover = processor, memory, temperature, disk; click = the system panel), then the workspaces (light = has windows, dim = empty,
   aqua = current, red = something wants attention). The aqua line under the current one
   glides and stretches to the next.
 - **Center**: the clock. Hover = the full date and time with seconds, and the next event;
   click = the calendar, right-click = the calendar on its year view.
 - **Right**: the bell (only with notifications) · volume (wheel = ±1%, right-click = mute) ·
   battery (a bolt while charging; yellow ≤ 30%, pulsing red ≤ 15%) · the gear at the edge
-  (yellow while do not disturb, caffeine, night light or grayscale is on), with small dots between.
+  (blue while do not disturb, caffeine, night light or grayscale is on), with small dots between.
 
 Hover anything for a card with the details: one card, which glides from item to item.
 `SUPER + B` hides the bar (and brings it back).
@@ -309,6 +310,17 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
   Enter = add. Tab = the day's events (Enter edits, `Del` deletes); while typing, Tab = how often
 - it's all in `~/.local/share/calendar/events.txt`, one line per event (not in this repo, and
   not synced anywhere); the format is at the top of `calendar.js`. Deleted ones go to `trash.txt` there
+
+**System panel**: `SUPER + R`, or click the Arch logo (`SystemPanel.qml`, `Sys.qml`):
+- processor, memory and temperature with the last minute as bars, and the disk. Yellow or red
+  when it's too much. Click processor or memory to sort the apps by it
+- the NVIDIA card: asleep, or awake (it uses battery then) and how busy
+- the busiest apps, a browser counted with all its tabs. Hover one and click × to close it (it
+  asks first); one that won't go within four seconds can be forced. What the session needs
+  (Hyprland, quickshell …) has no ×. The rows stay put while the mouse is on them
+- how many updates are waiting, from the repos and the AUR (it asks at most every three hours);
+  click = `paru` in a terminal
+- it only measures while it's open, or while you hover the logo (`scripts/system.py`). **Keyboard**: ↑ ↓ ← →, Enter; `Del` on an app closes it
 
 **Notifications** pop up top-right under the bar (newest on top) and stay in the
 history: the bell shows how many (click = the history panel,
@@ -428,7 +440,7 @@ What the colours mean, so new things fit in:
 - **aqua**: the accent: what's active, selected or focused (the current workspace, the menu
   selection, the keyboard outline, the password field while typing), and the prompt's folder
 - **red**: something's wrong or can't be undone (a wrong password, a critical battery, "Sure?")
-- **yellow**: a warning (a low battery, a toggle left on), and the prompt's Arch logo
+- **yellow**: a warning (a low battery), and the prompt's Arch logo
 - **green**: it worked (unlocked, a screenshot saved)
 
 Besides that, every feature has a hue of its own, for its number, icon, slider and tile
@@ -436,12 +448,12 @@ Besides that, every feature has a hue of its own, for its number, icon, slider a
 
 | Hue | Features |
 |---|---|
-| purple | clock, night light |
+| purple | clock, night light, memory |
 | yellow | volume, caffeine |
-| blue | battery, Bluetooth, the balanced profile |
+| blue | Bluetooth, the balanced profile, the Arch logo, processor, the gear while a toggle is on |
 | aqua | microphone, notifications, layout |
-| orange | brightness, Spotify, do not disturb, the performance profile |
-| green | Wi-Fi, the power saver profile |
+| orange | brightness, Spotify, do not disturb, the performance profile, temperature |
+| green | battery, Wi-Fi, the power saver profile, disk |
 | red | the power buttons |
 
 The dark shade is the resting one, the bright shade is for hover and "on". Cards are `#282828`

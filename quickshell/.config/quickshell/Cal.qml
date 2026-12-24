@@ -49,8 +49,8 @@ Singleton {
   }
 
   // one panel at a time
-  onOpenChanged: if (open) { Settings.open = false; Notifs.panelOpen = false; Menus.close() }
-  readonly property bool others: Settings.open || Notifs.panelOpen || Menus.open || Share.open
+  onOpenChanged: if (open) { Settings.open = false; Notifs.panelOpen = false; Sys.open = false; Menus.close() }
+  readonly property bool others: Settings.open || Notifs.panelOpen || Menus.open || Share.open || Sys.open
   onOthersChanged: if (others) open = false
 
   // ── events: { line, date, time, repeat, except, text } ────────────────────

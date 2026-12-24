@@ -1,7 +1,7 @@
 // Controls.qml — the gear at the bar's right edge: opens the settings panel
-// (SettingsPanel.qml) and turns 60° while it's open. Yellow while any toggle
+// (SettingsPanel.qml) and turns 60° while it's open. Blue while any toggle
 // (do not disturb, caffeine, night light, grayscale) is on, so a forgotten one
-// shows.
+// shows; hover says which.
 
 import QtQuick
 
@@ -12,6 +12,20 @@ Module {
   iconTurned: Settings.open
   active: Settings.open
   padRight: Theme.pad + Theme.sp.sm      // reaches the screen's edge
-  color: any ? Theme.warn : Settings.open ? Theme.textBody : Theme.textMid
+  color: any || Settings.open ? Theme.blueB : Theme.textMid
   onClicked: Settings.toggle()
+
+  // on in the toggle's own colour, off faint
+  function row(name, on, hue, value) {
+    return [name, on ? value ?? "on" : "off", on ? Theme.bright(hue) : Theme.textOff]
+  }
+  tipIcon: icon
+  tipHue: any ? Theme.blueB : Theme.textMid
+  tipTitle: "Settings"
+  tipRows: [
+    row("Do not disturb", Notifs.dnd, Theme.hue.dnd),
+    row("Caffeine", Toggles.caffeine, Theme.hue.caffeine),
+    row("Night light", Toggles.night, Theme.hue.night, Toggles.nightLevel + " K"),
+    row("Grayscale", Toggles.grayscale, Theme.hue.grayscale),
+  ]
 }

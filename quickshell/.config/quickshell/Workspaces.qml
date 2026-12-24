@@ -1,4 +1,5 @@
-// Workspaces.qml — the scratchpad (Arch logo) and workspaces 1 … 5, in one row.
+// Workspaces.qml — workspaces 1 … 5, in one row. (The scratchpad isn't one of
+// them: SUPER + `, and no number is lit while you're on it.)
 // Empty = faint, has windows = fg4, active = the accent, urgent = red. The
 // line under the active one glides to the next: its front edge leaves first
 // and lands with a slight overshoot, its back edge catches up, so it
@@ -16,14 +17,14 @@ Item {
   readonly property int maxWs: 5        // MAX_WS in helpers.lua
   readonly property int maxLines: 8     // windows listed in a tooltip
 
-  // "scratch", then 1 … maxWs, plus any other numbered workspace that exists
+  // 1 … maxWs, plus any other numbered workspace that exists
   // (Hyprland's special workspaces have negative ids and stay hidden).
   readonly property var names: {
     const ids = new Set()
     for (let i = 1; i <= maxWs; i++) ids.add(i)
     for (const ws of Hyprland.workspaces.values)
       if (ws.id > 0 && ws.name !== "scratch") ids.add(ws.id)
-    return ["scratch"].concat([...ids].sort((a, b) => a - b).map(String))
+    return [...ids].sort((a, b) => a - b).map(String)
   }
 
   function find(name) {
@@ -34,12 +35,11 @@ Item {
 
   function hypr(lua) { Quickshell.execDetached(["hyprctl", "eval", lua]) }
 
-  implicitWidth: row.x + row.implicitWidth + Theme.pad
+  implicitWidth: row.implicitWidth + Theme.pad
   implicitHeight: Theme.barContent
 
   Row {
     id: row
-    x: Theme.sp.md
     height: parent.height
 
     Repeater {
@@ -51,7 +51,6 @@ Item {
         id: button
         required property string modelData
         required property int index
-        readonly property bool scratch: modelData === "scratch"
         readonly property var ws: root.find(modelData)
         readonly property bool here: Hyprland.focusedWorkspace?.name === modelData
         readonly property bool urgent: ws?.urgent ?? false
@@ -60,8 +59,7 @@ Item {
         minWidth: Theme.sp.xl
         padLeft: Theme.sp.xs
         padRight: Theme.sp.xs
-        icon: scratch ? "\u{f08c7}" : ""
-        text: scratch ? "" : modelData
+        text: modelData
         color: urgent ? Theme.crit
              : here ? Theme.accent
              : windows.length > 0 ? Theme.textMid
@@ -69,8 +67,8 @@ Item {
         hoverColor: urgent ? Theme.crit : here ? Theme.accent : Theme.textBody
         active: urgent && !here           // its own red line
 
-        tipIcon: scratch ? "\u{f08c7}" : "\u{f0570}"
-        tipTitle: scratch ? "Scratchpad" : "Workspace " + modelData
+        tipIcon: "\u{f0570}"
+        tipTitle: "Workspace " + modelData
         tipHue: urgent ? Theme.crit : Theme.accent
         tipLines: {
           if (windows.length === 0) return ["Empty"]
@@ -79,9 +77,9 @@ Item {
           return l
         }
 
-        onClicked: root.hypr(scratch ? 'go("name:scratch")' : "go(" + modelData + ")")
-        onWheelUp: if (!scratch) root.hypr("step_workspace(-1)")
-        onWheelDown: if (!scratch) root.hypr("step_workspace(1)")
+        onClicked: root.hypr("go(" + modelData + ")")
+        onWheelUp: root.hypr("step_workspace(-1)")
+        onWheelDown: root.hypr("step_workspace(1)")
       }
     }
   }
@@ -93,7 +91,7 @@ Item {
       return i >= 0 && buttons.count > i ? buttons.itemAt(i) : null
     }
     // where its two edges should be
-    readonly property point goal: target ? Qt.point(row.x + target.x, row.x + target.x + target.width)
+    readonly property point goal: target ? Qt.point(target.x, target.x + target.width)
                                          : Qt.point(-1, -1)
     property real from: 0
     property real to: 0

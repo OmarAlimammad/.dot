@@ -17,7 +17,7 @@ Column {
   property color hue: Theme.textMid
   property var lines: []
   property real meter: -1
-  property var rows: []          // [[label, value], …]
+  property var rows: []          // [[label, value, colour of the value?], …]
   default property alias content: extra.data
 
   readonly property int maxText: 320
@@ -77,7 +77,7 @@ Column {
         readonly property bool isLabel: index % 2 === 0
         width: Math.min(implicitWidth, isLabel ? 120 : 220)
         text: tip.rows[Math.floor(index / 2)]?.[index % 2] ?? ""
-        color: isLabel ? Theme.textLow : Theme.textBody
+        color: isLabel ? Theme.textLow : tip.rows[Math.floor(index / 2)]?.[2] ?? Theme.textBody
         font.bold: !isLabel
       }
     }
