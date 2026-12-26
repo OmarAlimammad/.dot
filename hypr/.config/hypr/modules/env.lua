@@ -1,11 +1,11 @@
 -- env.lua — Environment variables.
 
--- Hyprland runs on the NVIDIA card (card0). The laptop screen is wired to the
--- Intel chip (card1), so that one has to stay in the list, second.
--- Back to Intel: comment these out and log in again.
-hl.env("AQ_DRM_DEVICES", "/dev/dri/card0:/dev/dri/card1")
+-- Hybrid Intel + NVIDIA laptop. Hyprland itself runs on Intel, which the screen
+-- is wired to: drawing it on NVIDIA (AQ_DRM_DEVICES) was tried on 2026-12-26 and
+-- window animations lagged. X11 apps use NVIDIA for OpenGL; video decoding is on
+-- Intel, like the browser itself.
 hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
-hl.env("LIBVA_DRIVER_NAME", "nvidia") -- video decoding; needs libva-nvidia-driver
+hl.env("LIBVA_DRIVER_NAME", "iHD") -- needs intel-media-driver
 
 hl.env("XCURSOR_THEME", "Simp1e-Gruvbox-Dark")
 hl.env("HYPRCURSOR_THEME", "Simp1e-Gruvbox-Dark")

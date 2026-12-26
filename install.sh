@@ -16,7 +16,7 @@ cd "$DOT"
 packages=(
   hyprlock hypridle hyprsunset hyprpm
   nvidia-prime nvidia-open nvidia-utils # prime-run; not in archinstall's open-source drivers
-  libva-nvidia-driver                   # video decoding on the NVIDIA card (LIBVA_DRIVER_NAME in env.lua)
+  intel-media-driver                    # video decoding on Intel (LIBVA_DRIVER_NAME in env.lua)
   quickshell awww
   ghostty tmux
   zsh starship eza zoxide fzf

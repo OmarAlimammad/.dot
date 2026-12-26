@@ -593,8 +593,7 @@ Optional extras that the config will happily use:
 - `wl-clip-persist`: copied text survives closing the app you copied from
 
 ### Notes
-- The laptop has Intel + NVIDIA graphics. Hyprland runs on the NVIDIA card
-  (`AQ_DRM_DEVICES` in `modules/env.lua`), so the card never sleeps and the battery
-  drains faster. To go back to Intel, comment out the NVIDIA lines there
-  and log in again. Hardware video decoding on NVIDIA needs `libva-nvidia-driver`.
+- The laptop has Intel + NVIDIA graphics. Hyprland runs on Intel, which the screen is
+  wired to, and so does video decoding (`intel-media-driver`). `modules/env.lua` points
+  X11 OpenGL at the NVIDIA card; `prime-run <app>` runs a whole app on it.
 - Changing environment variables in `modules/env.lua` only takes effect after logging out and back in.
