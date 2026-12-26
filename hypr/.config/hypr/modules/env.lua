@@ -1,11 +1,11 @@
 -- env.lua — Environment variables.
 
--- Hybrid Intel + NVIDIA laptop: leave the iGPU as the default and use
--- `prime-run <app>` for the dGPU. Forcing these globally kept Brave on the
--- NVIDIA card (battery drain), and LIBVA=nvidia needs nvidia-vaapi-driver,
--- which isn't installed, so it also broke hardware video decoding.
--- hl.env("LIBVA_DRIVER_NAME", "nvidia")
--- hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+-- Hyprland runs on the NVIDIA card (card0). The laptop screen is wired to the
+-- Intel chip (card1), so that one has to stay in the list, second.
+-- Back to Intel: comment these out and log in again.
+hl.env("AQ_DRM_DEVICES", "/dev/dri/card0:/dev/dri/card1")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("LIBVA_DRIVER_NAME", "nvidia") -- video decoding; needs libva-nvidia-driver
 
 hl.env("XCURSOR_THEME", "Simp1e-Gruvbox-Dark")
 hl.env("HYPRCURSOR_THEME", "Simp1e-Gruvbox-Dark")
