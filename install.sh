@@ -62,7 +62,7 @@ done
 
 # ── dotfiles ─────────────────────────────────────────────────────────────────
 folded=(ghostty hypr nvim quickshell spotify tmux yazi zsh)  # whole folders become links
-files_only=(fonts gtk qt)            # only the files: these folders hold other things too
+files_only=(brave fonts gtk qt)      # only the files: these folders hold other things too
 
 backup="$HOME/.dot-backup-$(date +%Y%m%d-%H%M%S)"
 move_aside() {                       # move_aside <path under $HOME>

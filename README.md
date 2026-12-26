@@ -18,6 +18,7 @@ so editing a file here edits the live config.
 ├── qt/         Qt 6 theme: qt6ct with a gruvbox palette           → ~/.config/qt6ct
 ├── fonts/      FiraCode Nerd Font italics                         → ~/.local/share/fonts
 ├── spotify/    Spotify's launch flags (native Wayland)            → ~/.config/spotify-flags.conf
+├── brave/      Brave's app entry: Intel graphics only, no freezes → ~/.local/share/applications
 ├── nvim/       neovim (not touched by the rice work)
 └── install.sh  fresh-install script: packages, stow, services, Hyprland plugins
 ```
