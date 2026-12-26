@@ -15,6 +15,7 @@ so editing a file here edits the live config.
 ├── tmux/       tmux (prefix Alt+S)                                → ~/.tmux.conf
 ├── zsh/        zsh, starship prompt, syntax highlighting (a copy) → ~/.zshrc …
 ├── gtk/        GTK 3/4 + XWayland theme settings (nwg-look's)     → ~/.config/gtk-*/settings.ini …
+├── qt/         Qt 6 theme: qt6ct with a gruvbox palette           → ~/.config/qt6ct
 ├── fonts/      FiraCode Nerd Font italics                         → ~/.local/share/fonts
 ├── spotify/    Spotify's launch flags (native Wayland)            → ~/.config/spotify-flags.conf
 ├── nvim/       neovim (not touched by the rice work)
@@ -582,7 +583,7 @@ git clone <this repo> ~/.dot && ~/.dot/install.sh
 It installs the packages (and paru, from the AUR, if it's missing), removes kitty,
 dolphin, dunst and wofi (the Hyprland profile brings them), links every
 package with stow (anything already in the way is moved to `~/.dot-backup-<date>/`
-first), sets the GTK theme and fonts, makes zsh the login shell, enables iwd,
+first), sets the GTK and Qt themes and fonts, makes zsh the login shell, enables iwd,
 Bluetooth and power profiles, and installs the Hyprland plugins with hyprpm:
 the overview and the screen zoom.
 It's safe to run again: plugins that are already there are left as they are, and a plugin that

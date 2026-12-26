@@ -34,6 +34,7 @@ packages=(
   yazi
   libreoffice-fresh
   stow nwg-look
+  qt6ct                                 # Qt apps: gruvbox colours, icons, font
   gruvbox-gtk-theme-git
   gruvbox-plus-icon-theme
   xcursor-simp1e-gruvbox-dark
@@ -61,7 +62,7 @@ done
 
 # ── dotfiles ─────────────────────────────────────────────────────────────────
 folded=(ghostty hypr nvim quickshell spotify tmux yazi zsh)  # whole folders become links
-files_only=(fonts gtk)               # only the files: these folders hold other things too
+files_only=(fonts gtk qt)            # only the files: these folders hold other things too
 
 backup="$HOME/.dot-backup-$(date +%Y%m%d-%H%M%S)"
 move_aside() {                       # move_aside <path under $HOME>

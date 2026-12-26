@@ -11,6 +11,8 @@ hl.env("XCURSOR_THEME", "Simp1e-Gruvbox-Dark")
 hl.env("HYPRCURSOR_THEME", "Simp1e-Gruvbox-Dark")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+-- Qt apps take their colours, icons and font from qt6ct (~/.config/qt6ct)
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto") -- native Wayland for Electron apps (Vesktop)
 -- GTK4 apps opt out of compositor blur by default; this lets Hyprland's
 -- frosted-glass blur show behind them too (needs a re-login to apply).
