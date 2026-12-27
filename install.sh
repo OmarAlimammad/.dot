@@ -35,7 +35,7 @@ packages=(
   github-cli                            # gh auth login, then git can push
   brave-bin spotify-adblock
   yazi
-  libreoffice-fresh
+  libreoffice-fresh obs-studio
   stow nwg-look
   qt6ct                                 # Qt apps: gruvbox colours, icons, font
   gruvbox-gtk-theme-git
