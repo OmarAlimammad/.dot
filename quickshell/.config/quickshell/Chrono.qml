@@ -1,6 +1,6 @@
 pragma Singleton
 // Chrono.qml — the timers and the stopwatch: what's running, and the ringing.
-// The panel is ChronoPanel.qml; next to the bar's clock: ChronoBar.qml; "time's up": RingCard.qml.
+// They're in the menu, under Timer (Menus.qml: clocks); next to the bar's clock: ChronoBar.qml; "time's up": RingCard.qml.
 //
 // Everything is kept as moments on the clock, not counted down, so nothing
 // drifts and a timer that ends while the laptop sleeps rings when it's back.
@@ -20,25 +20,12 @@ import Quickshell.Io
 Singleton {
   id: root
 
-  property bool open: false
-  property string tab: "timer"           // or "stopwatch"
-
-  function show(t) { tab = t; open = true }
+  // the clock's right-click
   function toggle() {
     if (ringing) stopRinging()
-    else if (open) open = false
-    else {
-      // the one that's in use; the timers if both are, or neither
-      if (timers.length > 0) tab = "timer"
-      else if (used) tab = "stopwatch"
-      open = true
-    }
+    else if (Menus.open && Menus.scope === "timer") Menus.close()
+    else Menus.showTimers(false)
   }
-
-  // one panel at a time
-  onOpenChanged: if (open) { Settings.open = false; Notifs.panelOpen = false; Cal.open = false; Sys.open = false; Menus.close() }
-  readonly property bool others: Settings.open || Notifs.panelOpen || Menus.open || Share.open || Cal.open || Sys.open
-  onOthersChanged: if (others) open = false
 
   // ── kept ──────────────────────────────────────────────────────────────────
   // The properties below are what counts; the file gets a copy after each

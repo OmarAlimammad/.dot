@@ -7,6 +7,7 @@ pragma Singleton
 //               they are, the best match first; it does sums (calc.js) and
 //               starts timers ("10m tea"). The web when nothing else fits, or
 //               "web …".
+//   timer       the timers and the stopwatch (state: Chrono.qml)
 //
 // `scope`: the list you're in ("" = the menu itself). Its row leads there, a
 // kind's word and a space ("file ", "clip ", "win " …) does too, and so does
@@ -22,6 +23,7 @@ pragma Singleton
 //   image or glyph, hue; note: the gray words on the right
 //   of       the list it's in (Tab goes there); door: it opens one
 //   act()    returns true to stay open; fresh(): the same for Ctrl + Enter
+//   live()   instead of the note: a time, ticking
 
 import QtQuick
 import Quickshell
@@ -50,6 +52,7 @@ Singleton {
     { scope: "emoji", title: "Emoji", words: ["emoji"], glyph: "\u{f0785}", up: "insert" },
     { scope: "templates", title: "Templates", words: ["temp", "templates"], glyph: "\u{f0169}", up: "insert" },
     { scope: "capture", title: "Capture", words: ["capture"], glyph: "\u{f0100}", home: true },
+    { scope: "timer", title: "Timer", words: ["timer", "timers"], alias: ["countdown"], glyph: "\u{f051b}", home: true },
     { scope: "toggle", title: "Toggle", words: ["toggle"], glyph: "\u{f0521}", home: true },
     { scope: "mode", title: "Power mode", words: ["mode"], glyph: "\u{f04c5}", home: true },
     { scope: "panels", title: "Panels", words: ["panel", "panels"], glyph: "\u{f0493}", home: true },
@@ -210,8 +213,12 @@ Singleton {
               : scope === "templates" ? tpl.items
               : scope === "keybinds" ? binds.items
               : scope === "insert" ? inside(scope)
+              : scope === "timer" ? clocks
               : things.filter(t => t.of === scope)
     if (q === "") return all.filter(it => !it.junk)
+    // a time: that's a new one
+    const timer = scope === "timer" ? timerFor(text) : null
+    if (timer) return [timer].concat(all.filter(it => it.timer && score(it, q) >= 60))
     let hits = all.filter(it => !it.junk).map((it, i) => ({ it, i, s: score(it, q), u: it.uses ?? 0 })).filter(x => x.s >= 0)
     if (!hits.some(x => x.s > 30)) hits = hits.concat(all.filter(it => it.junk && it.title.toLowerCase().startsWith(q)).map((it, i) => ({ it, i, s: 40, u: 0 })))
     // the guesses only when there's nothing better
@@ -223,9 +230,9 @@ Singleton {
   }
 
   readonly property var doors: kinds.map(k => ({
-    title: k.title, glyph: k.glyph, hue: k.scope, words: k.words, word: k.word, note: "", rank: 5,      // something to do comes before a list
+    title: k.title, glyph: k.glyph, hue: k.scope, words: k.words, word: k.word, alias: k.alias, note: "", rank: 5,      // something to do comes before a list
     door: true, scope: k.scope, home: k.home === true, up: k.up ?? "",
-    act: () => { root.enter(k.scope, "", "", k.scope === "mode" ? Math.max(0, root.modes.findIndex(m => m.on)) : 0); return true },
+    act: () => { root.enter(k.scope, "", "", k.scope === "mode" ? Math.max(0, root.modes.findIndex(m => m.on)) : k.scope === "timer" ? root.clockAt(false) : 0); return true },
   }))
   // a result says which list it's from; an open app where its window is
   function placed(it) {
@@ -256,11 +263,7 @@ Singleton {
       act: () => { root.copied(Calc.number(sum)); return false },
     })
     // "10m tea" is a timer for sure; "7 zip" may be something else: further down
-    const time = sum === null ? Chrono.parse(text) : null
-    const timer = time ? {
-      title: "Timer, " + Chrono.words(time.ms) + (time.name ? ": " + time.name : ""), glyph: "\u{f051b}", hue: "timer", note: "start",
-      act: () => { Chrono.start(text); Osd.show("\u{f051b}  " + Chrono.words(time.ms) + (time.name ? " · " + time.name : ""), -1); return false },
-    } : null
+    const timer = sum === null ? timerFor(text) : null
     const sure = /^\d+([.,]\d+)?$|^\d+:|^\d+([.,]\d+)?\s*(h|m|s|hours?|hrs?|minutes?|mins?|seconds?|secs?)(?![a-z])/.test(q)
     if (timer && sure) out.push(timer)
 
@@ -489,8 +492,6 @@ Singleton {
       panel("output", "Sound output", "\u{f04c3}", "volume", ["audio output", "speakers", "headphones", "volume"], () => Settings.toggle("output")),
       panel("input", "Microphone", "\u{f036c}", "mic", ["mic", "sound input", "audio input"], () => Settings.toggle("input")),
       panel("calendar", "Calendar", "\u{f00ed}", "clock", ["events", "reminders", "date"], () => Cal.toggle(false)),
-      panel("timer", "Timer", "\u{f051b}", "timer", ["countdown"], () => Chrono.show("timer")),
-      panel("stopwatch", "Stopwatch", "\u{f13ab}", "stopwatch", [], () => Chrono.show("stopwatch")),
       panel("system", "System", "\u{f04c5}", "cpu", ["processor", "cpu", "memory", "ram", "temperature", "disk", "updates", "task manager"], () => Sys.toggle()),
       panel("notifs", "Notifications", "\u{f009a}", "notifs", ["history"], () => { Notifs.panelOpen = true }),
 
@@ -504,9 +505,12 @@ Singleton {
       thing("shot", "Screenshot", "\u{f0100}", "apps", ["capture", "print screen"], () => Shot.take(false, true), { note: "Print", of: "capture" }),
       thing("record", Record.running ? "Stop recording" : "Record the screen", "\u{f044a}", "record", ["recording", "screen recorder", "video"],
             () => { if (Record.running) Record.stop(); else Shot.take(true, true) }, { note: "SHIFT Print", of: "capture" }),
-    ].concat(Chrono.ringing ? [
+    ].concat(clocks.filter(it => it.found).map(it => it.timer || Chrono.used
+      // one that's going: to its row, not paused right away
+      ? Object.assign({}, it, { title: it.timer ? it.title : "Stopwatch", act: () => { root.showTimers(!it.timer, it.timer); return true } })
+      : it)).concat(Chrono.ringing ? [
       // "timer" finds this first while one rings
-      thing("ring", "Stop the timer", "\u{f051f}", "timer", ["timer", "ringing", "alarm"], () => Chrono.stopRinging(), { uses: 1e6, word: "timer" }),
+      thing("ring", "Stop the timer", "\u{f051f}", "timer", ["timer", "ringing", "alarm"], () => Chrono.stopRinging(), { uses: 1e6, word: "timer", of: "timer" }),
     ] : []).concat(Settings.powerItems.map(p => {
       const names = { lock: ["lock screen"], suspend: ["sleep"], logout: ["logout", "sign out", "exit"],
                       reboot: ["restart"], shutdown: ["shutdown", "power off", "poweroff", "turn off"] }[p.key]
@@ -523,6 +527,66 @@ Singleton {
       return it
     })).concat(modes)
   }
+
+  // ── the timers and the stopwatch (Chrono.qml) ─────────────────────────────
+  // Starting one closes the menu: it's next to the clock then. Changing one
+  // doesn't. The order keeps the selected row where it is, whatever Enter does
+  // to it: Lap adds its rows below, Reset leaves you on "Start stopwatch".
+  // The time isn't in the list itself (`live`), or it would be built again
+  // every second.
+  function begin(ms, name) {
+    Chrono.add(ms, name)
+    Osd.show("\u{f051b}  " + Chrono.words(ms) + (name ? " · " + name : ""), -1)
+    return false
+  }
+  // "10m tea": the row that starts it; null if there's no time in it
+  function timerFor(text) {
+    const p = Chrono.parse(text)
+    return p && {
+      title: "Timer, " + Chrono.words(p.ms) + (p.name ? ": " + p.name : ""), glyph: "\u{f051b}", hue: "timer", note: "start", of: "timer",
+      act: () => root.begin(p.ms, p.name),
+    }
+  }
+  readonly property var clocks: {
+    const out = Chrono.timers.map(t => ({
+      title: t.name || Chrono.words(t.total), glyph: "\u{f051b}", hue: "timer", of: "timer", rank: 1, found: true, timer: t.id,
+      on: Chrono.goes(t), late: t.done > 0,
+      live: () => {
+        const x = Chrono.find(t.id)
+        return !x ? "" : x.done ? "time's up" : (Chrono.goes(x) ? "" : "paused  ") + Chrono.down(Chrono.left(x))
+      },
+      act: () => { if (t.done) Chrono.remove(t.id); else Chrono.pause(t.id); return true },
+      remove: () => Chrono.remove(t.id),
+      more: () => Chrono.more(t.id, t.done ? 300000 : 60000),
+    }))
+    for (const min of [5, 10, 25])
+      out.push({ title: min + " min", glyph: "\u{f051b}", hue: "timer", note: "start", of: "timer", act: () => root.begin(min * 60000, "") })
+
+    const watch = { glyph: "\u{f13ab}", hue: "stopwatch", of: "timer", rank: 2 }
+    if (!Chrono.used)
+      return out.concat([thing("stopwatch", "Start stopwatch", watch.glyph, watch.hue, [], () => Chrono.startStop(), { of: "timer", found: true, watch: true })])
+    const exact = ms => Chrono.up(ms) + Chrono.hundredths(ms)
+    out.push(Object.assign({}, watch, {
+      title: Chrono.running ? "Pause stopwatch" : "Resume stopwatch", found: true, watch: true, on: Chrono.running,
+      live: () => Chrono.running ? Chrono.up(Chrono.elapsed) : exact(Chrono.held),
+      act: () => { Chrono.startStop(); return true },
+    }))
+    if (Chrono.running) out.push(Object.assign({}, watch, { title: "Lap", glyph: "\u{f023b}", note: "", act: () => { Chrono.lap(); return true } }))
+    out.push(Object.assign({}, watch, { title: "Reset stopwatch", glyph: "\u{f0450}", note: "", act: () => { Chrono.reset(); return true } }))
+    // the laps, newest first: how long it took, and what the stopwatch said
+    const took = Chrono.laps.map((x, i) => x - (i > 0 ? Chrono.laps[i - 1] : 0))
+    const best = took.length > 1 ? Math.min(...took) : -1
+    for (let i = took.length - 1; i >= 0; i--)
+      out.push({ title: "Lap " + (i + 1), glyph: "", of: "timer", hue: took[i] === best ? "saver" : "stopwatch", on: took[i] === best,
+                 note: exact(took[i]) + "   " + exact(Chrono.laps[i]), act: () => true })
+    return out
+  }
+  // the row to begin on: this timer, the stopwatch, or what's in use
+  function clockAt(watch, id) {
+    const t = id ?? Chrono.lead?.id
+    return Math.max(0, clocks.findIndex(it => watch || (!t && Chrono.used) ? it.watch : it.timer && it.timer === t))
+  }
+  function showTimers(watch, id) { enter("timer", "", "", clockAt(watch, id)) }
 
   // ── files and folders (scripts/files.sh) ──────────────────────────────────
   QtObject {

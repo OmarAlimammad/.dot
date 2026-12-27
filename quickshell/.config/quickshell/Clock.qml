@@ -1,6 +1,6 @@
 // Clock.qml — "17:10". Hover = the full date and time with running seconds,
 // and the next event; click = open / close the calendar (CalendarPanel.qml),
-// right-click = the timer and stopwatch (ChronoPanel.qml).
+// right-click = the timer and stopwatch (in the menu).
 
 import QtQuick
 import Quickshell

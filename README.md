@@ -262,7 +262,7 @@ Each item keeps its own colour and brightens under the mouse. Text only: there a
   (`Columns.qml`, `Cols.qml`).
   A terminal goes by the program in it (from its title; tmux passes it on)
 - **Center**: the clock. While they're in use, the stopwatch
-  on its left and the next timer on its right (click = their panel, right-click = pause; fainter while paused). Hover the clock = the full date
+  on its left and the next timer on its right (click = their row in the menu, right-click = pause; fainter while paused). Hover the clock = the full date
   and time with seconds, and the next event; click = the calendar, right-click = the timer and stopwatch.
 - **Right**: `rec` while the screen is recorded, in red, gray when paused (click = stop, right-click = pause,
   hover = how long), `2 new` (only with notifications; orange = do not disturb), the keyboard layout (click = switch),
@@ -314,17 +314,17 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
 - it's all in `~/.local/share/calendar/events.txt`, one line per event (not in this repo, and
   not synced anywhere); the format is at the top of `calendar.js`. Deleted ones go to `trash.txt` there
 
-**Timer and stopwatch**: `SUPER + D`, `timer`, or right-click the clock (`ChronoPanel.qml`, `Chrono.qml`):
-- type `10`, `1:30`, `90s` or `1h 20m`, with a name if you like (`20 pasta`), and Enter; or click a
-  length. As many at once as you want: pause, a minute more, remove
+**Timer and stopwatch**: a list in the menu: `SUPER + D`, `timer`, or right-click the clock (`Chrono.qml`, and `clocks` in `Menus.qml`):
+- type `10`, `1:30`, `90s` or `1h 20m`, with a name if you like (`20 pasta`), and Enter; or pick a
+  length. As many at once as you want, each with its time in the list
 - when the time is up a card comes down under the clock, over fullscreen too, and on the lock
   screen (Esc on the empty password stops it there). It rings for two minutes, do not disturb
   or not; the card stays until you answer it: five minutes more, or stop. `SUPER + D`, `timer` stops it too
 - the laptop doesn't suspend by itself while a timer runs (the screen still locks and turns
   off). If it slept anyway (lid closed), the timer rings when it's back
-- stopwatch: start, pause, laps (the fastest in green), reset
-- **keyboard**: Tab = the other tab. Timers: ↓ ↑, then Space = pause, `+` = a minute more, `Del` =
-  remove. Stopwatch: Space = start / pause, `L` = lap, `R` = reset
+- stopwatch: rows to start, pause, lap (the fastest in green) and reset
+- on a timer: Enter or a click = pause / go on (or stop it, when the time is up), `+` = a minute more,
+  `Del` or its × = remove. Starting one closes the menu, the rest leaves it open
 - `qs ipc call timer start "10 tea"` starts one from a script. They survive a restart of
   quickshell, not a reboot
 
@@ -403,9 +403,10 @@ templates, caffeine, night light, the bar) is found here: `SUPER + D` and its na
 | Clipboard | the history |
 | Insert | emoji, templates |
 | Capture | screenshot, recording |
+| Timer | the timers, the stopwatch |
 | Toggle | night light, caffeine, do not disturb, bar, layout, grayscale |
 | Power mode | power saver, balanced, performance |
-| Panels | settings, Wi-Fi, Bluetooth, sound, calendar, timer, system, notifications |
+| Panels | settings, Wi-Fi, Bluetooth, sound, calendar, system, notifications |
 | Keybinds | every key; `Enter` does what it does |
 | Power | lock, suspend, log out, reboot, shut down |
 

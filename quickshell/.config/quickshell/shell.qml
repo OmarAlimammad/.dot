@@ -13,7 +13,7 @@
 //   settings toggle / unfold <wifi|bluetooth|output|input>
 //   calendar toggle                 (CalendarPanel.qml)
 //   system toggle                   (SystemPanel.qml)
-//   timer toggle / start "<10 tea>" / stop / busy   (ChronoPanel.qml, Chrono.qml)
+//   timer toggle / start "<10 tea>" / stop / busy   (Chrono.qml; the menu shows them)
 //   motion state / toggle / reduce <true|false>   reduced motion (Theme.qml)
 //   lock lock / preview             the lock screen (Lock.qml)
 //   shot take                       a screenshot (Shot.qml)
@@ -75,7 +75,7 @@ ShellRoot {
   // clicks at the screen's edges, around the panels
   EdgeGuard {
     panel: notifsReveal.alive || menuReveal.alive || settingsReveal.alive
-           || calendarReveal.alive || systemReveal.alive || chronoReveal.alive || shareReveal.alive
+           || calendarReveal.alive || systemReveal.alive || shareReveal.alive
   }
 
   Popups {}
@@ -155,21 +155,11 @@ ShellRoot {
     function toggle(): void { Sys.toggle() }
   }
 
-  Reveal {
-    id: chronoReveal
-    open: Chrono.open
-    waits: true
-    enterDuration: Theme.dur.panel
-    exitDuration: Theme.dur.panelExit
-  }
-  LazyLoader {
-    active: chronoReveal.alive
-    ChronoPanel { reveal: chronoReveal }
-  }
-  // a timer's time is up (the open panel and the lock screen say so themselves)
+  // a timer's time is up (its row in the menu and the lock screen say so themselves)
   Reveal {
     id: ringReveal
-    open: Chrono.ringing !== null && !Chrono.open && !Lock.wanted
+    open: Chrono.ringing !== null && !Lock.wanted
+          && !(Menus.open && Menus.scope === "timer" && Menus.query === "")
     waits: true
   }
   LazyLoader {

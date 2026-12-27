@@ -152,8 +152,6 @@ Singleton {
   readonly property int textMd: 13      // body text in panels and menus
   readonly property int fontSize: 14    // the bar; titles
   readonly property int textLg: 16      // a panel's big number (battery %), a menu's search
-  readonly property int textXl: 20      // a timer's time
-  readonly property int textHero: 44    // the stopwatch
   readonly property int iconSm: 16      // icons in rows, tiles, sliders, menus
   readonly property int iconLg: 20      // the big icon of a group (play)
   readonly property int display: 28     // empty-state and header icons, emoji

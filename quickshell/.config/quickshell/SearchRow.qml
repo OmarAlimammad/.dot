@@ -1,6 +1,6 @@
 // SearchRow.qml — one row of the menu (Search.qml): its icon, what it is, and a
 // gray word on the right (where it is, on / off, its keys) or an arrow, if it
-// opens a list.
+// opens a list. A timer has its time there, and a × to remove it.
 // Emoji come several to a line. In the clipboard a picture or a colour comes
 // before the text, and nothing after it.
 
@@ -108,17 +108,37 @@ MouseArea {
     }
   }
 
+  readonly property bool timer: !!item?.timer && Menus.scope === "timer"
   Label {
     id: note
-    anchors { right: parent.right; rightMargin: Theme.sp.md; verticalCenter: parent.verticalCenter }
+    anchors { right: parent.right; rightMargin: row.timer ? cross.width : Theme.sp.md; verticalCenter: parent.verticalCenter }
     text: row.number > 0 ? row.number
         : row.small ? ""
         : row.emojis.length > 0 ? ""
         : row.item?.door ? "›"
+        : row.item?.live ? row.item.live()
         : row.item?.note ?? ""
     width: Math.min(implicitWidth, row.width / 2)      // a long folder: its start goes
     elide: Text.ElideLeft
-    color: row.number > 0 ? Theme.accent : row.item?.on ? row.hue : row.selected ? Theme.textMid : Theme.textLow
-    font.pixelSize: row.item?.door && row.number === 0 ? 16 : Theme.textSm
+    color: row.number > 0 ? Theme.accent : row.item?.late ? Theme.crit : row.item?.on ? row.hue : row.selected ? Theme.textMid : Theme.textLow
+    font.pixelSize: row.number > 0 ? Theme.textSm : row.item?.door ? 16 : row.item?.live ? 15 : Theme.textSm
+  }
+
+  MouseArea {
+    id: cross
+    visible: row.timer
+    anchors.right: parent.right
+    width: 40
+    height: parent.height
+    hoverEnabled: true
+    onPositionChanged: e => row.hovered(mapToItem(null, e.x, e.y))
+    onClicked: row.item.remove()
+    Icon {
+      anchors.centerIn: parent
+      glyph: "\u{f0156}"
+      size: 14
+      color: cross.containsMouse ? Theme.crit : row.selected ? Theme.textMid : Theme.textOff
+      animateColor: false
+    }
   }
 }

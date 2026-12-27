@@ -1,7 +1,7 @@
 // ChronoBar.qml — next to the bar's clock while it's in use: the stopwatch on
 // the left, the next timer to end on the right
 // ("+1" = there are more). Fainter while paused, red when the time is up.
-// Click = the panel, right-click = pause / go on.
+// Click = its row in the menu, right-click = pause / go on.
 
 import QtQuick
 
@@ -38,7 +38,7 @@ Item {
       : Chrono.timers.map(x => [x.name || Chrono.words(x.total),
           x.done ? "time's up" : Chrono.goes(x) ? "ends at " + Qt.formatTime(new Date(x.end), "HH:mm") : "paused"])
 
-    onClicked: Chrono.show(root.stopwatch ? "stopwatch" : "timer")
+    onClicked: Menus.showTimers(root.stopwatch)
     onRightClicked: if (root.stopwatch) Chrono.startStop(); else if (root.t) Chrono.pause(root.t.id)
   }
 }

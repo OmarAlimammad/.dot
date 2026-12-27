@@ -11,7 +11,8 @@
 //   Tab             only this kind of thing, for what's typed
 //   Esc             clears the line, then closes; a click outside closes
 //   Ctrl + T        clipboard: move the text to the templates
-//   Del             templates: delete the selected one
+//   Del             templates, timers: delete the selected one
+//   +               timers: a minute more (five, once the time is up)
 //
 // It slides in from behind the bar like the panels (DropPanel.qml), and can be
 // typed into from the first moment: the window is always loaded, only hidden
@@ -43,7 +44,7 @@ PanelWindow {
   readonly property int head: 56
   readonly property int pad: Theme.sp.sm
   readonly property int rowH: 42
-  readonly property int most: 10
+  readonly property int most: 11         // the menu itself has that many
   readonly property int listW: cardW - 2 * pad
   readonly property int cols: 9
   readonly property int cell: 47
@@ -215,7 +216,8 @@ PanelWindow {
         else if (k === Qt.Key_Right && atEnd && win.on?.door) { if (!again) win.choose(win.current, false) }
         else if (ctrl && k === Qt.Key_T && Menus.scope === "clipboard") { if (!again && win.on?.keep) win.on.keep() }
         // inside the text it still deletes letters
-        else if (k === Qt.Key_Delete && atEnd && Menus.scope === "templates") { if (!again && win.on?.remove) win.on.remove() }
+        else if (k === Qt.Key_Delete && atEnd && (Menus.scope === "templates" || Menus.scope === "timer")) { if (!again && win.on?.remove) win.on.remove() }
+        else if ((k === Qt.Key_Plus || k === Qt.Key_Equal) && text === "" && Menus.scope === "timer" && win.on?.more) win.on.more()
         else e.accepted = false
       }
     }
@@ -230,7 +232,7 @@ PanelWindow {
       opacity: win.follow
       transform: Translate { y: -Theme.rise * (1 - win.follow) }
       Repeater {
-        model: 10
+        model: win.most
         SearchRow {
           required property int index
           readonly property int at: win.first + index
@@ -253,6 +255,7 @@ PanelWindow {
         height: win.rowH
         verticalAlignment: Text.AlignVCenter
         text: Menus.scope === "files" && Menus.query.trim().length < 4 ? "No file of yours so far: keep typing"
+            : Menus.scope === "timer" ? "A time first: 10, 1:30, 20 pasta"
             : Menus.query !== "" ? "Nothing found"
             : Menus.scope === "templates" ? "None yet: Ctrl + T on a text in the clipboard" : "Nothing here"
         width: win.listW - 2 * Theme.sp.md
