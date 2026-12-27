@@ -1,6 +1,6 @@
 // Bar.qml — the top bar:
 //   left:   the Arch logo (the system panel) | workspaces (Spotify is in the settings panel)
-//   center: clock
+//   center: clock; next to it the stopwatch and the timer, while they're in use
 //   right:  the recording (while there is one), notifications bell, volume | battery | the gear at the edge
 //           (all but the bell open the settings panel; Wi-Fi is in there)
 
@@ -38,8 +38,6 @@ PanelWindow {
   // the tooltip card, shared by all the modules
   TipLayer { bar: bar }
 
-  // No background: the modules sit straight on the wallpaper.
-
   Item {
     id: content
     visible: !bar.fullscreen
@@ -47,6 +45,13 @@ PanelWindow {
     height: Theme.barContent
     y: -height * (1 - reveal.progress)
     opacity: reveal.progress
+
+    // the bar itself: solid, over the whole window
+    Rectangle {
+      width: parent.width
+      height: Theme.barHeight
+      color: Theme.bar
+    }
 
     Row {
       anchors.left: parent.left
@@ -56,9 +61,13 @@ PanelWindow {
       Workspaces {}
     }
 
+    // the clock stays in the middle, whatever is next to it
+    ChronoBar { stopwatch: true; anchors.right: clock.left }
     Clock {
+      id: clock
       anchors.horizontalCenter: parent.horizontalCenter
     }
+    ChronoBar { anchors.left: clock.right }
 
     Row {
       anchors.right: parent.right

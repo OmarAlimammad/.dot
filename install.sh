@@ -22,7 +22,7 @@ packages=(
   zsh starship eza zoxide fzf
   neovim npm unzip ripgrep
   upower power-profiles-daemon          # battery + power profile (bar, warning)
-  pipewire-pulse wireplumber pavucontrol rtkit
+  pipewire-pulse wireplumber sound-theme-freedesktop pavucontrol rtkit
   iwd bluez blueman
   brightnessctl playerctl cava
   python htop                           # the system panel
