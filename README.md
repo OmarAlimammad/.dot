@@ -191,7 +191,6 @@ New columns open 95% wide.
 | `SUPER + A` | terminal (ghostty) |
 | `SUPER + D` | search: type to find anything, `↓` for the open windows (see [The search bar](#the-search-bar)) |
 | `SUPER + E` | file manager (yazi) |
-| `SUPER + V` | clipboard history, with the selected entry in full beside it (text, picture or colour); `Ctrl + T` moves the selected text to templates |
 
 ### System
 | Keys | Action |
@@ -425,7 +424,7 @@ It learns: what you chose for `br` comes first for `br` from then on.
 | `Esc` | clear the line, then close |
 
 A kind's word and a space does the same as `Tab`: `app `, `win `, `file `, `clip `, `temp `, `emoji `, `keys `.
-The clipboard is only searched there (or `SUPER + V`), never in a search for everything; `Ctrl + T` moves
+The clipboard history (`clip `, the selected entry in full beside it) is only searched there, never in a search for everything; `Ctrl + T` moves
 a text to the templates, `Del` deletes a template. In `keys`, `Enter` does what the key does.
 
 It is always loaded and only hidden, so it opens at once. What it finds is in `Menus.qml` (`things`,

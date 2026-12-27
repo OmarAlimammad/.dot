@@ -109,7 +109,6 @@ ShellRoot {
   Search { reveal: menuReveal }
   // straight from Hyprland, without starting a `qs ipc` first (0.05 s)
   GlobalShortcut { name: "search"; description: "Search"; onPressed: Menus.toggle("all") }
-  GlobalShortcut { name: "clipboard"; description: "Clipboard history"; onPressed: Menus.toggle("clipboard") }
 
   Reveal {
     id: settingsReveal

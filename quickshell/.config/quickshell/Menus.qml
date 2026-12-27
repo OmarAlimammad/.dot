@@ -6,7 +6,7 @@ pragma Singleton
 //               the best match first; it does sums (calc.js) and starts timers
 //               ("10m tea"). The web when nothing else fits, or "web …".
 //               ↓ on the empty line: the open windows
-//   SUPER + V   the clipboard history (cliphist), the selected one in full
+//   "clip "     the clipboard history (cliphist), the selected one in full
 //               beside it; Ctrl + T moves a text to the templates
 //
 // `scope`: only one kind of thing ("" = everything). A kind's word and a space
@@ -43,7 +43,7 @@ Singleton {
     { scope: "apps", title: "Apps", words: ["app", "apps"], glyph: "\u{f003b}" },
     { scope: "windows", title: "Windows", words: ["win", "windows"], glyph: "\u{f05af}" },
     { scope: "files", title: "Files", words: ["file", "files"], glyph: "\u{f0214}" },
-    { scope: "clipboard", title: "Clipboard", words: ["clip", "clipboard"], glyph: "\u{f0147}", note: "SUPER V" },
+    { scope: "clipboard", title: "Clipboard", words: ["clip", "clipboard"], glyph: "\u{f0147}" },
     { scope: "templates", title: "Templates", words: ["temp", "templates"], glyph: "\u{f0169}" },
     { scope: "emoji", title: "Emoji", words: ["emoji"], glyph: "\u{f0785}" },
     { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], glyph: "\u{f030c}" },
@@ -869,7 +869,6 @@ Singleton {
       ["Terminal", "A", ["64 A"]],
       ["Search anything", "D", ["64 D"]],
       ["File manager", "E", ["64 E"]],
-      ["Clipboard", "V", ["64 V"]],
       ["Settings", "S", ["64 S"]],
     ] },
     { name: "Windows", mods: "SUPER", rows: [
