@@ -5,7 +5,7 @@
 // and lands with a slight overshoot, its back edge catches up, so it
 // stretches on the way. Hover one to see its windows.
 // Clicks go through go() in helpers.lua (it fixes the scratchpad animation);
-// the wheel steps 1 … 5 like SUPER + SHIFT + wheel (step_workspace).
+// the wheel steps 1 … 5 like SUPER + wheel (step_workspace).
 
 import QtQuick
 import Quickshell

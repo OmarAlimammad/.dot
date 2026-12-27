@@ -6,9 +6,13 @@ pragma Singleton
 // do-not-disturb. Popups leave after their timeout (low 3 s, normal 5 s,
 // critical: stay); they stay in the history until dismissed there.
 // "Transient" notifications skip the history.
+//
+// The history is kept on disk too (the newest 50), so it's still there after a
+// restart; what comes back from there are SavedNotif.qml objects.
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 
 Singleton {
@@ -19,6 +23,11 @@ Singleton {
     id: persist
     reloadableId: "notifs"
     property bool dnd: false
+    property string session: ""         // this run of quickshell
+    onLoaded: {
+      if (session === "") session = String(Date.now())
+      root.readSaved()
+    }
   }
   readonly property bool dnd: persist.dnd
 
@@ -26,13 +35,75 @@ Singleton {
   onPanelOpenChanged: if (panelOpen) popups = []   // they're all in the panel
 
   // Shown as popups now, newest first
-  property list<Notification> popups: []
+  property var popups: []
 
   // Everything kept, newest first
-  readonly property list<Notification> history: [...server.trackedNotifications.values].reverse()
+  readonly property var history: [...server.trackedNotifications.values].reverse().concat(saved)
+    .sort((a, b) => when(b) - when(a))
 
-  // When each one arrived (Notification has no timestamp), by id
+  // When each one arrived or last changed (Notification has no timestamp), by id
   property var times: ({})
+  function when(n) { return n.saved ? n.when : times[n.id] ?? 0 }
+
+  // ── by app ────────────────────────────────────────────────────────────────
+  // [{ app, items }], the app with the newest one first
+  readonly property var groups: {
+    const out = []
+    for (const n of history) {
+      const g = out.find(g => g.app === n.appName)
+      if (g) g.items.push(n)
+      else out.push({ app: n.appName, items: [n] })
+    }
+    return out
+  }
+  function of(app) { return groups.find(g => g.app === app)?.items ?? [] }
+  function clearApp(app) { for (const n of [...of(app)]) n.dismiss() }
+
+  // ── on disk ───────────────────────────────────────────────────────────────
+  // The ones of this run are still in the server after a reload: from the file
+  // they only get their times back.
+  property var saved: []                // SavedNotif, from earlier runs
+  property bool ready: false            // the file has been read: safe to write
+  Component { id: savedNotif; SavedNotif {} }
+  FileView {
+    id: file
+    path: Quickshell.statePath("notifications.json")
+    blockLoading: true
+    printErrors: false
+  }
+  function readSaved() {
+    if (ready) return
+    let all = []
+    try { all = JSON.parse(file.text()) } catch (e) {}
+    if (!Array.isArray(all)) all = []
+    const t = Object.assign({}, times), l = []
+    for (const e of all) {
+      if (e.session === persist.session) t[e.number] = e.when
+      else l.push(savedNotif.createObject(root, e))
+    }
+    times = t
+    saved = l
+    ready = true
+  }
+  function dropSaved(n) {
+    if (!saved.includes(n)) return
+    saved = saved.filter(x => x !== n)
+    popups = popups.filter(p => p !== n)
+    n.destroy(2000)                     // its card is still on the way out
+  }
+  onHistoryChanged: writeLater.restart()
+  Timer {
+    id: writeLater
+    interval: 500
+    onTriggered: {
+      if (!root.ready) { restart(); return }
+      file.setText(JSON.stringify(root.history.filter(n => !n.transient).slice(0, 50).map(n => ({
+        session: n.saved ? n.session : persist.session, number: n.saved ? n.number : n.id,
+        when: root.when(n), appName: n.appName, appIcon: n.appIcon, desktopEntry: n.desktopEntry,
+        summary: n.summary, body: n.body, urgency: n.urgency,
+      }))))
+    }
+  }
 
   function setDnd(on) {
     persist.dnd = on
@@ -59,7 +130,7 @@ Singleton {
   }
 
   function clearAll() {
-    for (const n of [...server.trackedNotifications.values]) n.dismiss()
+    for (const n of [...history]) n.dismiss()
     popups = []
   }
 
@@ -71,7 +142,7 @@ Singleton {
   }
 
   function ago(n, now) {
-    const t = n ? times[n.id] : 0
+    const t = n ? when(n) : 0
     if (!t) return ""
     const m = Math.floor((now - t) / 60000)
     if (m < 1) return "now"
@@ -79,6 +150,29 @@ Singleton {
     const h = Math.floor(m / 60)
     if (h < 24) return h + "h"
     return Math.floor(h / 24) + "d"
+  }
+
+  // It's new, or the app changed it (same id): on top, unless it's quiet
+  function raise(n) {
+    times = Object.assign({}, times, { [n.id]: Date.now() })
+    const rest = popups.filter(p => p !== n)
+    popups = !panelOpen && (!dnd || n.urgency === NotificationUrgency.Critical) ? [n, ...rest] : rest
+  }
+  // Quickshell only announces new ones; a change shows in its texts. One with a
+  // progress bar changes all the time: it doesn't come back once it's hidden.
+  function changed(n) {
+    if (n.hints.value !== undefined || popups.includes(n)) times = Object.assign({}, times, { [n.id]: Date.now() })
+    else raise(n)
+  }
+  Instantiator {
+    model: server.trackedNotifications
+    delegate: Connections {
+      required property var modelData
+      target: modelData
+      function onSummaryChanged() { root.changed(modelData) }
+      function onBodyChanged() { root.changed(modelData) }
+      function onClosed() { root.popups = root.popups.filter(p => p !== modelData) }
+    }
   }
 
   NotificationServer {
@@ -103,18 +197,7 @@ Singleton {
       }
 
       n.tracked = true
-      const t = Object.assign({}, root.times)
-      t[n.id] = Date.now()
-      root.times = t
-
-      // A replacement (same id) moves back to the top.
-      const rest = root.popups.filter(p => p !== n)
-      if (!root.panelOpen && (!root.dnd || n.urgency === NotificationUrgency.Critical))
-        root.popups = [n, ...rest]
-      else
-        root.popups = rest
-
-      n.closed.connect(() => { root.popups = root.popups.filter(p => p !== n) })
+      root.raise(n)
     }
   }
 }

@@ -12,6 +12,7 @@ Item {
   property var buttons: []             // [{ icon, label, act }]
   property string error: ""
   property string empty: ""            // shown instead of the rows when set
+  property bool keepRows: false        // … above them, rather
   property int gap: Theme.sp.md        // space above it, part of the slide
   property int focusIndex: -1          // the header button with keyboard focus
   default property alias rows: list.data
@@ -97,7 +98,7 @@ Item {
 
       Column {
         id: list
-        visible: root.empty === ""
+        visible: root.empty === "" || root.keepRows
         width: parent.width
       }
     }

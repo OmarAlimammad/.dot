@@ -8,9 +8,10 @@ hl.window_rule({
 })
 
 hl.window_rule({
-  -- Never lock or dim while something is fullscreen (videos, games)
+  -- Never lock or dim while something is fullscreen (videos, games).
+  -- 2 = real fullscreen: a maximized window (SUPER + F) doesn't count.
   name         = "idle-inhibit-fullscreen",
-  match        = { class = ".*" },
+  match        = { fullscreen_state_internal = 2 },
   idle_inhibit = "fullscreen",
 })
 

@@ -139,8 +139,8 @@ bind_button(mainMod .. " + SHIFT + mouse:275", by_layout(hl.dsp.layout("swapcol 
 bind_button(mainMod .. " + SHIFT + mouse:276", by_layout(hl.dsp.layout("swapcol r"), hl.dsp.window.move({ direction = "right" })), "Move column right (thumb forward button)")
 bind(mainMod .. " + mouse_right", hl.dsp.focus({ direction = "right" }), "Next window (sideways scroll)")
 bind(mainMod .. " + mouse_left",  hl.dsp.focus({ direction = "left" }),  "Previous window (sideways scroll)")
-hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
-hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), "Move a window (drag)", { mouse = true })
+bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), "Resize a window (drag)", { mouse = true })
 
 -- Screen zoom: the plugin catches SUPER + CTRL + wheel before these binds do
 -- (zoom.lua). They're here so SUPER + / lists it.

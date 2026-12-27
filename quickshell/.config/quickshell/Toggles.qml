@@ -146,16 +146,18 @@ Singleton {
 
       IdleInhibitor {
         window: holder
-        enabled: true
+        enabled: settled.done
+      }
+      // Hyprland only counts an inhibitor whose window is already there, and
+      // doesn't look again when it appears: so the window first.
+      Timer {
+        id: settled
+        property bool done: false
+        interval: 300
+        running: true
+        onTriggered: done = true
       }
     }
-  }
-
-  Timer {
-    interval: 30000
-    repeat: true
-    running: true
-    onTriggered: root.refresh()
   }
 
   // The layout is per workspace: reread the workspace data on a switch and
@@ -163,8 +165,8 @@ Singleton {
   Connections {
     target: Hyprland
     function onRawEvent(event) {
-      if (event.name === "workspacev2" || event.name === "configreloaded")
-        Hyprland.refreshWorkspaces()
+      if (event.name === "workspacev2") Hyprland.refreshWorkspaces()
+      else if (event.name === "configreloaded") root.refresh()     // (it can reset the shader)
     }
   }
 

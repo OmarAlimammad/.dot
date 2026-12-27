@@ -5,11 +5,10 @@
 // Started by Hyprland (autostart.lua); restart: ~/.config/hypr/scripts/bar.sh
 //
 // IPC (qs ipc call …):
-//   bar refresh                     a toggle changed: recheck them
 //   osd popup "<icon>  <text>" <n>  show the OSD (n = 0-100, -1 for no bar)
-//   notifs dnd / toggleDnd / setDnd <true|false> / panel / clear / dismiss
+//   notifs dnd / toggleDnd / setDnd <true|false> / panel / clear / dismiss / restore
 //   menu toggle <apps|clipboard|templates|emoji|keybinds> / close
-//   bar refresh / toggle
+//   bar refresh / toggle            recheck the toggles; show / hide the bar
 //   caffeine state / toggle / set <true|false>
 //   settings toggle / unfold <wifi|bluetooth|output|input>
 //   calendar toggle                 (CalendarPanel.qml)

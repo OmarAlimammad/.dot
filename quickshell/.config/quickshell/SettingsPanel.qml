@@ -117,6 +117,7 @@ DropPanel {
   // the tile: there's no switching a cable off, so on Ethernet it unfolds the list
   function netClick() { if (ethernet) Settings.unfold("wifi"); else wifiToggle() }
   function btToggle() { if (adapter) adapter.enabled = !adapter.enabled }
+  function hiddenClick() { Settings.hiddenOpen ? Settings.closeHidden() : Settings.openHidden() }
   function netAction(n) { n.connected ? Settings.disconnect() : Settings.forget(n) }
   function devClick(d) {
     if (d.connected) return
@@ -186,6 +187,7 @@ DropPanel {
     if (Settings.section === "wifi") {
       r.push({ id: "wifibtn", n: wifiButtons.length })
       shownNets.forEach((x, i) => r.push({ id: "wifi:" + i, n: x.connected || x.known ? 2 : 1 }))
+      if (wifiOn) r.push({ id: "hidden", n: 1 })
     }
     if (Settings.section === "bluetooth") {
       r.push({ id: "btbtn", n: btButtons.length })
@@ -234,6 +236,7 @@ DropPanel {
     else if (id === "profile") PowerProfiles.profile = profiles.items[c].p
     else if (id === "net") [netClick, () => Settings.unfold("wifi"), btToggle, () => Settings.unfold("bluetooth")][c]()
     else if (id === "wifibtn") wifiButtons[c].act()
+    else if (id === "hidden") hiddenClick()
     else if (id === "btbtn") btButtons[c].act()
     else if (id === "outbtn") outButtons[c].act()
     else if (id === "inbtn") inButtons[c].act()
@@ -254,6 +257,14 @@ DropPanel {
   Connections {
     target: Settings
     function onAskingChanged() { if (Settings.asking === "") keys.forceActiveFocus() }
+    function onHiddenOpenChanged() { if (!Settings.hiddenOpen && Settings.asking === "") keys.forceActiveFocus() }
+  }
+
+  // … really: a box that's gone would keep them, being the last one focused
+  function leave(box) {
+    if (!box.focus) return
+    box.focus = false
+    if (Settings.asking === "" && !Settings.hiddenOpen) keys.forceActiveFocus()
   }
 
   // the card takes the keys (after a reopen on its way out too)
@@ -282,6 +293,7 @@ DropPanel {
     Keys.onEscapePressed: {
       if (Settings.confirming !== "") Settings.confirming = ""
       else if (Settings.asking !== "") Settings.asking = ""
+      else if (Settings.hiddenOpen) Settings.closeHidden()
       else Settings.open = false
     }
 
@@ -503,6 +515,7 @@ DropPanel {
             buttons: panel.wifiButtons
             focusIndex: panel.navId === "wifibtn" ? panel.navC : -1
             error: Settings.error
+            keepRows: panel.wifiOn        // "Hidden network…" is always there
             empty: !Settings.wifiReady ? "Checking…" : !panel.wifi.available ? "No Wi-Fi device" : !panel.wifiOn ? "Wi-Fi is off"
                  : (panel.wifi.networks ?? []).length === 0 ? (panel.wifi.scanning ? "Looking for networks…" : "No networks found") : ""
 
@@ -555,9 +568,11 @@ DropPanel {
                       clip: true
                       text: Settings.password
                       onTextEdited: Settings.password = text
-                      onAccepted: Settings.connect(netItem.modelData)
+                      // (onAccepted would let the key through to the panel's own Enter as well)
+                      Keys.onReturnPressed: Settings.connect(netItem.modelData)
+                      Keys.onEnterPressed: Settings.connect(netItem.modelData)
                       Keys.onEscapePressed: Settings.asking = ""
-                      onVisibleChanged: if (visible) forceActiveFocus()
+                      onVisibleChanged: if (visible) forceActiveFocus(); else panel.leave(pass)
                       Label {
                         visible: pass.text === ""
                         anchors.verticalCenter: parent.verticalCenter
@@ -567,6 +582,54 @@ DropPanel {
                     }
                   }
                 }
+              }
+            }
+
+            // a network that doesn't show its name
+            SettingsRow {
+              visible: panel.wifiOn
+              focused: panel.nf("hidden", 0)
+              icon: "\u{f0209}"
+              title: "Hidden network…"
+              dim: !Settings.hiddenOpen
+              note: Settings.hiddenBusy ? "connecting…" : ""
+              onClicked: panel.hiddenClick()
+            }
+            Column {
+              visible: panel.wifiOn && Settings.hiddenOpen
+              x: 2 * Theme.sp.md + Theme.iconSm
+              width: parent.width - x - Theme.sp.md
+              topPadding: Theme.sp.xs
+              bottomPadding: Theme.sp.xs
+              spacing: Theme.sp.xs
+              onVisibleChanged: {
+                if (visible) (Settings.hiddenName === "" ? hiddenName : hiddenPass).input.forceActiveFocus()
+                else { panel.leave(hiddenName.input); panel.leave(hiddenPass.input) }
+              }
+              Field {
+                id: hiddenName
+                width: parent.width
+                hint: "Name, exactly as it's written"
+                maximumLength: 32
+                text: Settings.hiddenName
+                onEdited: t => Settings.hiddenName = t
+                onAccepted: if (text !== "") hiddenPass.input.forceActiveFocus()
+                onCancelled: Settings.closeHidden()
+                input.KeyNavigation.tab: hiddenPass.input
+                input.KeyNavigation.down: hiddenPass.input
+              }
+              Field {
+                id: hiddenPass
+                width: parent.width
+                hint: "Password, if it has one"
+                secret: true
+                text: Settings.password
+                onEdited: t => Settings.password = t
+                onAccepted: Settings.hiddenName === "" ? hiddenName.input.forceActiveFocus() : Settings.connectHidden()
+                onCancelled: Settings.closeHidden()
+                input.KeyNavigation.backtab: hiddenName.input
+                input.KeyNavigation.tab: hiddenName.input
+                input.KeyNavigation.up: hiddenName.input
               }
             }
           }

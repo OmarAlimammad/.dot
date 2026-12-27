@@ -85,7 +85,6 @@ Singleton {
   readonly property color raisedHover: bg3
   readonly property color raisedPressed: bg4
   readonly property color track: bg2                  // slider and meter tracks
-  readonly property color barBg: card                 // the old name
 
   // ── roles: text ───────────────────────────────────────────────────────────
   readonly property color textHi: fg0                 // titles, the selected row
@@ -97,7 +96,6 @@ Singleton {
   // ── roles: accent and meaning ─────────────────────────────────────────────
   readonly property color accent: aquaB               // active, focused, selected
   readonly property color accentDim: aqua             // the same, quieter (lines, fills)
-  readonly property color accentFill: alpha(aqua, 0.22)
   readonly property color warn: yellowB
   readonly property color crit: redB
   readonly property color ok: greenB
@@ -176,12 +174,9 @@ Singleton {
   readonly property int line: 2         // focus rings, underlines, meters
   readonly property int barHeight: 30   // the bar's window (content is 28)
   readonly property int barContent: barHeight - line
-  readonly property int border: 2       // the old name for `line`
   readonly property int pad: sp.sm      // left / right padding of every bar module
   readonly property int gap: sp.xs      // between floating cards and the bar / screen edges
 
-  // Off toggles in the controls drawer
-  readonly property real dim: 0.3
   readonly property real disabled: 0.4  // opacity of anything that can't be used right now
 
   // ── motion ────────────────────────────────────────────────────────────────

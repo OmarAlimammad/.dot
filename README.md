@@ -239,7 +239,7 @@ Do-not-disturb is the bell in the bar.
 | `scripts/lock.sh` | lock the screen: quickshell's lock screen, or hyprlock if that doesn't work; `lock.sh rescue` puts hyprlock up if the screen is locked with nothing to unlock it |
 | `xdph.conf` | the screen sharing portal: which picker it asks with (quickshell's) |
 | `hyprlock.conf` | the fallback lock screen (clock, date, password box, keyboard layout) |
-| `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10 |
+| `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10. Runs as a systemd service, so it comes back after a crash; after a change: `systemctl --user restart hypridle` |
 | `wallpaper.png` | the wallpaper: a crescent Earth on dark gray (autostart and the lock screen use it) |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell's OSD); `osd.sh show` for the toggles |
 | `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
@@ -250,7 +250,7 @@ Do-not-disturb is the bell in the bar.
 - pavucontrol, blueman, nwg-look and the Wi-Fi terminal open **floating and centered**.
 - File open/save dialogs float, centered.
 - Browser **picture-in-picture** floats in the bottom-right corner, pinned to every workspace.
-- While anything is **fullscreen**, the screen never locks or dims (watching videos).
+- While anything is **fullscreen**, the screen never locks or dims (watching videos). Maximized (`SUPER + F`) doesn't count.
 - The **focused window is solid**, so what you read is never on top of blurred
   wallpaper; unfocused ones are 94% opaque, with the wallpaper blurred behind them.
   Ghostty is frosted glass itself (`background-opacity` 0.92 / `background-blur` in
@@ -285,7 +285,8 @@ With no panel open, clicking a slice still goes to that column.
 down in one place (`SettingsPanel.qml`):
 - battery and time left, and the notifications button (how many; click = the history); the power profile (saver · balanced · performance)
 - Wi-Fi and Bluetooth tiles: click = on / off, ▾ = the networks / devices. Click a network
-  to join it (a new one asks for its password), a device to connect or pair it; hover for
+  to join it (a new one asks for its password; one that hides its name: "Hidden network…" at the
+  bottom of the list), a device to connect or pair it; hover for
   disconnect / forget. `iwctl` and blueman are a button away.
 - On a cable the Wi-Fi tile becomes Ethernet, with the link speed; click = the Wi-Fi
   networks, with Wi-Fi's on / off there.
@@ -332,7 +333,8 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
 history: the bell shows how many (click = the history panel,
 right-click = do not disturb). The stripe on the left is the urgency (dim = low, aqua = normal,
 red = critical), the line along the bottom the time left; hovering pauses it. Click a notification for the app's own action,
-right-click or × to dismiss it. Do not disturb keeps everything quiet except
+right-click or × to dismiss it. In the history, several from one app share a heading: click it for all of
+them, × clears them. The newest 50 are kept on disk, so they survive a restart. Do not disturb keeps everything quiet except
 critical ones (low battery). `qs ipc call notifs panel` opens the panel from a keybind.
 
 **Screenshots**: `Print` freezes the screen: drag a region, click a window (the aqua border
@@ -381,13 +383,14 @@ rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 ### The lock screen
 `SUPER + Esc`, hypridle (after 3 minutes, and before sleep) and the settings panel's
 lock button all run `scripts/lock.sh`, which locks with quickshell's lock screen
-(`Lock.qml` + `LockSurface.qml`), or with hyprlock if quickshell isn't running or
-doesn't get the lock.
+(`Lock.qml` + `LockSurface.qml`), or with hyprlock if quickshell isn't running, is
+frozen or doesn't get the lock. The laptop doesn't go to sleep before the screen is locked.
 
 - The wallpaper on screen right now (asked from awww at each lock, so one you are trying
   out shows too) pulls out of focus as it locks, and comes back into focus as it unlocks.
 - The clock and date; under them, the volume / brightness / toggle OSD while you
   press those keys (they keep working while locked).
+- "Caps Lock is on" under the password field, when it is.
 - The password field: a square per character; the border turns aqua while
   typing and checking, red with a shake for a wrong password, green
   on the way in. The keyboard layout is on the right (`SUPER + Space` switches it).
@@ -582,7 +585,7 @@ git clone <this repo> ~/.dot && ~/.dot/install.sh
 ```
 
 It installs the packages (and paru, from the AUR, if it's missing), removes kitty,
-dolphin, dunst and wofi (the Hyprland profile brings them), links every
+dolphin, dunst and wofi (the Hyprland profile brings them) and mako, links every
 package with stow (anything already in the way is moved to `~/.dot-backup-<date>/`
 first), sets the GTK and Qt themes and fonts, makes zsh the login shell, enables iwd,
 Bluetooth and power profiles, and installs the Hyprland plugins with hyprpm:

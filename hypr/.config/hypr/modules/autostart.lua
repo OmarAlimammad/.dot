@@ -1,7 +1,8 @@
 -- autostart.lua — Programs started once at login.
 
 hl.on("hyprland.start", function()
-  hl.exec_cmd("hypridle")
+  -- As a service, so it's started again if it crashes (directly if that fails)
+  hl.exec_cmd("systemctl --user reset-failed hypridle; systemctl --user restart hypridle || hypridle")
   -- Quickshell: the bar, OSD, notifications, menus and the settings panel
   hl.exec_cmd("qs")
   hl.exec_cmd("awww-daemon")

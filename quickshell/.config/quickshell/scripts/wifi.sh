@@ -12,6 +12,7 @@
 #        wifi.sh connect <name>         a new secured network: the passphrase
 #                                       in $WIFI_PASSPHRASE (not an argument:
 #                                       those show up in `ps` for every user)
+#        wifi.sh hidden <name>          the same for one that hides its name
 #        wifi.sh forget <name>
 
 objs() {
@@ -95,17 +96,19 @@ case "$1" in
     iw device "$dev" set-property Powered "$v"
     ;;
   connect)
-    # iwctl itself only takes a passphrase as an argument, so it is visible
-    # in `ps` for the second or two the connect takes.
-    if [ -n "${WIFI_PASSPHRASE:-}" ]; then iw --passphrase "$WIFI_PASSPHRASE" station "$dev" connect "$2"
+    # (iwctl would only take a passphrase as an argument)
+    if [ -n "${WIFI_PASSPHRASE:-}" ]; then "$(dirname "$0")/wifi-connect.py" "$path" "$2"
     else iw station "$dev" connect "$2"
     fi
+    ;;
+  hidden)
+    "$(dirname "$0")/wifi-connect.py" "$path" "$2" hidden
     ;;
   forget)
     iw known-networks "$2" forget
     ;;
   *)
-    echo "usage: wifi.sh status | scan | disconnect | power on|off | connect <name> | forget <name>" >&2
+    echo "usage: wifi.sh status | scan | disconnect | power on|off | connect <name> | hidden <name> | forget <name>" >&2
     exit 1
     ;;
 esac

@@ -40,6 +40,7 @@ Singleton {
   property string message: ""             // under the field: PAM's words, or ours
   property bool messageIsError: false
   property string layout: ""              // keyboard layout: "US", "AZ"
+  property bool caps: false               // Caps Lock is on
   property date since: new Date()         // when it locked
   signal rejected()                       // a wrong password: the field shakes
 
@@ -210,10 +211,22 @@ Singleton {
   Process {
     id: readLayout
     command: ["bash", "-c",
-      "hyprctl devices -j | jq -r '.keyboards[] | select(.main) | (.layout | split(\",\"))[.active_layout_index]'"]
+      "hyprctl devices -j | jq -r '([.keyboards[] | select(.main) | (.layout | split(\",\"))[.active_layout_index]][0] // \"\"), any(.keyboards[]; .capsLock)'"]
     stdout: StdioCollector {
-      onStreamFinished: root.layout = text.trim().toUpperCase()
+      onStreamFinished: {
+        const l = text.split("\n")
+        root.layout = l[0].trim().toUpperCase()
+        root.caps = l[1] === "true"
+      }
     }
+  }
+  // Caps Lock was pressed: ask Hyprland once it has noticed too
+  function checkCaps() { capsCheck.restart() }
+  Timer { id: capsCheck; interval: 80; onTriggered: readLayout.running = true }
+  // a letter tells as well: a capital without Shift, or the other way round
+  function sawLetter(text, shift) {
+    const up = text.toUpperCase()
+    if (text.toLowerCase() !== up) caps = (text === up) !== shift
   }
 
   Connections {

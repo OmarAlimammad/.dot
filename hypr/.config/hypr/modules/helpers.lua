@@ -61,11 +61,10 @@ function toggle_layout()
 end
 
 -- The settings panel shows the active workspace's layout: tell quickshell
--- on a layout change and on every workspace switch.
+-- when it changes (a workspace switch it notices by itself).
 function refresh_layout_icon()
   hl.dispatch(hl.dsp.exec_cmd("qs ipc call bar refresh"))
 end
-hl.on("workspace.active", refresh_layout_icon)
 
 -- Workspaces are stacked vertically, with the scratchpad directly above 1:
 --

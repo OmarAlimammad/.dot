@@ -22,10 +22,11 @@ packages=(
   zsh starship eza zoxide fzf
   neovim npm unzip ripgrep
   upower power-profiles-daemon          # battery + power profile (bar, warning)
-  pipewire-pulse wireplumber pavucontrol
+  pipewire-pulse wireplumber pavucontrol rtkit
   iwd bluez blueman
   brightnessctl playerctl cava
   python htop                           # the system panel
+  python-gobject                        # joining a Wi-Fi network (wifi-connect.py)
   libnotify jq ffmpeg                   # ffmpeg: clipboard thumbnails, screenshot crops
   wl-clipboard cliphist
   gpu-screen-recorder                   # screen recording (quickshell Record.qml)
@@ -54,7 +55,7 @@ paru -Syu --needed --noconfirm "${packages[@]}"
 
 # archinstall's Hyprland profile brings these; they aren't used here (and dunst
 # would take the notifications over whenever quickshell isn't running)
-for p in kitty dolphin dunst wofi; do
+for p in kitty dolphin dunst mako wofi; do
   if pacman -Qq "$p" >/dev/null 2>&1; then
     paru -Rns --noconfirm "$p" || echo "couldn't remove $p, going on"
   fi

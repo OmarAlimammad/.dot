@@ -42,10 +42,17 @@ Item {
     }
     else if (event.text !== "" && event.text.charCodeAt(0) >= 32
              && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)))
+    {
+      Lock.sawLetter(event.text, (event.modifiers & Qt.ShiftModifier) !== 0)
       Lock.type(event.text)
-    else return
+    }
+    else {
+      if (k === Qt.Key_CapsLock) Lock.checkCaps()
+      return
+    }
     event.accepted = true
   }
+  Keys.onReleased: event => { if (event.key === Qt.Key_CapsLock) Lock.checkCaps() }
 
   // Clicking anywhere gives the keyboard back to the field
   MouseArea {
@@ -247,11 +254,14 @@ Item {
         text: Lock.unlocking ? "welcome back"
             : Lock.checking ? "checking…"
             : Lock.message !== "" ? Lock.message + (Lock.messageIsError && Lock.failures > 1 ? "  ·  " + Lock.failures + " tries" : "")
+                + (Lock.caps ? "  ·  Caps Lock is on" : "")
+            : Lock.caps ? "Caps Lock is on"
             : root.preview ? "preview · Enter checks the password · Esc closes"
             : "Enter unlocks · Esc clears"
         color: Lock.unlocking ? Theme.ok
              : Lock.checking ? Theme.accent
              : Lock.messageIsError ? Theme.crit
+             : Lock.caps ? Theme.warn
              : Lock.message !== "" ? Theme.textMid
              : Theme.textLow
         font.pixelSize: Theme.textSm

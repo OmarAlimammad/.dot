@@ -1,6 +1,8 @@
 // Panel.qml — the notification history, dropping down in the top-right corner.
 // Open it from the bell in the bar (or the settings panel, SUPER + M, or
 // `qs ipc call notifs panel`). Click outside or press Esc to close.
+// Several from one app share a heading (NotifGroup.qml) and show only the
+// newest until you click it.
 
 import QtQuick
 import Quickshell
@@ -16,6 +18,18 @@ DropPanel {
   onDismissed: Notifs.panelOpen = false
 
   readonly property bool empty: Notifs.history.length === 0
+
+  // the rows: a notification, or "<app>" for a heading
+  property var unfolded: []              // apps
+  function unfold(app) { unfolded = unfolded.includes(app) ? unfolded.filter(a => a !== app) : unfolded.concat([app]) }
+  readonly property var rows: {
+    const out = []
+    for (const g of Notifs.groups) {
+      if (g.items.length > 1) out.push(g.app)
+      out.push(...(g.items.length > 1 && !unfolded.includes(g.app) ? g.items.slice(0, 1) : g.items))
+    }
+    return out
+  }
 
   Item {
     id: keys
@@ -121,11 +135,24 @@ DropPanel {
       spacing: Theme.sp.sm
       boundsBehavior: Flickable.StopAtBounds
 
-      model: ScriptModel { values: [...Notifs.history] }
-      delegate: NotifCard {
+      model: ScriptModel { values: panel.rows }
+      delegate: Loader {
+        id: row
         required property var modelData
-        notif: modelData
-        popup: false
+        width: list.width
+        sourceComponent: typeof modelData === "string" ? heading : one
+        Component {
+          id: heading
+          NotifGroup {
+            app: row.modelData
+            unfolded: panel.unfolded.includes(app)
+            onToggled: panel.unfold(app)
+          }
+        }
+        Component {
+          id: one
+          NotifCard { notif: row.modelData; popup: false }
+        }
       }
 
       add: Transition {

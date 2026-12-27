@@ -18,7 +18,7 @@ import Quickshell.Services.Notifications
 Rectangle {
   id: card
 
-  required property Notification notif
+  required property QtObject notif      // a Notification, or a SavedNotif.qml
   property bool popup: true
   readonly property bool low: notif?.urgency === NotificationUrgency.Low
   readonly property bool critical: notif?.urgency === NotificationUrgency.Critical
@@ -30,7 +30,7 @@ Rectangle {
 
   // A dismissed notification is destroyed at once; hold on to it until the
   // card is gone, or its text would go blank on the way out.
-  RetainableLock { object: card.notif; locked: true }
+  RetainableLock { object: card.notif?.saved ? null : card.notif; locked: true }
 
   // The picture on the left: the notification's own image, else the app's
   // icon; names that aren't in the icon theme are left out (no placeholder).
@@ -72,8 +72,7 @@ Rectangle {
     onClicked: e => {
       if (e.button === Qt.RightButton) { card.notif?.dismiss(); return }
       if (card.defaultAction) {
-        card.defaultAction.invoke()
-        if (!card.notif?.resident) card.notif?.dismiss()
+        card.defaultAction.invoke()       // (dismisses it too, unless it's to stay)
       } else if (card.popup) card.hide()
     }
   }
@@ -145,7 +144,8 @@ Rectangle {
         Label {
           visible: text !== ""
           width: parent.width
-          text: (card.notif?.body ?? "").replace(/\n/g, "<br>")
+          // no pictures: Qt would fetch them from the web
+          text: (card.notif?.body ?? "").replace(/<(?=\s*img\b)/gi, "&lt;").replace(/\n/g, "<br>")
           textFormat: Text.StyledText
           color: card.low ? Theme.textMid : Theme.textBody
           linkColor: Theme.bright(Theme.blue)
@@ -176,10 +176,7 @@ Rectangle {
           size: Theme.ctl.sm
           raised: !card.popup
           text: modelData.text
-          onClicked: {
-            modelData.invoke()
-            if (!card.notif?.resident) card.notif?.dismiss()
-          }
+          onClicked: modelData.invoke()   // (as above)
         }
       }
     }

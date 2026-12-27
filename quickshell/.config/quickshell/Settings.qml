@@ -36,7 +36,7 @@ Singleton {
 
   onOpenChanged: {
     confirming = ""
-    if (!open) { section = ""; password = ""; asking = ""; return }
+    if (!open) { section = ""; password = ""; asking = ""; closeHidden(); return }
     Notifs.panelOpen = false
     Menus.close()
     readBrightness()
@@ -44,7 +44,7 @@ Singleton {
     Toggles.refresh()
   }
   onSectionChanged: {
-    asking = ""; password = ""
+    asking = ""; password = ""; closeHidden()
     if (section === "wifi") scanWifi()
   }
 
@@ -96,6 +96,10 @@ Singleton {
   property string error: ""
   property string asking: ""          // the network asking for its password
   property string password: ""
+  // a hidden network: it isn't in the list, so you type its name too
+  property bool hiddenOpen: false
+  property string hiddenName: ""
+  property bool hiddenBusy: false
 
   readonly property string wifiScript: Quickshell.shellPath("scripts/wifi.sh")
 
@@ -132,7 +136,7 @@ Singleton {
     busy = name ?? ""
     error = ""
     // The passphrase goes in the environment (only you can read it), never
-    // on a command line, which every user can see in `ps`.
+    // on a command line, which every user can see in `ps` (wifi-connect.py).
     wifiAct.environment = passphrase ? { WIFI_PASSPHRASE: passphrase } : {}
     wifiAct.command = [wifiScript].concat(args)
     wifiAct.running = true
@@ -141,6 +145,7 @@ Singleton {
     if (net.connected) return
     // a secured network iwd doesn't know: ask for the password first
     if (!net.known && net.type !== "open" && asking !== net.name) {
+      closeHidden()
       asking = net.name
       password = ""
       return
@@ -149,6 +154,16 @@ Singleton {
     asking = ""
     password = ""
     wifiDo(["connect", net.name], net.name, passphrase)
+  }
+  function openHidden() { asking = ""; password = ""; error = ""; hiddenOpen = true }
+  function closeHidden() { hiddenOpen = false; hiddenName = ""; password = "" }
+  function connectHidden() {
+    if (hiddenName === "" || wifiAct.running) return
+    const passphrase = password         // empty = an open network
+    hiddenOpen = false
+    password = ""
+    hiddenBusy = true
+    wifiDo(["hidden", hiddenName], hiddenName, passphrase)
   }
   function disconnect() { wifiDo(["disconnect"], "") }
   function forget(net) { wifiDo(["forget", net.name], "") }
@@ -161,6 +176,12 @@ Singleton {
       if (code !== 0) {
         const msg = wifiOut.text.trim().split("\n").filter(l => l.trim() !== "").pop() ?? ""
         root.error = (root.busy !== "" ? root.busy + ": " : "") + (msg || "failed")
+      }
+      // a wrong name or password: the boxes come back, with the name still there
+      if (root.hiddenBusy) {
+        root.hiddenBusy = false
+        if (code === 0) root.hiddenName = ""
+        else if (root.section === "wifi" && root.asking === "" && root.hiddenName !== "") root.hiddenOpen = true
       }
       root.busy = ""
       root.refreshWifi()

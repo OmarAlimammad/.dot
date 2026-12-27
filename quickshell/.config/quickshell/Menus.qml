@@ -565,6 +565,8 @@ Singleton {
       ["Show / hide the bar", "B", ["64 B"]],
     ] },
     { name: "Mouse", mods: "SUPER", col: 1, rows: [
+      ["Move a window", "left drag", ["64 mouse:272"]],
+      ["Resize a window", "right drag", ["64 mouse:273"]],
       ["Workspace above / below", "wheel", ["64 mouse_up", "64 mouse_down"]],
       ["Take the window along", "SHIFT wheel", ["65 mouse_up", "65 mouse_down"]],
       ["Zoom the screen", "CTRL wheel", ["68 mouse_up", "68 mouse_down"]],
