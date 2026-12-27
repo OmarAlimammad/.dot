@@ -17,7 +17,7 @@ MouseArea {
   Rectangle {
     anchors.fill: parent
     visible: cell.selected
-    color: Theme.alpha(Menus.hue, 0.25)
+    color: Theme.bg2
   }
   Text {
     anchors.centerIn: parent

@@ -1,17 +1,16 @@
 pragma Singleton
-// Menus.qml — what the search bar (Search.qml) finds, and what Enter does.
+// Menus.qml — what the menu (Search.qml) lists and finds, and what Enter does.
 //
-//   SUPER + D   an empty line. Typing finds apps, open windows, panels,
-//               toggles, power, window commands, files, templates and emoji,
-//               the best match first; it does sums (calc.js) and starts timers
-//               ("10m tea"). The web when nothing else fits, or "web …".
-//               ↓ on the empty line: the open windows
-//   "clip "     the clipboard history (cliphist), the selected one in full
-//               beside it; Ctrl + T moves a text to the templates
+//   SUPER + D   the menu: a few rows (`kinds`), each opens a smaller list. Or
+//               just type: that finds apps, open windows, panels, toggles,
+//               power, window commands, files, templates and emoji, wherever
+//               they are, the best match first; it does sums (calc.js) and
+//               starts timers ("10m tea"). The web when nothing else fits, or
+//               "web …".
 //
-// `scope`: only one kind of thing ("" = everything). A kind's word and a space
-// ("file ", see `kinds`) goes there, and so does Tab on a result, with what you
-// typed; Backspace on an empty line comes back.
+// `scope`: the list you're in ("" = the menu itself). Its row leads there, a
+// kind's word and a space ("file ", "clip ", "win " …) does too, and so does
+// Tab on a result, with what you typed; Backspace on an empty line goes back.
 //
 // It learns: what you chose for "br" comes first for "br" from then on.
 // When nothing fits it guesses: letters left out ("brdgs"), then typos ("brvae").
@@ -21,7 +20,7 @@ pragma Singleton
 //   id       what it's remembered by (launch counts, what you chose)
 //   search   more text it's found by; alias: other names, as good as the title
 //   image or glyph, hue; note: the gray words on the right
-//   of       its scope, for Tab
+//   of       the list it's in (Tab goes there); door: it opens one
 //   act()    returns true to stay open; fresh(): the same for Ctrl + Enter
 
 import QtQuick
@@ -38,25 +37,30 @@ Singleton {
   property bool open: false
   property string scope: ""
   property string query: ""
-  property bool windowsShown: false   // ↓ on the empty line
+  property int start: 0               // the row to begin on: where you came from
   signal opened()                     // (again): the window starts over
 
+  // home: a row of the menu, in this order; up: the list it's in otherwise
   readonly property var kinds: [
-    { scope: "apps", title: "Apps", words: ["app", "apps"], glyph: "\u{f003b}" },
+    { scope: "apps", title: "Apps", words: ["app", "apps"], glyph: "\u{f003b}", home: true },
+    { scope: "files", title: "Files", words: ["file", "files"], glyph: "\u{f0214}", home: true },
+    { scope: "clipboard", title: "Clipboard", words: ["clip", "clipboard"], glyph: "\u{f0147}", home: true },
+    { scope: "insert", title: "Insert", words: ["insert"], glyph: "\u{f0785}", home: true },
+    { scope: "emoji", title: "Emoji", words: ["emoji"], glyph: "\u{f0785}", up: "insert" },
+    { scope: "templates", title: "Templates", words: ["temp", "templates"], glyph: "\u{f0169}", up: "insert" },
+    { scope: "capture", title: "Capture", words: ["capture"], glyph: "\u{f0100}", home: true },
+    { scope: "toggle", title: "Toggle", words: ["toggle"], glyph: "\u{f0521}", home: true },
+    { scope: "panels", title: "Panels", words: ["panel", "panels"], glyph: "\u{f0493}", home: true },
+    { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], glyph: "\u{f030c}", home: true },
+    { scope: "power", title: "Power", words: ["power"], glyph: "\u{f0425}", home: true },
     { scope: "windows", title: "Windows", words: ["win", "windows"], glyph: "\u{f05af}" },
-    { scope: "files", title: "Files", words: ["file", "files"], glyph: "\u{f0214}" },
-    { scope: "clipboard", title: "Clipboard", words: ["clip", "clipboard"], glyph: "\u{f0147}" },
-    { scope: "templates", title: "Templates", words: ["temp", "templates"], glyph: "\u{f0169}" },
-    { scope: "emoji", title: "Emoji", words: ["emoji"], glyph: "\u{f0785}" },
-    { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], glyph: "\u{f030c}" },
-    { scope: "controls", title: "Controls", words: [], glyph: "\u{f0493}" },
   ]
   readonly property var kind: kinds.find(k => k.scope === scope) ?? null
   readonly property string glyph: kind?.glyph ?? "\u{f0349}"
   readonly property string placeholder: kind?.title ?? "Search"
   // each scope's own colour
   readonly property color hue: Theme.bright(Theme.hue[scope] ?? Theme.aqua)
-  // list | split (a list, and the selected one in full beside it) | grid
+  // list | split (a list, and the selected one in full under it) | grid
   readonly property string shape: scope === "clipboard" || scope === "templates" ? "split"
                                 : scope === "emoji" ? "grid" : "list"
 
@@ -66,12 +70,12 @@ Singleton {
     else enter(to, "")
   }
   // open it there, or go there while it's open; `word`: typed to get there
-  function enter(to, text, word) {
+  function enter(to, text, word, at) {
     if (!open) { Cols.ask(); Toggles.refresh(); look() }
     settle()
     confirming = ""
     binds.pressing = ""
-    windowsShown = false
+    start = at ?? 0
     from = word ?? ""
     plain = false
     scope = to
@@ -90,7 +94,7 @@ Singleton {
     if (open) return
     binds.pressed()
     settle()
-    scope = ""; query = ""; windowsShown = false; emoji.found = null
+    scope = ""; query = ""; emoji.found = null
     clip.forget()
   }
   // the lists are there before the first time it opens
@@ -118,16 +122,18 @@ Singleton {
     if (it?.door) it.act()
     else if (it?.of && it.of !== scope) enter(it.of, query)
   }
-  // Backspace on an empty line, Shift + Tab: everything again
+  // Backspace or ← on an empty line, Shift + Tab: the list this one is in,
+  // on its row there. Came by typing its word: that word again, just a word now.
   function back() {
     if (scope === "") return
-    const word = query === "" ? from : query
-    enter("", word)
-    plain = true
+    const word = query === "" ? from : query, was = scope
+    const to = word !== "" ? "" : kind?.up ?? ""
+    enter(to, word, "", word !== "" ? 0 : Math.max(0, inside(to).findIndex(d => d.scope === was)))
+    plain = word !== ""
   }
+  function inside(to) { return doors.filter(d => to === "" ? d.home : d.up === to) }
   onQueryChanged: {
     confirming = ""
-    if (query !== "") windowsShown = false
     if (scope === "emoji") emoji.search(query.trim())
   }
 
@@ -194,7 +200,7 @@ Singleton {
   readonly property var items: {
     const text = query.trim()
     const q = text.toLowerCase()
-    if (scope === "") return text !== "" ? everything(text) : !windowsShown ? [] : windows.length > 0 ? windows : apps.filter(it => !it.junk).slice(0, 6)
+    if (scope === "") return text !== "" ? everything(text) : inside("")
     if (scope === "files") return files.find(text, 100).map(x => files.row(x.f))
     if (scope === "emoji") return q === "" ? emoji.items : emoji.found ?? emoji.items
     const all = scope === "apps" ? apps
@@ -202,7 +208,8 @@ Singleton {
               : scope === "clipboard" ? clip.items
               : scope === "templates" ? tpl.items
               : scope === "keybinds" ? binds.items
-              : scope === "controls" ? things : []
+              : scope === "insert" ? inside(scope)
+              : things.filter(t => t.of === scope)
     if (q === "") return all.filter(it => !it.junk)
     let hits = all.filter(it => !it.junk).map((it, i) => ({ it, i, s: score(it, q), u: it.uses ?? 0 })).filter(x => x.s >= 0)
     if (!hits.some(x => x.s > 30)) hits = hits.concat(all.filter(it => it.junk && it.title.toLowerCase().startsWith(q)).map((it, i) => ({ it, i, s: 40, u: 0 })))
@@ -214,10 +221,18 @@ Singleton {
                .map(x => x.it)
   }
 
-  readonly property var doors: kinds.filter(k => k.words.length > 0).map(k => ({
-    title: k.title, glyph: k.glyph, hue: k.scope, words: k.words, note: k.note ?? "", rank: 1, door: true,
-    act: () => { root.enter(k.scope, "", k.words[0]); return true },
+  readonly property var doors: kinds.map(k => ({
+    title: k.title, glyph: k.glyph, hue: k.scope, words: k.words, note: "", rank: 5,      // something to do comes before a list
+    door: true, scope: k.scope, home: k.home === true, up: k.up ?? "",
+    act: () => { root.enter(k.scope, ""); return true },
   }))
+  // a result says which list it's from; an open app where its window is
+  function placed(it) {
+    const from = it.door || it.address || it.emojis ? null
+               : it.path ? it.path.split("/").slice(-2, -1)[0] ?? "~"
+               : it.entry && it.note !== "" ? null : kinds.find(k => k.scope === it.of)?.title
+    return from ? Object.assign({}, it, { note: from }) : it
+  }
   // window commands: the binds that are one key, from these groups
   readonly property var commands: binds.items.filter(b => b.run && ["Windows", "Workspaces", "Move window"].includes(b.group)).map(b => ({
     title: b.group === "Move window" ? "Move window " + b.title.toLowerCase() : b.title, alias: ["window " + b.title.toLowerCase()],
@@ -266,7 +281,7 @@ Singleton {
                                          s: "file:" + x.f.path === mine ? 200 : x.s === 1 && (x.f.folder || x.own) ? 90 : x.s === 2 && x.own ? 79 : [108, 78, 58, 50, 45, 40][x.s] })
       for (const it of tpl.items) {
         const s = scoreTitle(it, q)
-        if (s >= 60) hits.push({ it: { title: it.title, glyph: "\u{f0169}", hue: "templates", note: "template", of: "templates", rank: 5, act: it.act },
+        if (s >= 60) hits.push({ it: { title: it.title, glyph: "\u{f0169}", hue: "templates", note: "", of: "templates", rank: 5, act: it.act },
                                  i: hits.length, u: 0, s: s - 25 })
       }
     }
@@ -286,7 +301,7 @@ Singleton {
     }
     hits.sort((a, b) => b.s - a.s || b.u - a.u || (a.it.rank ?? 6) - (b.it.rank ?? 6)
                      || (a.s === 100 ? a.it.title.length - b.it.title.length : 0) || a.i - b.i)
-    for (const x of hits.slice(0, guessing ? 4 : 6)) out.push(x.it)
+    for (const x of hits.slice(0, guessing ? 4 : 6)) out.push(placed(x.it))
 
     const faces = named || (hits.length === 0 && q.length > 1) ? emoji.quick(q) : []
     if (faces.length > 0) out.push({ title: "Emoji", emojis: faces, glyph: "\u{f0785}", hue: "emoji", of: "emoji", act: () => false })
@@ -392,7 +407,7 @@ Singleton {
 
   // ── the open windows (Cols.qml has them) ──────────────────────────────────
   // The last one you were in comes first; the one you're in isn't in `windows`.
-  // Looked at when the search opens, and again only when something really
+  // Looked at when the menu opens, and again only when something really
   // changed: a new list builds the rows again, and titles change all the time.
   property var wins: []                  // { address, title, name, icon, ws, wsName, here }
   readonly property var windows: wins.filter(w => !w.here).map(w => ({
@@ -443,16 +458,16 @@ Singleton {
   property string confirming: ""         // asks for a second Enter: its key
   Timer { running: root.confirming !== ""; interval: 4000; onTriggered: root.confirming = "" }
 
-  // the search goes first: some of them look at what's open
+  // the menu goes first: some of them look at what's open
   function thing(id, title, glyph, hue, alias, run, more) {
     return Object.assign({
-      id: "do:" + id, key: id, title: title, glyph: glyph, hue: hue, alias: alias, rank: 2, of: "controls",
+      id: "do:" + id, key: id, title: title, glyph: glyph, hue: hue, alias: alias, rank: 2, of: "panels",
       uses: saved.launches["do:" + id] ?? 0,
       act: () => { root.close(); root.later = () => root.count("do:" + id); run(); return false },
     }, more ?? {})
   }
   function flip(id, title, glyph, hue, alias, on, run) {
-    return thing(id, title, glyph, hue, alias, run, { on: on, note: on ? "on" : "off" })
+    return thing(id, title, glyph, hue, alias, run, { on: on, note: on ? "on" : "off", of: "toggle" })
   }
   readonly property var things: {
     const panel = (id, title, glyph, hue, alias, run, keys) => thing(id, title, glyph, hue, alias, run, { note: keys ?? "" })
@@ -468,16 +483,16 @@ Singleton {
       panel("system", "System", "\u{f04c5}", "cpu", ["processor", "cpu", "memory", "ram", "temperature", "disk", "updates", "task manager"], () => Sys.toggle()),
       panel("notifs", "Notifications", "\u{f009a}", "notifs", ["history"], () => { Notifs.panelOpen = true }),
 
-      flip("dnd", "Do not disturb", "\u{f009b}", "dnd", ["dnd", "silent", "mute notifications"], Notifs.dnd, () => Notifs.toggleDnd()),
-      flip("caffeine", "Caffeine", "\u{f0176}", "caffeine", ["stay awake", "keep awake"], Toggles.caffeine, () => Toggles.toggleCaffeine()),
       flip("night", "Night light", "\u{f0594}", "night", ["blue light"], Toggles.night, () => Toggles.toggleNight()),
-      flip("gray", "Grayscale", "\u{f0301}", "grayscale", ["greyscale", "black and white"], Toggles.grayscale, () => Toggles.toggleGrayscale()),
+      flip("caffeine", "Caffeine", "\u{f0176}", "caffeine", ["stay awake", "keep awake"], Toggles.caffeine, () => Toggles.toggleCaffeine()),
+      flip("dnd", "Do not disturb", "\u{f009b}", "dnd", ["dnd", "silent", "mute notifications"], Notifs.dnd, () => Notifs.toggleDnd()),
       flip("bar", "Bar", "\u{f035c}", "layout", ["show bar", "hide bar", "top bar"], Toggles.bar, () => Toggles.toggleBar()),
-      thing("layout", "Layout", "\u{f056c}", "layout", ["scrolling", "dwindle", "tiling"], () => Toggles.toggleLayout(), { note: Toggles.layout }),
+      thing("layout", "Layout", "\u{f056c}", "layout", ["scrolling", "dwindle", "tiling"], () => Toggles.toggleLayout(), { note: Toggles.layout, of: "toggle" }),
+      flip("gray", "Grayscale", "\u{f0301}", "grayscale", ["greyscale", "black and white"], Toggles.grayscale, () => Toggles.toggleGrayscale()),
 
-      thing("shot", "Screenshot", "\u{f0100}", "apps", ["capture", "print screen"], () => Shot.take(false, true), { note: "Print" }),
+      thing("shot", "Screenshot", "\u{f0100}", "apps", ["capture", "print screen"], () => Shot.take(false, true), { note: "Print", of: "capture" }),
       thing("record", Record.running ? "Stop recording" : "Record the screen", "\u{f044a}", "record", ["recording", "screen recorder", "video"],
-            () => { if (Record.running) Record.stop(); else Shot.take(true, true) }, { note: "SHIFT Print" }),
+            () => { if (Record.running) Record.stop(); else Shot.take(true, true) }, { note: "SHIFT Print", of: "capture" }),
     ].concat(Chrono.ringing ? [
       // "timer" finds this first while one rings
       thing("ring", "Stop the timer", "\u{f051f}", "timer", ["timer", "ringing", "alarm"], () => Chrono.stopRinging(), { uses: 1e6, word: "timer" }),
@@ -485,7 +500,7 @@ Singleton {
       const names = { lock: ["lock screen"], suspend: ["sleep"], logout: ["logout", "sign out", "exit"],
                       reboot: ["restart"], shutdown: ["shutdown", "power off", "poweroff", "turn off"] }[p.key]
       const it = thing(p.key, p.title, p.icon, "power", names, () => Settings.power(p.key, p.cmd, false),
-                       { note: p.key === "lock" ? "SUPER Esc" : "" })
+                       { note: p.key === "lock" ? "SUPER Esc" : "", of: "power" })
       if (!p.confirm) return it
       const run = it.act
       // not on the first Enter: it would be too easy to get there by mistake
@@ -565,7 +580,8 @@ Singleton {
     ]
     function row(f) {
       return {
-        id: "file:" + f.path, of: "files", title: f.path.split("/").pop(), note: f.dir, hue: "files",
+        id: "file:" + f.path, of: "files", title: f.path.split("/").pop(), path: f.path,
+        note: f.dir.length < 24 ? f.dir : "…/" + f.dir.split("/").pop(), hue: "files",
         glyph: f.folder ? "\u{f024b}" : (files.kinds.find(k => k[0].test(f.name)) ?? [0, "\u{f0214}"])[1],
         act: () => { root.later = () => root.count("file:" + f.path); files.run("open", f.path); return false },
         fresh: () => { files.run("show", f.path); return false },
@@ -683,7 +699,7 @@ Singleton {
         thumbs, want.id]
       peek.running = true
     }
-    // the search is gone: neither the text nor the big pictures stay around
+    // the menu is gone: neither the text nor the big pictures stay around
     function forget() {
       want = null
       textId = ""; text = ""; pictureId = ""
@@ -931,7 +947,7 @@ Singleton {
   readonly property var groups: [
     { name: "Open", mods: "SUPER", rows: [
       ["Terminal", "A", ["64 A"]],
-      ["Search anything", "D", ["64 D"]],
+      ["This menu", "D", ["64 D"]],
       ["File manager", "E", ["64 E"]],
       ["Settings", "S", ["64 S"]],
     ] },
@@ -996,7 +1012,7 @@ Singleton {
     function reload() { loading = items.length === 0; proc.running = true }
 
     // Enter on one: do what the key does (press() in helpers.lua), once the
-    // search is gone. A row that stands for several keys does nothing.
+    // menu is gone. A row that stands for several keys does nothing.
     property string pressing: ""
     function press(description) {
       if (description === "") return true

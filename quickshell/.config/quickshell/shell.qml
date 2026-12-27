@@ -108,7 +108,7 @@ ShellRoot {
   // always loaded, only hidden: it has to be there the moment the key is pressed
   Search { reveal: menuReveal }
   // straight from Hyprland, without starting a `qs ipc` first (0.05 s)
-  GlobalShortcut { name: "search"; description: "Search"; onPressed: Menus.toggle("all") }
+  GlobalShortcut { name: "search"; description: "The menu"; onPressed: Menus.toggle("all") }
 
   Reveal {
     id: settingsReveal

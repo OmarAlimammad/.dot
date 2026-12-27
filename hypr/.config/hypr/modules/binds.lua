@@ -8,7 +8,7 @@
 
 local exec = hl.dsp.exec_cmd
 
--- Quickshell's search bar (Search.qml): the key opens it, the same key again closes
+-- Quickshell's menu (Search.qml): the key opens it, the same key again closes
 -- it. Straight to quickshell (GlobalShortcut in shell.qml), so it's there at once.
 -- Everything else in the shell (clipboard, calendar, timer, system, notifications, emoji,
 -- templates, the toggles …) has no key of its own: SUPER + D and type it.
@@ -75,7 +75,7 @@ end
 
 -- ─── SUPER: go somewhere / the common thing ────────────────────────────────
 bind(mainMod .. " + A",      exec("ghostty"), "Terminal")
-bind(mainMod .. " + D",      shell("search"), "Search: apps, windows, files, settings, anything")
+bind(mainMod .. " + D",      shell("search"), "Menu: apps, files, settings, anything")
 bind(mainMod .. " + E",      exec("ghostty -e yazi"), "File manager (yazi)")
 bind(mainMod .. " + ESCAPE", exec(scripts .. "lock.sh"), "Lock screen")
 bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss"), "Dismiss notification")

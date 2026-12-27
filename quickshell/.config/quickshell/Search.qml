@@ -1,14 +1,14 @@
-// Search.qml — the search bar in the upper middle of the screen (what it finds:
-// Menus.qml). One line to type on; the results grow under it.
+// Search.qml — the menu that hangs from the bar (what's in it: Menus.qml). A
+// few rows, each opens a list; or type, that searches everything in them.
 //
+//   ↑ ↓             move (also Ctrl + J / K, Ctrl + P / N, PgUp / PgDn)
+//   → / Enter       open the list; Enter / click: do it
+//   ← / Backspace   on an empty line: back (also Shift + Tab)
 //   type            search; the rest of the best match shows in gray, → takes it
-//   Enter / click   the selected one        Ctrl + Enter  an app: a new window;
-//   Ctrl + 1 … 9    that one                              a file: its folder
-//   ↑ ↓             move (also Ctrl + J / K, Ctrl + P / N, PgUp / PgDn);
-//                   ↓ on the empty line: the open windows
+//   Ctrl + Enter    an app: a new window; a file: its folder
+//   Ctrl + 1 … 9    that row
 //   ← →             along a line of emoji, and in their grid
-//   Tab             only this kind of thing, for what's typed; Shift + Tab,
-//                   or Backspace on an empty line: everything again
+//   Tab             only this kind of thing, for what's typed
 //   Esc             clears the line, then closes; a click outside closes
 //   Ctrl + T        clipboard: move the text to the templates
 //   Del             templates: delete the selected one
@@ -38,27 +38,28 @@ PanelWindow {
   property bool numbers: false          // Ctrl is held
 
   // ── sizes ──
-  readonly property int cardW: 640
-  readonly property int head: 60
+  readonly property int cardW: 440       // everywhere: going in and out must not make it jump
+  readonly property int head: 56
   readonly property int pad: Theme.sp.sm
   readonly property int rowH: split ? 38 : 42
-  readonly property int most: split ? 9 : 8
-  readonly property int listW: split ? 248 : cardW - 2 * pad
-  readonly property int cols: 13
-  readonly property int cell: 48
+  readonly property int most: split ? 6 : 10
+  readonly property int previewH: 188     // under the clipboard's and the templates' list
+  readonly property int listW: cardW - 2 * pad
+  readonly property int cols: 9
+  readonly property int cell: 47
   readonly property int gridRows: 7
   readonly property int lines: grid ? Math.ceil(items.length / cols) : items.length
   readonly property int fits: grid ? gridRows : most         // … of those at once
-  readonly property int bodyH: split ? most * rowH + pad
+  readonly property int bodyH: split && items.length > 0 ? most * rowH + pad + previewH
                              : grid ? gridRows * cell + pad
                              : items.length > 0 ? Math.min(items.length, most) * rowH + pad
                              : Menus.scope !== "" && Menus.query !== "" ? rowH + pad : 0      // "Nothing found"
 
   screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
   anchors.top: true
-  margins.top: Math.round((screen?.height ?? 1080) * 0.2)
+  margins.top: Toggles.bar && !Fullscreen.on(screen?.name ?? "") ? Theme.barHeight : 0
   implicitWidth: cardW
-  implicitHeight: head + Math.max(9 * 38, 8 * 42, gridRows * cell) + pad      // one size: only the card grows
+  implicitHeight: head + Math.max(6 * 38 + previewH, 10 * 42, gridRows * cell) + pad      // one size: only the card grows
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: "quickshell-search"
@@ -80,7 +81,7 @@ PanelWindow {
   function top() { current = 0; first = 0; pick = 0 }
   Connections {
     target: Menus
-    function onOpened() { input.text = Menus.query; win.numbers = false; win.lastMouse = Qt.point(-1, -1); win.top(); input.forceActiveFocus() }
+    function onOpened() { input.text = Menus.query; win.numbers = false; win.lastMouse = Qt.point(-1, -1); win.top(); win.go(Menus.start); input.forceActiveFocus() }
     function onQueryChanged() { if (input.text !== Menus.query) input.text = Menus.query; win.top() }
   }
   onItemsChanged: {
@@ -99,7 +100,6 @@ PanelWindow {
     else if (line >= first + fits) first = line - fits + 1
   }
   function down(n) {
-    if (Menus.scope === "" && Menus.query === "" && !Menus.windowsShown) { if (n > 0) Menus.windowsShown = true; return }
     if (!grid) { go(current + n); return }
     const row = Math.max(0, Math.min(lines - 1, Math.floor(current / cols) + n))
     go(row * cols + current % cols)
@@ -150,22 +150,22 @@ PanelWindow {
       x: 20
       y: Math.round((win.head - height) / 2)
       glyph: Menus.glyph
-      size: 20
+      size: 18
       color: Menus.scope === "" ? Theme.textMid : Menus.hue
       animateColor: false
     }
     TextInput {
       id: input
-      anchors { left: glass.right; leftMargin: 18; right: parent.right; rightMargin: 20 }
+      anchors { left: glass.right; leftMargin: 20; right: parent.right; rightMargin: 20 }
       y: Math.round((win.head - height) / 2)
       color: Theme.textHi
       selectionColor: Theme.controlPressed
       selectedTextColor: Theme.textHi
       font.family: Theme.font
-      font.pixelSize: 20
+      font.pixelSize: 17
       clip: true
       focus: true
-      cursorDelegate: Rectangle { width: Theme.line; color: Menus.hue }
+      cursorDelegate: Rectangle { width: Theme.line; color: Menus.scope === "clipboard" ? Menus.hue : Theme.accent }
       renderType: Text.NativeRendering
       onTextEdited: Menus.type(text)
 
@@ -180,7 +180,7 @@ PanelWindow {
         visible: x + 20 < input.width
         width: input.width - x
         color: Theme.textOff
-        font.pixelSize: 20
+        font.pixelSize: 17
       }
 
       Timer { id: held; interval: 250; onTriggered: win.numbers = true }
@@ -206,8 +206,10 @@ PanelWindow {
         // holding it down empties the line, but doesn't leave the scope
         else if (k === Qt.Key_Backspace && text === "" && Menus.scope !== "") { if (!again) Menus.back() }
         else if (line && k === Qt.Key_Right) { if (win.grid) win.go(win.current + 1); else win.pick = Math.min(win.on.emojis.length - 1, win.pick + 1) }
-        else if (line && k === Qt.Key_Left) { if (win.grid) win.go(win.current - 1); else win.pick = Math.max(0, win.pick - 1) }
-        else if (k === Qt.Key_Right && atEnd && rest !== "") Menus.query = win.on.title
+        else if (line && k === Qt.Key_Left && !(win.grid && win.current === 0 && text === "")) { if (win.grid) win.go(win.current - 1); else win.pick = Math.max(0, win.pick - 1) }
+        else if (k === Qt.Key_Left && text === "" && Menus.scope !== "") { if (!again) Menus.back() }
+        else if (k === Qt.Key_Right && atEnd && text !== "" && rest !== "") Menus.query = win.on.title
+        else if (k === Qt.Key_Right && atEnd && win.on?.door) { if (!again) win.choose(win.current, false) }
         else if (ctrl && k === Qt.Key_T && Menus.scope === "clipboard") { if (!again && win.on?.keep) win.on.keep() }
         // inside the text it still deletes letters
         else if (k === Qt.Key_Delete && atEnd && Menus.scope === "templates") { if (!again && win.on?.remove) win.on.remove() }
@@ -223,7 +225,7 @@ PanelWindow {
       width: win.listW
       height: win.bodyH
       Repeater {
-        model: 9
+        model: 10
         SearchRow {
           required property int index
           readonly property int at: win.first + index
@@ -234,7 +236,7 @@ PanelWindow {
           item: win.grid || index >= win.most ? null : win.items[at] ?? null
           selected: at === win.current
           pick: win.pick
-          number: win.numbers ? index + 1 : 0
+          number: win.numbers && index < 9 ? index + 1 : 0
           onHovered: p => win.hoverAt(at, p)
           onPicked: i => { if (selected) win.pick = i }
           onChosen: fresh => { win.current = at; win.choose(at, fresh) }
@@ -248,7 +250,7 @@ PanelWindow {
         text: Menus.scope === "files" && Menus.query.trim().length < 4 ? "No file of yours so far: keep typing"
             : Menus.query !== "" ? "Nothing found"
             : Menus.scope === "templates" ? "None yet: Ctrl + T on a text in the clipboard" : "Nothing here"
-        width: win.split ? win.cardW - 40 : implicitWidth
+        width: win.listW - 2 * Theme.sp.md
         color: Theme.textLow
       }
     }
@@ -256,18 +258,18 @@ PanelWindow {
     // the selected one in full
     Rectangle {
       visible: win.split && win.items.length > 0
-      x: win.pad + win.listW + win.pad
-      y: win.head
-      width: 1
-      height: win.bodyH - win.pad
+      x: 20
+      y: win.head + win.most * win.rowH + win.pad
+      width: win.cardW - 40
+      height: 1
       color: Theme.bg1
     }
     SearchPreview {
       visible: win.split && win.items.length > 0
-      x: win.pad + win.listW + win.pad + 1
-      y: win.head - Theme.sp.sm
-      width: win.cardW - x - win.pad
-      height: win.bodyH
+      x: 20 - Theme.sp.lg
+      y: win.head + win.most * win.rowH + win.pad + 1
+      width: win.cardW - 2 * x
+      height: win.previewH - 1
     }
 
     // emoji

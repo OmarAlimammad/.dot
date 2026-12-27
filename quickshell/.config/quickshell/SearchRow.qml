@@ -1,5 +1,6 @@
-// SearchRow.qml — one result of the search bar (Search.qml): its icon, what it
-// is, and a few gray words on the right (where it is, on / off, its keys).
+// SearchRow.qml — one row of the menu (Search.qml): its icon, what it is, and a
+// gray word on the right (where it is, on / off, its keys) or an arrow, if it
+// opens a list.
 // Emoji come several to a line. In the clipboard a picture or a colour comes
 // before the text, and nothing after it.
 
@@ -29,7 +30,7 @@ MouseArea {
   Rectangle {
     anchors.fill: parent
     visible: row.selected
-    color: Theme.alpha(row.asking ? Theme.crit : Menus.hue, row.pressed ? 0.28 : 0.18)
+    color: row.asking ? Theme.alpha(Theme.crit, 0.18) : row.pressed ? Theme.bg2 : Theme.bg1
   }
 
   Item {
@@ -89,7 +90,7 @@ MouseArea {
           visible: row.selected && one.index === row.pick
           width: 30
           height: 30
-          color: Theme.alpha(Menus.hue, 0.35)
+          color: Theme.bg3
         }
         Text {
           anchors.centerIn: parent
@@ -112,11 +113,12 @@ MouseArea {
     anchors { right: parent.right; rightMargin: Theme.sp.md; verticalCenter: parent.verticalCenter }
     text: row.number > 0 ? row.number
         : row.small ? ""
-        : row.emojis.length > 0 ? (row.selected ? row.emojis[row.pick]?.title ?? "" : "")
+        : row.emojis.length > 0 ? ""
+        : row.item?.door ? "›"
         : row.item?.note ?? ""
     width: Math.min(implicitWidth, row.width / 2)      // a long folder: its start goes
     elide: Text.ElideLeft
-    color: row.number > 0 ? Menus.hue : row.item?.on ? row.hue : row.selected ? Theme.textMid : Theme.textLow
-    font.pixelSize: Theme.textSm
+    color: row.number > 0 ? Theme.accent : row.item?.on ? row.hue : row.selected ? Theme.textMid : Theme.textLow
+    font.pixelSize: row.item?.door && row.number === 0 ? 16 : Theme.textSm
   }
 }

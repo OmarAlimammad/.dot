@@ -1,4 +1,4 @@
-// SearchPreview.qml — beside the clipboard's and the templates' list
+// SearchPreview.qml — under the clipboard's and the templates' list
 // (Search.qml): the selected one in full (Menus.preview). Its text (a
 // template's in colour), its picture, or a colour. The wheel scrolls a long text.
 

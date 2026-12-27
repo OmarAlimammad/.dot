@@ -9,7 +9,7 @@ so editing a file here edits the live config.
 ```
 ~/.dot
 ├── hypr/       Hyprland, hypridle, hyprlock (fallback), scripts, wallpaper → ~/.config/hypr
-├── quickshell/ bar, OSD, notifications, search, lock screen (QML)  → ~/.config/quickshell
+├── quickshell/ bar, OSD, notifications, menu, lock screen (QML)  → ~/.config/quickshell
 ├── ghostty/    terminal                                           → ~/.config/ghostty
 ├── yazi/       file manager (gruvbox flavor)                      → ~/.config/yazi
 ├── tmux/       tmux (prefix Alt+S)                                → ~/.tmux.conf
@@ -132,7 +132,7 @@ The binds follow a few rules, so most of them can be guessed:
 - **`SUPER + SHIFT`** does the same, but takes the window along.
 - **`H / L`** columns, **`J / K`** inside a column, **`U / I`** workspace above / below.
 - Apps and window actions sit under the left hand.
-- The search bar toggles: the same key again closes it (see [The search bar](#the-search-bar)).
+- The menu toggles: the same key again closes it (see [The menu](#the-menu)).
   Of equal matches, the apps you open most come first; so do recent emoji.
 
 They live in `hypr/.config/hypr/modules/binds.lua`. There are 5 numbered
@@ -189,7 +189,7 @@ New columns open 95% wide.
 | Keys | Action |
 |---|---|
 | `SUPER + A` | terminal (ghostty) |
-| `SUPER + D` | search: type to find anything, `↓` for the open windows (see [The search bar](#the-search-bar)) |
+| `SUPER + D` | the menu: go through it, or type to find anything (see [The menu](#the-menu)) |
 | `SUPER + E` | file manager (yazi) |
 
 ### System
@@ -389,16 +389,30 @@ reloads itself when you save a file; if it doesn't notice, run `scripts/bar.sh`.
 Volume, battery, workspaces and Spotify come straight from PipeWire, UPower, Hyprland
 and MPRIS; the toggles are rechecked when a script runs `qs ipc call bar refresh`.
 
-Everything is quickshell now: the bar, OSD, notifications, the lock screen, the search bar (`emoji.txt` is
+Everything is quickshell now: the bar, OSD, notifications, the lock screen, the menu (`emoji.txt` is
 rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 (tag `pre-cleanup` has them).
 
-### The search bar
+### The menu
 What has no key of its own (the calendar, timers, the system panel, the notification history, emoji,
 templates, caffeine, night light, the bar) is found here: `SUPER + D` and its name.
 
-`SUPER + D` opens an empty line; `↓` on it lists the open windows, the last one you were in first.
-Typing searches everything at once, the best match on top, six at most:
+`SUPER + D` opens it, hanging from the bar (after Omarchy's menu). Each row opens a smaller list:
+
+| Row | Inside |
+|---|---|
+| Apps | the ones you use most first |
+| Files | the ones you opened last first |
+| Clipboard | the history, the selected one in full under it |
+| Insert | emoji, templates |
+| Capture | screenshot, recording |
+| Toggle | night light, caffeine, do not disturb, bar, layout, grayscale |
+| Panels | settings, Wi-Fi, Bluetooth, sound, calendar, timer, system, notifications |
+| Keybinds | every key; `Enter` does what it does |
+| Power | lock, suspend, log out, reboot, shut down |
+
+Or just type: that searches everything in all of them, the best match on top, six at most, with the
+list it's from on the right:
 
 - **apps**: `Enter` goes to one that's already open, `Ctrl + Enter` opens a new window
 - **open windows**, by their title
@@ -424,14 +438,14 @@ When nothing fits it guesses (`near.js`), with the web below: letters left out (
 | Key | |
 |---|---|
 | `↑ ↓`, `Ctrl + J / K` | move |
-| `→` | take the gray rest of the name |
+| `→` | open the list; while typing: take the gray rest of the name |
 | `Ctrl + 1 … 9` | open that one (hold `Ctrl` to see the numbers) |
 | `Tab` | only this kind of thing, for what's typed |
-| `Backspace` on an empty line, `Shift + Tab` | everything again |
+| `←` or `Backspace` on an empty line, `Shift + Tab` | back |
 | `Esc` | clear the line, then close |
 
 A kind's word and a space does the same as `Tab`: `app `, `win `, `file `, `clip `, `temp `, `emoji `, `keys `.
-The clipboard history (`clip `, the selected entry in full beside it) is only searched there, never in a search for everything; `Ctrl + T` moves
+The clipboard history (`clip `) is only searched there, never in a search for everything; `Ctrl + T` moves
 a text to the templates, `Del` deletes a template. In `keys`, `Enter` does what the key does.
 
 It is always loaded and only hidden, so it opens at once. What it finds is in `Menus.qml` (`things`,
@@ -517,7 +531,7 @@ Besides that, every feature has a hue of its own, for its number, icon, slider a
 | purple | clock, night light, memory, the templates |
 | yellow | volume, caffeine, the clipboard |
 | blue | Bluetooth, the balanced profile, processor, the keybinds |
-| aqua | microphone, notifications, layout, the search bar |
+| aqua | microphone, notifications, layout, apps |
 | orange | brightness, Spotify, do not disturb, the performance profile, temperature, the emoji |
 | green | battery, Wi-Fi, the power saver profile, disk |
 | red | the power buttons |
