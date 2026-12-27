@@ -14,6 +14,7 @@ pragma Singleton
 // typed; Backspace on an empty line comes back.
 //
 // It learns: what you chose for "br" comes first for "br" from then on.
+// When nothing fits it guesses: letters left out ("brdgs"), then typos ("brvae").
 //
 // `qs ipc call menu toggle <scope or all>`, or the global shortcuts in
 // shell.qml (faster: binds.lua uses those). Each item: { title, act } and
@@ -29,6 +30,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "calc.js" as Calc
 import "highlight.js" as Highlight
+import "near.js" as Near
 
 Singleton {
   id: root
@@ -145,18 +147,30 @@ Singleton {
 
   // ── how well something fits ───────────────────────────────────────────────
   // Higher is better, -1 = no match: whole-title prefix > word prefix >
-  // anywhere in the title > anywhere in the rest > letters in order (a
-  // fuzzy match, like fzf's, as the last resort).
+  // anywhere in the title > anywhere in the rest. Then the guesses (near.js),
+  // for when there's nothing better: letters left out, then one typo, two.
   // The lowercased title, its words and the rest are worked out once per
   // item and kept on it, not again on every key.
-  // Other names it goes by (alias) count like the title.
+  // Other names it goes by (alias) count like the title, from the third letter
+  // on ("re" isn't the calendar's "reminders").
   function score(item, q) {
     let best = scoreTitle(item, q)
     for (const a of item.alias ?? []) {
       if (best >= 100) break
-      best = Math.max(best, a.startsWith(q) ? 90 : a.includes(" " + q) ? 80 : 0)
+      best = Math.max(best, a === q ? 90 : q.length < 3 ? -1 : a.startsWith(q) ? 90 : a.includes(" " + q) ? 80 : -1)
     }
-    return best
+    return best >= 0 ? best : guess(item, q)
+  }
+  function guess(item, q) {
+    if (item._n === undefined) {
+      item._a = (item.alias ?? []).map(a => a.split(" "))
+      item._n = item._w.concat(...item._a)
+    }
+    const l = Near.letters(item._t, item._w, q)
+    if (l > 0) return 20 + l
+    if (q.length > 2 && item._a.some((a, i) => Near.letters(item.alias[i], a, q) === 2)) return 21
+    const n = Near.typos(item._n, q, 4)
+    return n < 0 ? -1 : 20 - n
   }
   function scoreTitle(item, q) {
     if (q === "") return 0
@@ -171,9 +185,7 @@ Singleton {
     if (item._w.some(w => w.startsWith(q))) return 80
     if (t.includes(q)) return 60
     if (rest.includes(q)) return 40
-    let i = 0
-    for (const c of t) if (c === q[i]) i++
-    return i === q.length ? 20 : -1
+    return -1
   }
 
   // ── what it shows ─────────────────────────────────────────────────────────
@@ -182,7 +194,7 @@ Singleton {
   readonly property var items: {
     const text = query.trim()
     const q = text.toLowerCase()
-    if (scope === "") return text !== "" ? everything(text) : !windowsShown ? [] : windows.length > 0 ? windows : apps.slice(0, 6)
+    if (scope === "") return text !== "" ? everything(text) : !windowsShown ? [] : windows.length > 0 ? windows : apps.filter(it => !it.junk).slice(0, 6)
     if (scope === "files") return files.find(text, 100).map(x => files.row(x.f))
     if (scope === "emoji") return q === "" ? emoji.items : emoji.found ?? emoji.items
     const all = scope === "apps" ? apps
@@ -191,10 +203,12 @@ Singleton {
               : scope === "templates" ? tpl.items
               : scope === "keybinds" ? binds.items
               : scope === "controls" ? things : []
-    if (q === "") return all
-    let hits = all.map((it, i) => ({ it, i, s: score(it, q), u: it.uses ?? 0 })).filter(x => x.s >= 0)
-    // letters in order only when there's nothing better
-    if (hits.some(x => x.s > 20)) hits = hits.filter(x => x.s > 20)
+    if (q === "") return all.filter(it => !it.junk)
+    let hits = all.filter(it => !it.junk).map((it, i) => ({ it, i, s: score(it, q), u: it.uses ?? 0 })).filter(x => x.s >= 0)
+    if (!hits.some(x => x.s > 30)) hits = hits.concat(all.filter(it => it.junk && it.title.toLowerCase().startsWith(q)).map((it, i) => ({ it, i, s: 40, u: 0 })))
+    // the guesses only when there's nothing better
+    if (hits.some(x => x.s > 30)) hits = hits.filter(x => x.s > 30)
+    else if (hits.some(x => x.s > 20)) hits = hits.filter(x => x.s > 20)
     return hits.sort((a, b) => b.s - a.s || b.u - a.u
                             || (a.s === 100 && scope !== "keybinds" ? a.it.title.length - b.it.title.length : 0) || a.i - b.i)
                .map(x => x.it)
@@ -239,7 +253,8 @@ Singleton {
     const fit = (it, i) => ({ it, i, u: it.uses ?? 0,
                               s: it.id && it.id === mine ? 200 : it.words?.includes(q) || it.word === q ? 120
                                : it.title.toLowerCase() === q ? 110 : score(it, q) })
-    const pool = apps.concat(doors, things, windows, q.length > 2 ? commands : []).map(fit).filter(x => x.s >= (x.it.entry ? 0 : 60))
+    const all = apps.concat(doors, things, windows, q.length > 2 ? commands : []).map(fit).filter(x => x.s >= 0)
+    const pool = all.filter(x => !x.it.junk || x.s >= 110)
     let hits = pool.filter(x => x.s >= 60)
     // a window its app already goes to doesn't need a line of its own
     const there = hits.filter(x => x.it.entry).map(x => windowOf(x.it.entry)?.address)
@@ -247,8 +262,8 @@ Singleton {
     if (q.length > 1) {
       const found = files.find(q, 40, true)
       const first = found.filter((x, i) => i < 3 || "file:" + x.f.path === mine)
-      for (const x of first) hits.push({ it: files.row(x.f), i: hits.length, u: 0,
-                                         s: "file:" + x.f.path === mine ? 200 : x.s === 1 && x.f.folder ? 90 : [108, 78, 58, 50, 45][x.s] })
+      for (const x of first) hits.push({ it: files.row(x.f), i: hits.length, u: x.u,
+                                         s: "file:" + x.f.path === mine ? 200 : x.s === 1 && (x.f.folder || x.own) ? 90 : x.s === 2 && x.own ? 79 : [108, 78, 58, 50, 45, 40][x.s] })
       for (const it of tpl.items) {
         const s = scoreTitle(it, q)
         if (s >= 60) hits.push({ it: { title: it.title, glyph: "\u{f0169}", hue: "templates", note: "template", of: "templates", rank: 5, act: it.act },
@@ -257,16 +272,26 @@ Singleton {
     }
     // the middle of a word ("br" in LibreOffice): only when nothing starts with it
     if (hits.some(x => x.s >= 75)) hits = hits.filter(x => x.s >= 75)
-    // a word in an app's description, or letters in order: only without anything better
-    if (hits.length === 0) hits = pool.some(x => x.s > 20) ? pool.filter(x => x.s > 20) : pool
+    // a word in an app's description
+    if (hits.length === 0) hits = pool.filter(x => x.it.entry && x.s > 30)
+
+    // A line of emoji: for the name of one, or when there's nothing else
+    const named = q.length > 1 && emoji.named(q)
+    const guessing = hits.length === 0 && !named && sum === null && !(timer && sure)
+    if (guessing) {
+      // (not the windows: their titles are long, something always fits)
+      hits = pool.filter(x => !x.it.address && x.s > 0)
+      for (const x of files.near(q, 3)) hits.push({ it: files.row(x.f), i: hits.length, u: x.u, s: x.s })
+      if (hits.some(x => x.s > 20)) hits = hits.filter(x => x.s > 20)
+    }
     hits.sort((a, b) => b.s - a.s || b.u - a.u || (a.it.rank ?? 6) - (b.it.rank ?? 6)
                      || (a.s === 100 ? a.it.title.length - b.it.title.length : 0) || a.i - b.i)
-    for (const x of hits.slice(0, 6)) out.push(x.it)
+    for (const x of hits.slice(0, guessing ? 4 : 6)) out.push(x.it)
 
-    const faces = q.length < 2 ? [] : emoji.quick(q)
+    const faces = named || (hits.length === 0 && q.length > 1) ? emoji.quick(q) : []
     if (faces.length > 0) out.push({ title: "Emoji", emojis: faces, glyph: "\u{f0785}", hue: "emoji", of: "emoji", act: () => false })
     if (timer && !sure) out.push(timer)
-    if (hits.length === 0 && sum === null && !(timer && sure)) out.push(webRow(text))
+    if ((guessing || hits.length === 0) && sum === null && !(timer && sure)) out.push(webRow(text))
     return out
   }
   function webRow(text) {
@@ -311,6 +336,10 @@ Singleton {
   }
 
   // ── apps ──────────────────────────────────────────────────────────────────
+  // Never opened, or not really apps: found only by typing the whole name.
+  // (their .desktop files' names)
+  readonly property var junk: ["blueman-adapters", "jconsole-java-openjdk", "jshell-java-openjdk", "qv4l2", "qvidcap",
+                               "rofi", "rofi-theme-selector", "uuctl", "xgps", "xgpsspeed"]
   readonly property var apps: {
     const counts = saved.launches
     return DesktopEntries.applications.values
@@ -321,7 +350,7 @@ Singleton {
           id: "app:" + e.id, of: "apps", image: Quickshell.iconPath(e.icon, "application-x-executable"),
           title: e.name,
           search: [e.genericName, e.comment, (e.keywords ?? []).join(" "), e.id].join(" "),
-          uses: counts[e.id] ?? 0,
+          uses: counts[e.id] ?? 0, junk: root.junk.includes(e.id),
           entry: e, rank: 0, hue: "apps", note: w ? root.place(w) : "",
           // already open: go to it (its last window, but not the one you're in)
           act: () => {
@@ -355,7 +384,7 @@ Singleton {
     const now = Date.now()
     const fade = saved.launchesAt > 0 ? Math.pow(0.5, Math.max(0, now - saved.launchesAt) / (30 * 86400000)) : 1
     const c = {}
-    for (const k in saved.launches) c[k] = saved.launches[k] * fade
+    for (const k in saved.launches) if (saved.launches[k] * fade > 0.02) c[k] = saved.launches[k] * fade
     c[id] = (c[id] ?? 0) + 1
     saved.launches = c
     saved.launchesAt = now
@@ -472,30 +501,60 @@ Singleton {
   // ── files and folders (scripts/files.sh) ──────────────────────────────────
   QtObject {
     id: files
-    property var all: []                 // { path, name, low, names, dir, folder }, newest first
+    property var all: []                 // { path, name, low, dir, folder, opened, project, noise }, newest first
     property bool loading: false
     readonly property string script: Quickshell.shellPath("scripts/files.sh")
 
     function reload() { loading = all.length === 0; list.running = true }
 
+    // Files you opened yourself come first (scripts/files.sh knows), then the
+    // rest of yours. Files of a code project that you never opened aren't
+    // suggested: only for four letters of the name's or a word's start, or
+    // with another word ("evders client").
+    function mine(f) { return f.opened > 0 || saved.launches["file:" + f.path] > 0 }
+    readonly property var recent: all.filter(f => !f.folder && f.opened > 1).sort((a, b) => b.opened - a.opened)
+      .concat(all.filter(f => !f.folder && f.opened <= 1 && !f.project && !f.noise))
+
     // Every word has to be somewhere in the path, one of them in the name
     // ("cp dsu" finds dsu.cpp in cp/); `named`: all of them in the name.
     // The name itself first, then what starts with it, a word that does, the
-    // rest; the newest of equals. s: which of those it is, 0 … 4.
+    // rest; of equals the one you open most, the one you opened last, the
+    // newest. s: which of those it is, 0 … 4; 5: it's in the trash, or a
+    // program made it (`noise`).
     function find(text, most, named) {
       const words = text.toLowerCase().split(/[\s\/]+/).filter(w => w)
-      if (words.length === 0) return all.filter(f => !f.folder).slice(0, most).map(f => ({ f, s: 0 }))
+      if (words.length === 0) return recent.slice(0, most).map(f => ({ f, s: 0, u: 0 }))
       const whole = text.trim().toLowerCase()
       const hits = []
       for (const f of all) {
         if (!words.every(w => (named ? f.name : f.low).includes(w)) || !words.some(w => f.name.includes(w))) continue
-        const n = f.name
-        const s = n === whole || n.replace(/\.[^.]+$/, "") === whole ? 0 : n.startsWith(whole) ? 1
+        const n = f.name, own = mine(f)
+        const s = f.noise && !own ? 5 : n === whole || n.replace(/\.[^.]+$/, "") === whole ? 0 : n.startsWith(whole) ? 1
                 : n.split(/[\s\-_.()]+/).some(p => p.startsWith(words[0])) ? 2 : n.includes(whole) ? 3 : 4
-        hits.push({ f, s, i: hits.length })
+        if (f.project && !own && (whole.length < 4 || (s > 2 && words.length < 2))) continue
+        hits.push({ f, s, own, u: saved.launches["file:" + f.path] ?? 0, i: hits.length })
       }
-      return hits.sort((a, b) => a.s - b.s || a.i - b.i).slice(0, most)
+      return hits.length > 0 || named
+             ? hits.sort((a, b) => b.own - a.own || a.s - b.s || b.u - a.u || b.f.opened - a.f.opened || a.i - b.i).slice(0, most)
+             : near(whole, most)
     }
+    // nothing is called that: letters left out, or typos (near.js)
+    function near(q, most) {
+      if (q.length < 5 || q.includes(" ")) return []      // (short ones fit too much)
+      const hits = []
+      for (const f of all) {
+        const own = mine(f)
+        if ((f.noise || f.project) && !own) continue
+        if (f.words === undefined) {
+          f.stem = f.folder ? f.name : f.name.replace(/\.[^.]+$/, "")
+          f.words = f.stem.split(/[\s\-_.()]+/).filter(w => w)
+        }
+        const l = Near.letters(f.stem, f.words, q) > 0, n = l ? 0 : Near.typos(f.words, q, 5)
+        if (n >= 0) hits.push({ f, s: l ? 20.5 : 20 - n, own, u: saved.launches["file:" + f.path] ?? 0, i: hits.length })
+      }
+      return hits.sort((a, b) => b.own - a.own || b.s - a.s || b.u - a.u || b.f.opened - a.f.opened || a.i - b.i).slice(0, most)
+    }
+    readonly property var noise: /(^|\/)(trash|generated|dist|build|target|vendor|coverage)\//
 
     readonly property var kinds: [
       [/\.(png|jpe?g|webp|gif|bmp|svg|ico|heic|avif)$/, "\u{f021f}"], [/\.pdf$/, "\u{f0226}"],
@@ -508,7 +567,7 @@ Singleton {
       return {
         id: "file:" + f.path, of: "files", title: f.path.split("/").pop(), note: f.dir, hue: "files",
         glyph: f.folder ? "\u{f024b}" : (files.kinds.find(k => k[0].test(f.name)) ?? [0, "\u{f0214}"])[1],
-        act: () => { files.run("open", f.path); return false },
+        act: () => { root.later = () => root.count("file:" + f.path); files.run("open", f.path); return false },
         fresh: () => { files.run("show", f.path); return false },
       }
     }
@@ -529,12 +588,11 @@ Singleton {
         onStreamFinished: {
           const out = []
           for (const line of text.split("\n")) {
-            const a = line.indexOf("\t"), b = line.indexOf("\t", a + 1)
-            if (b < 0) continue
-            const path = line.slice(b + 1), cut = path.lastIndexOf("/")
-            const low = path.toLowerCase()
-            out.push({ path: path, low: low, name: low.slice(low.lastIndexOf("/") + 1),
-                       dir: cut < 0 ? "~" : "~/" + path.slice(0, cut), folder: line.slice(a + 1, b) === "d" })
+            const f = line.split("\t")
+            if (f.length < 5) continue
+            const path = f[4], cut = path.lastIndexOf("/"), low = path.toLowerCase(), opened = Number(f[2])
+            out.push({ path: path, low: low, opened: opened, project: f[3] === "p", noise: opened === 0 && files.noise.test(low), name: low.slice(low.lastIndexOf("/") + 1),
+                       dir: cut < 0 ? "~" : "~/" + path.slice(0, cut), folder: f[1] === "d" })
           }
           files.loading = false
           files.all = out
@@ -791,6 +849,9 @@ Singleton {
 
     // for the line of them in a search for anything: at once, without fzf
     property var plain: []              // no skin tones
+    // is that what one is called: all of its name, or its last word ("heart")?
+    property var names: ({})
+    function named(q) { return names[q] === true }
     function quick(q) {
       const hits = []
       for (const e of plain) {
@@ -853,6 +914,9 @@ Singleton {
         for (const e of out) by[e.icon] = e
         emoji.byChar = by
         emoji.all = out
+        const names = {}
+        for (const e of out) names[e.name] = names[e.name.split(" ").pop()] = true
+        emoji.names = names
         emoji.plain = out.filter(e => !/[\u{1f3fb}-\u{1f3ff}]/u.test(e.icon))
       }
     }

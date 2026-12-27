@@ -406,13 +406,20 @@ Typing searches everything at once, the best match on top, six at most:
   reboot and shut down want `Enter` twice
 - **window commands** (`fullscreen`, `float`, `close`)
 - **files and folders** of your home folder: `Enter` opens (text in nvim, a folder in yazi, the rest in
-  its app), `Ctrl + Enter` shows it in its folder. Hidden files and `node_modules` aren't searched
-  (`scripts/files.sh`)
-- **templates** by their title, and a line of **emoji** (`← →` picks one)
+  its app), `Ctrl + Enter` shows it in its folder. What you opened comes first, the last one on
+  top: nvim's history and the desktop's list of recent files say what that was (`scripts/opened.lua`).
+  Files of a code project you never opened only show from four letters of their name on. Hidden files
+  aren't searched unless you opened them, `node_modules` never (`scripts/files.sh`)
+- **templates** by their title, and a line of **emoji** (`← →` picks one) for the name of one (`heart`)
+  or when nothing else fits
 - **sums** (`12*37`, `2^20`; `Enter` copies) and **timers** (`10m tea`)
 - the **web**, when nothing else fits, or `web …`
 
 It learns: what you chose for `br` comes first for `br` from then on.
+
+When nothing fits it guesses (`near.js`), with the web below: letters left out (`ghsty`), then typos
+(`brvae`), one mistake from four letters on and two from eight (files: from five letters on). A few apps nobody opens (`junk` in
+`Menus.qml`) are only found by their whole name, or in `app `.
 
 | Key | |
 |---|---|

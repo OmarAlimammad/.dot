@@ -245,7 +245,8 @@ PanelWindow {
         x: Theme.sp.md
         height: win.rowH
         verticalAlignment: Text.AlignVCenter
-        text: Menus.query !== "" ? "Nothing found"
+        text: Menus.scope === "files" && Menus.query.trim().length < 4 ? "No file of yours so far: keep typing"
+            : Menus.query !== "" ? "Nothing found"
             : Menus.scope === "templates" ? "None yet: Ctrl + T on a text in the clipboard" : "Nothing here"
         width: win.split ? win.cardW - 40 : implicitWidth
         color: Theme.textLow
