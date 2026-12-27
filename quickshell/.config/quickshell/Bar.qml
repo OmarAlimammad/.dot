@@ -22,7 +22,7 @@ PanelWindow {
   color: "transparent"
 
   WlrLayershell.namespace: "quickshell"
-  // SUPER + B: the content slides off the top first, then the window goes
+  // hidden (from the menu): the content slides off the top first, then the window goes
   // (and the windows below take its space).
   Reveal { id: reveal; open: Toggles.bar }
   visible: reveal.alive

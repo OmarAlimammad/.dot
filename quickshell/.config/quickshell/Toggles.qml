@@ -5,7 +5,7 @@ pragma Singleton
 // Caffeine is quickshell's own: while it is on, a tiny invisible window holds
 // a Wayland idle inhibitor (below), and hypridle simply waits: no dimming,
 // lock or sleep. Its own window, not the bar's: an inhibitor only counts
-// while its window is shown, and SUPER + B hides the bar.
+// while its window is shown, and the menu can hide the bar.
 //
 // Night light and grayscale are checked in one small shell: is hyprsunset
 // running, is a screen shader set, and which level night light has.
@@ -32,7 +32,7 @@ Singleton {
     JsonAdapter {
       id: persist
       property bool caffeine: false
-      property bool bar: true         // SUPER + B hides / shows it
+      property bool bar: true         // the menu hides / shows it
     }
   }
   readonly property bool bar: persist.bar

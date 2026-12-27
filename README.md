@@ -123,7 +123,7 @@ To remove it: `hyprpm remove hyprland-macos-zoom` (unloading resets the zoom to 
 
 ## Keybinds
 
-Press **`SUPER + /`** for a searchable list of everything below. It's generated
+Press **`SUPER + D`** and type `keys` for a searchable list of everything below. It's generated
 live from `binds.lua`, so it's never out of date.
 
 The binds follow a few rules, so most of them can be guessed:
@@ -135,6 +135,7 @@ The binds follow a few rules, so most of them can be guessed:
 - Menus toggle: press the key again to close the open menu; another menu key switches to that menu.
   In a menu: type to search, ↑ ↓ / Tab / Ctrl+J K to move, Enter to choose, Esc or a click outside to close.
   Apps you open most come first, in a search too; recent emoji sit apart at the top.
+  It's one menu with sections: `Backspace` on an empty search goes from a section back to everything.
 
 They live in `hypr/.config/hypr/modules/binds.lua`. There are 5 numbered
 workspaces (`MAX_WS` in `modules/helpers.lua`) plus the scratchpad.
@@ -190,11 +191,9 @@ New columns open 95% wide.
 | Keys | Action |
 |---|---|
 | `SUPER + A` | terminal (ghostty) |
-| `SUPER + D` | app launcher: a grid of Gruvbox-Plus icons; `Del` hides the selected app, typing its full name finds it again and `Del` there brings it back |
+| `SUPER + D` | the menu: your most used apps and the open windows; type to find anything (see [The menu](#the-menu)) |
 | `SUPER + E` | file manager (yazi) |
 | `SUPER + V` | clipboard history, with the selected entry in full beside it (text, picture or colour); `Ctrl + T` moves the selected text to templates |
-| `SUPER + ,` | templates (saved snippets, kept in `~/.local/share/templates`): with the code in colour (`highlight.js`); Enter copies one, `Del` deletes it (into `.trash/` there) |
-| `SUPER + .` | emoji picker |
 
 ### System
 | Keys | Action |
@@ -204,14 +203,8 @@ New columns open 95% wide.
 | `SUPER + Space` | switch keyboard layout us ↔ az |
 | `Print` | screenshot: drag a region, click a window or the desktop → `~/Pictures/Screenshots` and the clipboard; draw on it or keep it on the clipboard only from the preview card |
 | `SHIFT + Print` | record the screen; the same keys stop it → `~/Videos/Recordings` |
-| `SUPER + CTRL + C` / `SUPER + CTRL + N` | caffeine (never dim, lock or sleep) / night light (at the level picked last in the settings panel) |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
 | `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify, the toggles (do not disturb, caffeine, night light, grayscale, layout), screenshot and record, and how warm the night light is |
-| `SUPER + B` | show / hide the bar |
-| `SUPER + M` | notification history |
-| `SUPER + C` | the calendar: your events, with reminders |
-| `SUPER + T` | timers and the stopwatch; while a timer rings, it stops it |
-| `SUPER + R` | the system: processor, memory, temperature, disk, the busiest apps, updates |
 
 Do not disturb: right-click the notifications in the bar, or the settings panel.
 
@@ -280,7 +273,7 @@ Each item keeps its own colour and brightens under the mouse. Text only: there a
   Click the volume or the battery = the settings panel.
 
 Hover anything for a card with the details: one card, which glides from item to item.
-`SUPER + B` hides the bar (and brings it back).
+`SUPER + D`, `bar` hides the bar (and brings it back).
 
 The settings panel, the notification history and the menus slide down from behind the bar.
 The bar itself doesn't change when one is open.
@@ -314,7 +307,7 @@ Esc backs out of a "Sure?" or a password first, then closes.
 Click outside or press Esc to close. `qs ipc call settings toggle` (or
 `unfold wifi|bluetooth|output|input`) opens it from a keybind.
 
-**Calendar**: `SUPER + C`, or click the clock (`CalendarPanel.qml`, `Cal.qml`):
+**Calendar**: `SUPER + D`, `calendar`, or click the clock (`CalendarPanel.qml`, `Cal.qml`):
 - a dot per event on each day; click a day for its events. Wheel = month, right-click = the
   whole year (click a month to open it), middle-click = today
 - the `+` next to the chosen day adds one: type `15:00 dentist` and Enter (no time = all day), once or
@@ -327,12 +320,12 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
 - it's all in `~/.local/share/calendar/events.txt`, one line per event (not in this repo, and
   not synced anywhere); the format is at the top of `calendar.js`. Deleted ones go to `trash.txt` there
 
-**Timer and stopwatch**: `SUPER + T`, or right-click the clock (`ChronoPanel.qml`, `Chrono.qml`):
+**Timer and stopwatch**: `SUPER + D`, `timer`, or right-click the clock (`ChronoPanel.qml`, `Chrono.qml`):
 - type `10`, `1:30`, `90s` or `1h 20m`, with a name if you like (`20 pasta`), and Enter; or click a
   length. As many at once as you want: pause, a minute more, remove
 - when the time is up a card comes down under the clock, over fullscreen too, and on the lock
   screen (Esc on the empty password stops it there). It rings for two minutes, do not disturb
-  or not; the card stays until you answer it: five minutes more, or stop. `SUPER + T` stops it too
+  or not; the card stays until you answer it: five minutes more, or stop. `SUPER + D`, `timer` stops it too
 - the laptop doesn't suspend by itself while a timer runs (the screen still locks and turns
   off). If it slept anyway (lid closed), the timer rings when it's back
 - stopwatch: start, pause, laps (the fastest in green), reset
@@ -341,7 +334,7 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
 - `qs ipc call timer start "10 tea"` starts one from a script. They survive a restart of
   quickshell, not a reboot
 
-**System panel**: `SUPER + R` (`SystemPanel.qml`, `Sys.qml`):
+**System panel**: `SUPER + D`, `system` (`SystemPanel.qml`, `Sys.qml`):
 - processor, memory and temperature with the last minute as bars, and the disk. Yellow or red
   when it's too much. Click processor or memory to sort the apps by it
 - the NVIDIA card: asleep, or awake (it uses battery then) and how busy
@@ -402,6 +395,30 @@ and MPRIS; the toggles are rechecked when a script runs `qs ipc call bar refresh
 Everything is quickshell now: the bar, OSD, notifications, the lock screen, menus (`emoji.txt` is
 rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 (tag `pre-cleanup` has them).
+
+### The menu
+What has no key of its own (the calendar, timers, the system panel, the notification history, emoji,
+templates, caffeine, night light, the bar) is found here: `SUPER + D` and its name.
+
+`SUPER + D` opens it with the 6 apps you use most and the open windows, the last one you were in
+first. Typing searches everything at once:
+
+- **apps**: `Enter` goes to one that's already open, `Ctrl + Enter` opens a new window
+- **open windows**, by their title
+- **panels, toggles, power, screenshot, recording** (`wifi`, `night`, `restart`): suspend, log out,
+  reboot and shut down want `Enter` twice
+- **window commands** (`fullscreen`, `float`, `close`)
+- **emoji** (`← →` picks one of the line) and **templates** by their title
+- **files and folders** of your home folder, and the **clipboard**, from the third letter on. `Enter`
+  opens a file (text in nvim, a folder in yazi, the rest in its app), `Ctrl + Enter` shows it in its
+  folder. Hidden files and `node_modules` aren't searched (`scripts/files.sh`)
+- **sums** (`12*37`, `2^20`; `Enter` copies) and **timers** (`10m tea`)
+- the **web**, always last
+
+A section's word, then `Enter` or `Tab`, opens only that: `app`, `file` (the newest first), `clip`, `temp`, `emoji`, `keys`. In
+`app`, `Del` hides the selected app; typing its full name finds it again and `Del` there brings it
+back. In `keys`, `Enter` does what the key does. What it finds is in `Menus.qml` (`things`, `everything()`),
+how it looks in `Menu.qml`.
 
 ### The lock screen
 `SUPER + Esc`, hypridle (after 3 minutes, and before sleep) and the settings panel's
@@ -526,7 +543,7 @@ The bar, panels, menus, notifications and lock screen: in `quickshell/.config/qu
 | rounded corners | `radius`, `radiusSm` |
 
 Every keybind is a `bind(keys, action, "description")` line; the description is what
-`SUPER + /` shows. To validate a change before saving it, run the snippet with
+the `keys` list shows. To validate a change before saving it, run the snippet with
 `hyprctl eval '...'`. It errors out on unknown options instead of applying them.
 
 ---

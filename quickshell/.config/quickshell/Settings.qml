@@ -25,6 +25,14 @@ Singleton {
   function unfold(sec) { section = section === sec ? "" : sec }
 
   // ── power: everything but Lock asks for a second click ──────────────────
+  // (the menu shows these too: Menus.qml)
+  readonly property var powerItems: [
+    { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "~/.config/hypr/scripts/lock.sh", confirm: false },
+    { key: "suspend", icon: "\u{f04b2}", title: "Suspend", cmd: "systemctl suspend", confirm: true },
+    { key: "logout", icon: "\u{f0343}", title: "Log out", cmd: 'loginctl terminate-user "$USER"', confirm: true },
+    { key: "reboot", icon: "\u{f0709}", title: "Reboot", cmd: "systemctl reboot", confirm: true },
+    { key: "shutdown", icon: "\u{f0425}", title: "Shut down", cmd: "systemctl poweroff", confirm: true },
+  ]
   property string confirming: ""      // the button waiting for its second click
   function power(key, cmd, confirm) {
     if (confirm && confirming !== key) { confirming = key; confirmTimeout.restart(); return }

@@ -7,7 +7,7 @@
 // IPC (qs ipc call …):
 //   osd popup "<icon>  <text>" <n>  show the OSD (n = 0-100, -1 for no bar)
 //   notifs dnd / toggleDnd / setDnd <true|false> / panel / clear / dismiss / restore
-//   menu toggle <apps|clipboard|templates|emoji|keybinds> / close
+//   menu toggle <all|apps|clipboard|templates|emoji|keybinds> / close
 //   bar refresh / toggle            recheck the toggles; show / hide the bar
 //   caffeine state / toggle / set <true|false>
 //   settings toggle / unfold <wifi|bluetooth|output|input>
@@ -295,7 +295,7 @@ ShellRoot {
     function secure(): string { return sessionLock.locked && sessionLock.secure ? "true" : "false" }
   }
 
-  // apps / clipboard / templates / emoji / keybinds (see Menus.qml)
+  // all / apps / clipboard / templates / emoji / keybinds (see Menus.qml)
   IpcHandler {
     target: "menu"
     function toggle(mode: string): void { Menus.toggle(mode) }

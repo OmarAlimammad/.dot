@@ -1,21 +1,27 @@
-// Menu.qml — the menu window for every mode in Menus.qml (rofi's job before).
-// A search field over one of three shapes (Menus.shape), dropping down from
-// behind the bar under the clock (DropPanel.qml):
+// Menu.qml — the menu's window (what is in it: Menus.qml). One frame for every
+// section: the search on top, the keys at the bottom, and between them one of
+// five shapes (Menus.shape). It drops down from behind the bar under the
+// clock (DropPanel.qml):
 //
-//   grid    apps (icons, names below) and emoji
+//   home    just opened: the apps you use most, then the open windows. Only
+//           as tall as it needs to be
+//   list    what a search finds, and files (MenuLine.qml)
+//   grid    apps (AppCell.qml) and emoji
 //   split   clipboard and templates: a list, and the selected one in full
 //           beside it (MenuPreview.qml)
 //   keys    keybinds: groups in two columns
 //
-// Each menu has its own colour (Menus.hue): the icon, the line under the
+// Each section has its own colour (Menus.hue): its name, the line under the
 // search and the highlight. One highlight glides to the selected one; the view
 // scrolls after it. While a key is held down both jump instead: the repeats
 // come faster than a glide takes, and it would trail behind.
 //
 //   type          search            Enter / click   choose
-//   ↑ ↓  Tab      move              Esc             close
-//   Ctrl + J / K  move              click outside   close
-//   PgUp / PgDn   move a page       ← →             move (grids, keybinds)
+//   ↑ ↓  Tab      move              Ctrl + Enter    an app: a new window; a file: its folder
+//   Ctrl + J / K  move              Esc             close
+//   PgUp / PgDn   move a page       click outside   close
+//   ← →           move (apps, emoji, keybinds)
+//   Backspace     on an empty search: from a section back to everything
 //   Ctrl + T      clipboard: move the selected text to templates
 //   Del           templates: delete the selected one; apps: hide it, or bring
 //                 a hidden one back (at the end of the search)
@@ -29,10 +35,9 @@ DropPanel {
   name: "menu"
   centered: true
   exclusive: true
-  cardWidth: Menus.width
-  implicitWidth: 744                 // the widest mode
-  cardHeight: head + (items.length === 0 && !Menus.loading ? nothing.implicitHeight : bodyHeight)
-  maxHeight: head + keysHeight       // the tallest one
+  cardWidth: 680
+  cardHeight: head + foot + (shape === "home" ? homeHeight : bodyHeight)
+  maxHeight: head + foot + bodyHeight
   animateHeight: true
   onDismissed: Menus.close()
 
@@ -46,21 +51,28 @@ DropPanel {
   // ── sizes ──
   readonly property int head: 48                      // the search field and its line
   readonly property int pad: Theme.sp.md
-  readonly property int bodyHeight: shape === "grid" ? gridHeight + 2 * pad + (emoji ? nameLine.height - Theme.sp.sm : 0)
-                                  : shape === "split" ? splitRows * step + 2 * pad
-                                  : Math.min(keys.height, keysHeight)
+  readonly property int foot: 34                      // the keys at the bottom
+  readonly property int bodyHeight: splitRows * step - Theme.sp.xxs + 2 * pad
+  readonly property int inner: cardWidth - 2 * pad
   // split
   readonly property int splitRows: 10
-  readonly property int rowH: 34
+  readonly property int rowH: 32
   readonly property int step: rowH + Theme.sp.xxs
-  readonly property int listW: 280
+  readonly property int listW: 248
+  // list
+  readonly property int lineH: 34
+  readonly property int lineStep: lineH + Theme.sp.xxs
   // grid
-  readonly property int cols: shape !== "grid" ? 1 : emoji ? 10 : 5
-  readonly property int cellW: emoji ? 42 : 104
-  readonly property int cellH: emoji ? 42 : 98
-  readonly property int maxRows: emoji ? 6 : 3
-  readonly property int gridHeight: emoji ? maxRows * cellH + recentGap
-                                          : Math.min(maxRows, rowsIn(items.length)) * cellH
+  readonly property int cols: emoji ? 15 : 6
+  readonly property int cellW: emoji ? 42 : 109
+  readonly property int cellH: emoji ? 42 : 94
+  readonly property int gridHeight: bodyHeight - 2 * pad
+  // home: a row of apps, a heading, the windows
+  readonly property int homeApps: shape === "home" ? Math.min(Menus.homeApps, Menus.apps.length) : 0
+  readonly property int homeHead: 32
+  readonly property int homeTop: cellH + homeHead
+  readonly property int homeFull: 2 * pad + (items.length > homeApps ? homeTop + (items.length - homeApps) * lineH : cellH)
+  readonly property int homeHeight: Math.min(bodyHeight, homeFull)
   // emoji: the recent ones, apart above the others
   readonly property int recent: emoji && Menus.query.trim() === "" ? Math.min(Menus.recentEmoji, items.length) : 0
   readonly property int recentRows: rowsIn(recent)
@@ -68,8 +80,7 @@ DropPanel {
   readonly property int recentHeight: recentRows * cellH + recentGap
   function rowsIn(n) { return Math.ceil(n / cols) }
   // keys
-  readonly property int keysHeight: 552
-  readonly property int keyW: 336
+  readonly property int keyW: 318
   readonly property int keyH: 26
   readonly property int keyHead: 26
 
@@ -91,7 +102,7 @@ DropPanel {
     const searching = Menus.query.trim() !== ""
     for (const g of groups) {
       const c = searching ? (y[1] < y[0] ? 1 : 0) : g.col
-      const x = Theme.sp.xl + c * (keyW + Theme.sp.xl)
+      const x = pad + c * (inner - keyW)
       out.heads.push({ name: g.name, mods: g.mods, x: x, y: y[c] })
       y[c] += keyHead
       g.items.forEach((it, i) => {
@@ -112,12 +123,17 @@ DropPanel {
   function place(i) {
     if (shape === "keys") return keys.places[i] ?? { x: 0, y: 0, w: 0, h: 0, lead: 0 }
     if (shape === "split") return { x: 0, y: i * step, w: listW, h: rowH, lead: 0 }
+    if (shape === "list") return { x: 0, y: i * lineStep, w: inner, h: lineH, lead: 0 }
+    if (shape === "home") return i < homeApps ? { x: i * cellW, y: pad, w: cellW, h: cellH, lead: pad }
+                                              : { x: 0, y: pad + homeTop + (i - homeApps) * lineH, w: inner, h: lineH,
+                                                  lead: i === homeApps ? homeTop + pad : 0 }
     // (the recent emoji are the grid's header: it ends at 0)
     const r = rowOf(i)
     return { x: colOf(i) * cellW, y: r < recentRows ? r * cellH - recentHeight : (r - recentRows) * cellH,
              w: cellW, h: cellH, lead: 0 }
   }
-  readonly property Flickable view: shape === "keys" ? keysView : shape === "split" ? listView : gridView
+  readonly property Flickable view: shape === "keys" ? keysView : shape === "split" ? listView
+                                  : shape === "grid" ? gridView : shape === "home" ? homeView : lineView
   readonly property int viewTop: shape === "grid" ? -recentHeight : 0
 
   // Selection back to the top when the list changes.
@@ -125,16 +141,24 @@ DropPanel {
   Connections {
     target: Menus
     function onQueryChanged() { win.top() }
-    function onOpened() { input.text = ""; listView.rebuild(); gridView.rebuild(); win.top(); input.forceActiveFocus() }
+    function onOpened() { input.text = ""; listView.rebuild(); gridView.rebuild(); lineView.rebuild(); win.top(); input.forceActiveFocus() }
   }
   function top() {
     still = true
     current = 0
+    pick = 0
     scroll.stop()
+    homeView.contentY = 0
+    lineView.contentY = 0
     view.contentY = viewTop
     still = false
   }
   Component.onCompleted: { top() }
+
+  // several emoji on one line of a search: ← → goes along them
+  property int pick: 0
+  onCurrentChanged: { pick = 0; Menus.confirming = "" }
+  readonly property var on: items[current] ?? null
 
   // the preview follows the selection
   readonly property var picked: shape === "split" ? items[current] ?? null : null
@@ -149,7 +173,9 @@ DropPanel {
     still = false
   }
   function moveRow(dy, held) {
-    if (shape !== "grid") { go(current + dy, held); return }
+    // from the apps down to the first window, and back up
+    if (shape === "home" && current < homeApps) { if (dy > 0 && items.length > homeApps) go(homeApps, held); return }
+    if (shape !== "grid") { go(shape === "home" && dy < -1 ? Math.max(homeApps, current + dy) : current + dy, held); return }
     const row = Math.max(0, Math.min(recentRows + rowsIn(items.length - recent) - 1, rowOf(current) + dy))
     const col = colOf(current)
     go(row < recentRows ? Math.min(row * cols + col, recent - 1)
@@ -158,6 +184,8 @@ DropPanel {
   // ← →: the next one; in the keybinds the other column, at the same height
   function moveSide(d, held) {
     if (shape === "grid") { go(current + d, held); return }
+    if (shape === "home") { go(Math.max(0, Math.min(homeApps - 1, current + d)), held); return }
+    if (shape === "list") { pick = Math.max(0, Math.min(on.emojis.length - 1, pick + d)); return }
     const from = place(current)
     let best = -1
     keys.places.forEach((p, i) => {
@@ -173,7 +201,7 @@ DropPanel {
     const p = place(current)
     const from = scroll.running && scroll.target === v ? scroll.to : v.contentY
     const above = p.y - p.lead
-    const below = p.y + p.h + (shape === "keys" ? pad : 0)
+    const below = p.y + p.h + (shape === "keys" || shape === "home" ? pad : 0)
     const to = above < from ? above : below > from + v.height ? below - v.height : from
     v.cancelFlick()
     if (jump) { scroll.stop(); v.contentY = to; return }
@@ -204,16 +232,34 @@ DropPanel {
     if (a && Menus.open) a.run()
   }
 
-  function choose(i) {
+  // fresh: an app that's open already gets a new window
+  function choose(i, fresh) {
     const it = items[i]
     if (!it || !Menus.open) return
-    if (!it.act()) Menus.close()
+    const what = it.emojis ? it.emojis[pick] ?? it.emojis[0] : it
+    if (!(fresh && what.fresh ? what.fresh() : what.act())) Menus.close()
+  }
+
+  // what the keys do right now, for the bottom line
+  readonly property bool isOpen: !!on?.entry && Menus.windowOf(on.entry) !== null
+  readonly property var hints: {
+    const l = []
+    if (!on) return l
+    const enter = () => win.choose(win.current, false)
+    if (Menus.confirming !== "" && Menus.confirming === on.key) return [{ keys: ["Enter"], text: on.verb, run: enter }]
+    if (Menus.mode === "keybinds") { if (on.run) l.push({ keys: ["Enter"], text: "do it", run: enter }) }
+    else l.push({ keys: on.section ? ["Enter", "Tab"] : ["Enter"], run: enter,
+                  text: isOpen ? "go to it" : on.entry ? "open" : on.verb ?? "copy" })
+    if (on.freshly) l.push({ keys: ["Ctrl", "Enter"], text: on.freshly, run: () => win.choose(win.current, true) })
+    if (isOpen) l.push({ keys: ["Ctrl", "Enter"], text: "new window", run: () => win.choose(win.current, true) })
+    if (on.action && Menus.mode !== "all") l.push({ keys: on.action.keys, text: on.action.label, run: () => win.action(win.current) })
+    return l
   }
 
   // ── search ──
   Item {
     id: search
-    width: Menus.width
+    width: win.cardWidth
     height: win.head
 
     Icon {
@@ -226,9 +272,28 @@ DropPanel {
       animateColor: false
     }
 
+    // the section you're in
+    Rectangle {
+      id: tag
+      visible: Menus.title !== ""
+      anchors { left: modeIcon.right; leftMargin: visible ? Theme.sp.md : 0; verticalCenter: modeIcon.verticalCenter }
+      width: visible ? tagText.implicitWidth + 2 * Theme.sp.sm : 0
+      height: Theme.ctl.sm
+      radius: Theme.radiusSm
+      color: Theme.alpha(win.hue, 0.2)
+      Label {
+        id: tagText
+        anchors.centerIn: parent
+        text: Menus.title
+        color: win.hue
+        font.pixelSize: Theme.fontSize
+        font.bold: true
+      }
+    }
+
     TextInput {
       id: input
-      anchors { left: modeIcon.right; leftMargin: Theme.sp.md; right: count.left; rightMargin: Theme.sp.md }
+      anchors { left: tag.right; leftMargin: Theme.sp.md; right: count.left; rightMargin: Theme.sp.md }
       anchors.verticalCenter: modeIcon.verticalCenter
       color: Theme.textHi
       selectionColor: Theme.controlPressed
@@ -245,7 +310,7 @@ DropPanel {
       Label {
         visible: input.text === ""
         x: Theme.sp.xs
-        text: "Search " + Menus.title.toLowerCase()
+        text: Menus.title === "" ? "Search anything" : "Search " + Menus.title.toLowerCase()
         color: Theme.textOff
         font.pixelSize: Theme.textLg
       }
@@ -253,16 +318,24 @@ DropPanel {
       Keys.onPressed: e => {
         const ctrl = e.modifiers & Qt.ControlModifier
         const held = e.isAutoRepeat
-        const side = win.shape !== "split"
-        const tab = Menus.mode === "apps"     // Tab: the next app, not the next row
-        const page = win.shape === "grid" ? win.maxRows - 1 : win.shape === "split" ? win.splitRows : 10
+        const all = Menus.mode === "all"
+        const side = win.shape === "grid" || win.shape === "keys" || (win.shape === "home" && win.current < win.homeApps)
+                     || (win.shape === "list" && !!win.on?.emojis)
+        // Tab: the next app, not the next row
+        const tab = Menus.mode === "apps" || win.shape === "home"
+        const app = Menus.mode === "apps" || (all && !!win.on?.entry)
+        const page = win.shape === "grid" ? Math.floor(win.gridHeight / win.cellH) - 1 : win.shape === "split" ? win.splitRows : 9
         if (e.key === Qt.Key_Escape) Menus.close()
         else if (ctrl && e.key === Qt.Key_T && Menus.mode === "clipboard") { if (!held) win.action(win.current) }
         // Del inside the search text still deletes letters; holding it down
         // doesn't go through the list
-        else if (e.key === Qt.Key_Delete && (Menus.mode === "templates" || Menus.mode === "apps")
+        else if (e.key === Qt.Key_Delete && (Menus.mode === "templates" || app)
                  && input.cursorPosition === input.text.length && input.selectedText === "") { if (!held) win.action(win.current) }
-        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.choose(win.current)
+        // (held down it does nothing more: it could say yes to a shutdown)
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (!held) win.choose(win.current, !!ctrl) }
+        // holding it down empties the search, but doesn't leave the section
+        else if (e.key === Qt.Key_Backspace && input.text === "" && !all) { if (!held) Menus.enter("all") }
+        else if (e.key === Qt.Key_Tab && win.on?.section) { if (!held) win.choose(win.current, false) }
         else if (e.key === Qt.Key_Tab && tab) win.go(win.current + 1, held)
         else if (e.key === Qt.Key_Backtab && tab) win.go(win.current - 1, held)
         else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) win.moveRow(1, held)
@@ -279,315 +352,437 @@ DropPanel {
     Label {
       id: count
       anchors { right: parent.right; rightMargin: Theme.sp.lg; verticalCenter: modeIcon.verticalCenter }
-      visible: Menus.query !== ""
-      text: win.items.length
-      color: Theme.textLow
+      visible: Menus.mode !== "all"
+      text: Menus.query !== "" ? win.items.length + (Menus.mode === "files" && win.items.length === 100 ? "+" : "") : "Backspace: everything"
+      color: Menus.query !== "" ? Theme.textLow : Theme.textOff
       font.pixelSize: Theme.textSm
+      MouseArea {
+        anchors.fill: parent
+        enabled: Menus.query === ""
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Menus.enter("all")
+      }
     }
   }
   Rectangle {
     x: Theme.line
     y: win.head - height
-    width: parent.width - 2 * Theme.line
+    width: win.cardWidth - 2 * Theme.line
     height: Theme.line
     color: Theme.alpha(win.hue, 0.55)
   }
 
-  // ── the highlight, under the rows ──
-  // Behind the list and following its scrolling, not inside it: in there it
-  // stopped being drawn once the list had scrolled.
+  // ── between the search and the keys ───────────────────────────────────────
   Item {
-    id: marks
-    visible: win.items.length > 0
-    x: win.view.x
-    y: win.view.y
-    width: win.view.width
-    height: win.view.height
-    clip: true
-
-    Rectangle {
-      readonly property var at: win.place(win.current)
-      readonly property int inset: win.shape === "grid" ? Theme.sp.xxs : 0
-      // its place in the list; what glides
-      property real atX: at.x
-      property real atY: at.y
-      Behavior on atX { enabled: !win.still; Anim { kind: "hover" } }
-      Behavior on atY { enabled: !win.still; Anim { kind: "hover" } }
-      x: atX + inset
-      y: atY - win.view.contentY + inset
-      width: at.w - 2 * inset
-      height: at.h - 2 * inset
-      radius: Theme.radius
-      color: Theme.alpha(win.hue, 0.2)
-    }
-  }
-
-  // ── split: the list, the preview ──
-  ListView {
-    id: listView
-    visible: win.shape === "split"
-    x: win.pad
-    y: win.head + win.pad
-    width: win.listW
-    height: win.splitRows * win.step - Theme.sp.xxs
-    clip: true
-    spacing: Theme.sp.xxs
-    // A new model puts the list back at the top. When it's only read again
-    // (clipboard, templates) it has to stay where it was, or the selected row
-    // is left out of sight. (A search goes to the top: top().)
-    readonly property var rows: win.shape === "split" ? win.items : []
-    // another menu's rows: lay them out afresh, or the first row doesn't end
-    // up at 0, where the highlight expects it
-    function rebuild() { model = []; model = rows }
-    onRowsChanged: {
-      const y = contentY
-      model = rows
-      contentY = Math.max(0, Math.min(y, (rows.length - win.splitRows) * win.step))
-    }
-    boundsBehavior: Flickable.StopAtBounds
-    onMovementStarted: scroll.stop()
-    // rows are reused while you type, not built again on every key
-    reuseItems: true
-
-    delegate: MenuRow {
-      required property var modelData
-      required property int index
-      width: listView.width
-      height: win.rowH
-      item: modelData
-      selected: index === win.current
-      onHovered: p => win.hoverAt(index, p)
-      onChosen: win.choose(index)
-    }
-  }
-  MenuPreview {
-    visible: win.shape === "split" && win.items.length > 0
-    x: win.listW + 2 * win.pad
+    id: body
     y: win.head
-    width: Menus.width - x - Theme.line
-    height: win.bodyHeight - Theme.line
-    item: win.picked
-    onActed: { win.action(win.current); input.forceActiveFocus() }
-  }
+    width: win.cardWidth
+    height: parent.height - win.head - win.foot
+    clip: true
 
-  // ── grid: apps, emoji ──
-  Component {
-    id: appCell
-    MouseArea {
-      id: app
-      required property var modelData
-      required property int index
-      width: win.cellW
-      height: win.cellH
-      hoverEnabled: true
-      onPositionChanged: e => win.hoverAt(index, mapToItem(null, e.x, e.y))
-      onClicked: win.choose(index)
-      Image {
-        x: Math.round((parent.width - width) / 2)
-        y: Theme.sp.md
-        width: 42
-        height: 42
-        source: app.modelData.image ?? ""
-        sourceSize: Qt.size(2 * width, 2 * height)
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
-        opacity: app.modelData.hidden ? 0.5 : 1
-        scale: app.pressed ? 0.92 : 1
-        Behavior on scale { Anim { kind: "hover" } }
+    // ── the highlight, under the rows ──
+    // Behind the list and following its scrolling, not inside it: in there it
+    // stopped being drawn once the list had scrolled.
+    Item {
+      id: marks
+      visible: win.items.length > 0
+      x: win.view.x
+      y: win.view.y
+      width: win.view.width
+      height: win.view.height
+      clip: true
+
+      Rectangle {
+        readonly property var at: win.place(win.current)
+        readonly property int inset: win.shape === "grid" || (win.shape === "home" && win.current < win.homeApps) ? Theme.sp.xxs : 0
+        // its place in the list; what glides
+        property real atX: at.x
+        property real atY: at.y
+        Behavior on atX { enabled: !win.still; Anim { kind: "hover" } }
+        Behavior on atY { enabled: !win.still; Anim { kind: "hover" } }
+        x: atX + inset
+        y: atY - win.view.contentY + inset
+        width: at.w - 2 * inset
+        height: at.h - 2 * inset
+        radius: Theme.radius
+        color: Theme.alpha(Menus.mode === "all" ? Menus.hueOf(win.on) : win.hue, 0.2)
+      }
+    }
+
+    // ── split: the list, the preview ──
+    ListView {
+      id: listView
+      visible: win.shape === "split"
+      x: win.pad
+      y: win.pad
+      width: win.listW
+      height: win.splitRows * win.step - Theme.sp.xxs
+      clip: true
+      spacing: Theme.sp.xxs
+      // A new model puts the list back at the top. When it's only read again
+      // (clipboard, templates) it has to stay where it was, or the selected row
+      // is left out of sight. (A search goes to the top: top().)
+      readonly property var rows: win.shape === "split" ? win.items : []
+      // another menu's rows: lay them out afresh, or the first row doesn't end
+      // up at 0, where the highlight expects it
+      function rebuild() { model = []; model = rows }
+      onRowsChanged: {
+        const y = contentY
+        model = rows
+        contentY = Math.max(0, Math.min(y, (rows.length - win.splitRows) * win.step))
+      }
+      boundsBehavior: Flickable.StopAtBounds
+      onMovementStarted: scroll.stop()
+      // rows are reused while you type, not built again on every key
+      reuseItems: true
+
+      delegate: MenuRow {
+        required property var modelData
+        required property int index
+        width: listView.width
+        height: win.rowH
+        item: modelData
+        selected: index === win.current
+        onHovered: p => win.hoverAt(index, p)
+        onChosen: win.choose(index, false)
+      }
+    }
+    MenuPreview {
+      visible: win.shape === "split" && win.items.length > 0
+      x: win.listW + 2 * win.pad
+      width: win.cardWidth - x - Theme.line
+      height: win.bodyHeight
+    }
+
+    // ── grid: apps, emoji ──
+    Component {
+      id: appCell
+      AppCell {
+        required property var modelData
+        required property int index
+        width: win.cellW
+        height: win.cellH
+        item: modelData
+        selected: index === win.current
+        onHovered: p => win.hoverAt(index, p)
+        onChosen: fresh => win.choose(index, fresh)
+      }
+    }
+    Component {
+      id: emojiCell
+      EmojiCell {
+        required property var modelData
+        required property int index
+        readonly property int at: win.recent + index
+        width: win.cellW
+        height: win.cellH
+        glyph: modelData.icon ?? ""
+        onHovered: p => win.hoverAt(at, p)
+        onChosen: win.choose(at, false)
+      }
+    }
+
+    GridView {
+      id: gridView
+      visible: win.shape === "grid" && win.items.length > 0
+      x: Math.round((win.cardWidth - width) / 2)
+      y: win.pad
+      width: win.cols * win.cellW
+      height: win.gridHeight
+      clip: true
+      cellWidth: win.cellW
+      cellHeight: win.cellH
+      delegate: win.emoji ? emojiCell : appCell
+      // (as the list: it stays where it was when the model is only read again)
+      readonly property var cells: win.shape !== "grid" ? [] : win.recent > 0 ? win.items.slice(win.recent) : win.items
+      function rebuild() { model = []; model = cells }
+      onCellsChanged: {
+        const y = contentY
+        model = cells
+        forceLayout()
+        contentY = Math.max(win.viewTop, Math.min(y, win.rowsIn(cells.length) * win.cellH - height))
+      }
+      boundsBehavior: Flickable.StopAtBounds
+      onMovementStarted: scroll.stop()
+
+      header: Item {
+        width: gridView.width
+        height: win.recentHeight
+        visible: height > 0
+        Grid {
+          columns: win.cols
+          Repeater {
+            model: win.recent > 0 ? win.items.slice(0, win.recent) : []
+            EmojiCell {
+              required property var modelData
+              required property int index
+              width: win.cellW
+              height: win.cellH
+              glyph: modelData.icon ?? ""
+              onHovered: p => win.hoverAt(index, p)
+              onChosen: win.choose(index, false)
+            }
+          }
+        }
+        Rectangle {
+          x: Theme.sp.sm
+          y: win.recentRows * win.cellH + (win.recentGap - height) / 2
+          width: parent.width - 2 * x
+          height: Theme.line
+          color: Theme.control
+        }
+      }
+    }
+
+    // ── list: what a search finds ──
+    ListView {
+      id: lineView
+      visible: win.shape === "list"
+      x: win.pad
+      y: win.pad
+      width: win.inner
+      height: win.bodyHeight - 2 * win.pad
+      clip: true
+      spacing: Theme.sp.xxs
+      readonly property var rows: win.shape === "list" ? win.items : []
+      function rebuild() { model = []; model = rows }
+      onRowsChanged: {
+        const y = contentY
+        model = rows
+        contentY = Math.max(0, Math.min(y, rows.length * win.lineStep - Theme.sp.xxs - height))
+      }
+      boundsBehavior: Flickable.StopAtBounds
+      onMovementStarted: scroll.stop()
+      reuseItems: true
+      delegate: MenuLine {
+        required property var modelData
+        required property int index
+        width: lineView.width
+        height: win.lineH
+        item: modelData
+        selected: index === win.current
+        pick: win.pick
+        onHovered: p => win.hoverAt(index, p)
+        onPicked: i => { if (selected) win.pick = i }
+        onChosen: fresh => win.choose(index, fresh)
+      }
+    }
+
+    // ── home: the apps you use most, the open windows ──
+    Flickable {
+      id: homeView
+      visible: win.shape === "home"
+      x: win.pad
+      width: win.inner
+      height: win.homeHeight
+      contentHeight: win.homeFull
+      clip: true
+      boundsBehavior: Flickable.StopAtBounds
+      onMovementStarted: scroll.stop()
+
+      Repeater {
+        model: win.shape === "home" ? win.items.slice(0, win.homeApps) : []
+        AppCell {
+          required property var modelData
+          required property int index
+          x: index * win.cellW
+          y: win.pad
+          width: win.cellW
+          height: win.cellH
+          item: modelData
+          selected: index === win.current
+          onHovered: p => win.hoverAt(index, p)
+          onChosen: fresh => win.choose(index, fresh)
+        }
       }
       Label {
-        x: Theme.sp.xs
-        y: 60
-        width: parent.width - 2 * x
-        horizontalAlignment: Text.AlignHCenter
-        text: app.modelData.title
-        color: app.index === win.current ? Theme.textHi : Theme.textBody
+        visible: win.items.length > win.homeApps
+        x: Theme.sp.md
+        y: win.pad + win.cellH + Theme.sp.sm
+        text: "Open now"
+        color: Theme.textLow
         font.pixelSize: Theme.textSm
-        lineHeight: 0.95
-        wrapMode: Text.Wrap
-        maximumLineCount: 2
+        font.bold: true
+      }
+      Repeater {
+        model: win.shape === "home" ? win.items.slice(win.homeApps) : []
+        MenuLine {
+          required property var modelData
+          required property int index
+          readonly property int at: win.homeApps + index
+          y: win.pad + win.homeTop + index * win.lineH
+          width: win.inner
+          height: win.lineH
+          item: modelData
+          selected: at === win.current
+          onHovered: p => win.hoverAt(at, p)
+          onChosen: fresh => win.choose(at, fresh)
+        }
       }
     }
-  }
-  Component {
-    id: emojiCell
-    EmojiCell {
-      required property var modelData
-      required property int index
-      readonly property int at: win.recent + index
-      width: win.cellW
-      height: win.cellH
-      glyph: modelData.icon ?? ""
-      onHovered: p => win.hoverAt(at, p)
-      onChosen: win.choose(at)
-    }
-  }
 
-  GridView {
-    id: gridView
-    visible: win.shape === "grid" && win.items.length > 0
-    x: Math.round((Menus.width - width) / 2)
-    y: win.head + win.pad
-    width: win.cols * win.cellW
-    height: win.gridHeight
-    clip: true
-    cellWidth: win.cellW
-    cellHeight: win.cellH
-    delegate: win.emoji ? emojiCell : appCell
-    // (as the list: it stays where it was when the model is only read again)
-    readonly property var cells: win.shape !== "grid" ? [] : win.recent > 0 ? win.items.slice(win.recent) : win.items
-    function rebuild() { model = []; model = cells }
-    onCellsChanged: {
-      const y = contentY
-      model = cells
-      forceLayout()
-      contentY = Math.max(win.viewTop, Math.min(y, win.rowsIn(cells.length) * win.cellH - height))
-    }
-    boundsBehavior: Flickable.StopAtBounds
-    onMovementStarted: scroll.stop()
+    // ── keys: the keybinds in their groups ──
+    Flickable {
+      id: keysView
+      visible: win.shape === "keys"
+      width: win.cardWidth
+      height: win.bodyHeight
+      contentHeight: win.keys.height
+      clip: true
+      boundsBehavior: Flickable.StopAtBounds
+      onMovementStarted: scroll.stop()
 
-    header: Item {
-      width: gridView.width
-      height: win.recentHeight
-      visible: height > 0
-      Grid {
-        columns: win.cols
-        Repeater {
-          model: win.recent > 0 ? win.items.slice(0, win.recent) : []
-          EmojiCell {
-            required property var modelData
-            required property int index
-            width: win.cellW
-            height: win.cellH
-            glyph: modelData.icon ?? ""
-            onHovered: p => win.hoverAt(index, p)
-            onChosen: win.choose(index)
+      Repeater {
+        model: win.keys.heads
+        Item {
+          required property var modelData
+          x: modelData.x
+          y: modelData.y
+          width: win.keyW
+          height: win.keyHead
+          Label {
+            x: Theme.sp.sm
+            text: parent.modelData.name
+            color: win.hue
+            font.pixelSize: Theme.fontSize
+            font.bold: true
+          }
+          Label {
+            anchors { right: parent.right; rightMargin: Theme.sp.sm }
+            y: Theme.sp.xxs
+            text: parent.modelData.mods
+            color: Theme.textLow
+            font.pixelSize: Theme.textXs
+            font.bold: true
           }
         }
       }
-      Rectangle {
-        x: Theme.sp.sm
-        y: win.recentRows * win.cellH + (win.recentGap - height) / 2
-        width: parent.width - 2 * x
-        height: Theme.line
-        color: Theme.control
-      }
-    }
-  }
-
-  // emoji: the selected one's name
-  Label {
-    id: nameLine
-    visible: gridView.visible && win.emoji
-    x: Theme.sp.lg
-    y: gridView.y + gridView.height + Theme.sp.xs
-    width: Menus.width - 2 * Theme.sp.lg
-    height: Theme.ctl.md
-    verticalAlignment: Text.AlignVCenter
-    text: win.items[win.current]?.title ?? ""
-    color: Theme.textMid
-    font.pixelSize: Theme.textSm
-  }
-
-  // ── keys: the keybinds in their groups ──
-  Flickable {
-    id: keysView
-    visible: win.shape === "keys"
-    y: win.head
-    width: Menus.width
-    height: Math.max(0, win.bodyHeight - Theme.line)
-    contentHeight: win.keys.height
-    clip: true
-    boundsBehavior: Flickable.StopAtBounds
-    onMovementStarted: scroll.stop()
-
-    Repeater {
-      model: win.keys.heads
-      Item {
-        required property var modelData
-        x: modelData.x
-        y: modelData.y
-        width: win.keyW
-        height: win.keyHead
-        Label {
-          x: Theme.sp.sm
-          text: parent.modelData.name
-          color: win.hue
-          font.pixelSize: Theme.fontSize
-          font.bold: true
-        }
-        Label {
-          anchors { right: parent.right; rightMargin: Theme.sp.sm }
-          y: Theme.sp.xxs
-          text: parent.modelData.mods
-          color: Theme.textLow
-          font.pixelSize: Theme.textXs
-          font.bold: true
-        }
-      }
-    }
-    Repeater {
-      model: win.shape === "keys" ? win.items : []
-      MouseArea {
-        id: bind
-        required property var modelData
-        required property int index
-        readonly property var at: win.place(index)
-        x: at.x
-        y: at.y
-        width: at.w
-        height: at.h
-        hoverEnabled: true
-        onPositionChanged: e => win.hoverAt(index, mapToItem(null, e.x, e.y))
-        onClicked: win.choose(index)
-        Label {
-          x: Theme.sp.sm
-          width: chips.x - 2 * x
-          anchors.verticalCenter: parent.verticalCenter
-          text: bind.modelData.title
-          color: bind.index === win.current ? Theme.textHi : Theme.textBody
-        }
-        Row {
-          id: chips
-          anchors { right: parent.right; rightMargin: Theme.sp.sm; verticalCenter: parent.verticalCenter }
-          spacing: Theme.sp.xs
-          Repeater {
-            model: bind.modelData.keys
-            Chip {
-              required property string modelData
-              text: modelData
-              color: bind.index === win.current ? Theme.controlHover : Theme.control
+      Repeater {
+        model: win.shape === "keys" ? win.items : []
+        MouseArea {
+          id: bind
+          required property var modelData
+          required property int index
+          readonly property var at: win.place(index)
+          x: at.x
+          y: at.y
+          width: at.w
+          height: at.h
+          hoverEnabled: true
+          onPositionChanged: e => win.hoverAt(index, mapToItem(null, e.x, e.y))
+          onClicked: win.choose(index, false)
+          Label {
+            x: Theme.sp.sm
+            width: chips.x - 2 * x
+            anchors.verticalCenter: parent.verticalCenter
+            text: bind.modelData.title
+            color: bind.index === win.current ? Theme.textHi : Theme.textBody
+          }
+          Row {
+            id: chips
+            anchors { right: parent.right; rightMargin: Theme.sp.sm; verticalCenter: parent.verticalCenter }
+            spacing: Theme.sp.xs
+            Repeater {
+              model: bind.modelData.keys
+              Chip {
+                required property string modelData
+                text: modelData
+                color: bind.index === win.current ? Theme.controlHover : Theme.control
+              }
             }
           }
         }
       }
     }
+
+    // ── nothing to show ──
+    Column {
+      id: nothing
+      anchors.centerIn: parent
+      width: parent.width
+      spacing: Theme.sp.sm
+      visible: win.items.length === 0
+      Icon {
+        anchors.horizontalCenter: parent.horizontalCenter
+        glyph: Menus.query !== "" ? "\u{f0349}" : Menus.modeIcon
+        size: Theme.display
+        color: Theme.bg3
+      }
+      Label {
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        text: Menus.loading ? "Loading…"
+            : Menus.query !== "" ? "Nothing found"
+            : Menus.mode === "clipboard" ? "Clipboard history is empty"
+            : Menus.mode === "templates" ? "No templates yet: Ctrl + T on a clipboard entry (SUPER + V)"
+            : "Nothing found"
+        color: Theme.textLow
+      }
+    }
   }
 
-  // ── nothing to show ──
-  Column {
-    id: nothing
-    y: win.head
-    width: Menus.width
-    topPadding: Theme.sp.xl
-    bottomPadding: Theme.sp.xl
-    spacing: Theme.sp.sm
-    visible: win.items.length === 0
-    Icon {
-      anchors.horizontalCenter: parent.horizontalCenter
-      glyph: Menus.query !== "" ? "\u{f0349}" : Menus.modeIcon
-      size: Theme.display
-      color: Theme.bg3
+  // ── the bottom line: what the keys do; the sections' words, or what the
+  // selected one is ──
+  Item {
+    id: bottom
+    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.line }
+    height: win.foot - Theme.line
+    Rectangle { width: parent.width; height: Theme.line; color: Theme.control }
+
+    Row {
+      id: hintRow
+      x: Theme.sp.lg - Theme.line
+      height: parent.height + Theme.line
+      spacing: Theme.sp.lg
+      Repeater {
+        model: win.hints
+        MenuHint {
+          required property var modelData
+          anchors.verticalCenter: parent.verticalCenter
+          keys: modelData.keys
+          text: modelData.text
+          hue: win.hue
+          onActed: { modelData.run(); input.forceActiveFocus() }
+        }
+      }
+    }
+
+    Row {
+      visible: win.shape === "home"
+      anchors { right: parent.right; rightMargin: Theme.sp.md - Theme.line }
+      height: parent.height + Theme.line
+      Repeater {
+        model: Menus.sections
+        MouseArea {
+          id: word
+          required property var modelData
+          width: name.implicitWidth + 2 * Theme.sp.sm - 2
+          height: parent.height
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: Menus.enter(modelData.mode)
+          Label {
+            id: name
+            anchors.centerIn: parent
+            text: word.modelData.word
+            color: word.containsMouse ? Theme.bright(Theme.hue[word.modelData.mode]) : Theme.textLow
+            font.pixelSize: Theme.textSm
+            Behavior on color { CAnim {} }
+          }
+        }
+      }
     }
     Label {
-      width: parent.width
-      horizontalAlignment: Text.AlignHCenter
-      text: Menus.loading ? "Loading…"
-          : Menus.query !== "" ? "Nothing found"
-          : Menus.mode === "clipboard" ? "Clipboard history is empty"
-          : Menus.mode === "templates" ? "No templates yet: Ctrl + T on a clipboard entry (SUPER + V)"
-          : "Nothing found"
-      color: Theme.textLow
+      visible: text !== ""
+      anchors { right: parent.right; rightMargin: Theme.sp.lg - Theme.line; left: hintRow.right; leftMargin: Theme.sp.xl }
+      height: parent.height + Theme.line
+      horizontalAlignment: Text.AlignRight
+      verticalAlignment: Text.AlignVCenter
+      text: win.emoji ? win.on?.title ?? ""
+          : win.shape === "list" && win.on?.emojis ? win.on.emojis[win.pick]?.title ?? ""
+          : win.shape === "split" && win.on ? [Menus.preview.kind, Menus.preview.detail].filter(t => t).join(" · ") : ""
+      color: Theme.textMid
+      font.pixelSize: Theme.textSm
     }
   }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# templates.sh — the files behind the templates menu (Menus.qml, SUPER + ,).
+# templates.sh — the files behind the templates menu (Menus.qml).
 #
 # A template is just its text: one plain file each in
 # ~/.local/share/templates. No names; you search the content (your comments).

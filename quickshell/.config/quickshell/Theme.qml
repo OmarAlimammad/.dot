@@ -135,6 +135,8 @@ Singleton {
     readonly property color templates: theme.purple
     readonly property color emoji: theme.orange
     readonly property color keybinds: theme.blue
+    readonly property color files: theme.green
+    readonly property color all: theme.aqua           // the one with everything in it
   }
 
   // ── type ──────────────────────────────────────────────────────────────────

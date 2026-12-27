@@ -11,7 +11,7 @@ pragma Singleton
 // all-day one. What came up while the laptop was off or asleep is told once,
 // together, when it's back.
 //
-// Open it from the clock, SUPER + C, or `qs ipc call calendar toggle`.
+// Open it from the clock, the menu, or `qs ipc call calendar toggle`.
 
 import QtQuick
 import Quickshell

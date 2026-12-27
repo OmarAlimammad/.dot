@@ -6,7 +6,7 @@ pragma Singleton
 // Nothing is measured while nobody looks: the script runs only as long as the
 // panel is open.
 //
-// Open it with SUPER + R or
+// Open it from the menu (SUPER + D) or
 // `qs ipc call system toggle`.
 
 import QtQuick

@@ -12,7 +12,7 @@
 // The rest of the screen's left and right edges: EdgeGuard.qml.
 //
 // Over a fullscreen window (no bar then) it takes the overlay layer, or the
-// window would hide it, and goes up to the top, as when SUPER + B hides the bar.
+// window would hide it, and goes up to the top, as when the bar is hidden.
 
 import QtQuick
 import Quickshell
@@ -51,6 +51,18 @@ PanelWindow {
   WlrLayershell.keyboardFocus: !reveal.open ? WlrKeyboardFocus.None
     : exclusive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
+  // A panel opened from the menu has the keyboard at once, but when the menu's
+  // window goes, a moment later, Hyprland gives it to the window behind. While
+  // that can happen, a panel that loses it takes it back (a new grab does it).
+  property bool arriving: true
+  Timer { interval: 1000; running: win.reveal.open; onTriggered: win.arriving = false }
+  property bool regrab: false
+  Timer { interval: 15; running: win.regrab; onTriggered: win.regrab = false }
+  Item {
+    readonly property bool typing: Window.active
+    onTypingChanged: if (!typing && win.arriving && win.reveal.open) win.regrab = true
+  }
+
   implicitWidth: cardWidth + edge      // (the menus: their widest)
   implicitHeight: Theme.barHeight + Theme.gap + Math.min(maxHeight, room)
   color: "transparent"
@@ -60,7 +72,7 @@ PanelWindow {
   Region { id: onCard; item: hold }
 
   HyprlandFocusGrab {
-    active: win.reveal.open
+    active: win.reveal.open && !win.regrab
     windows: [win]
     onCleared: if (win.reveal.open) win.dismissed()
   }

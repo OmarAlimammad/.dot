@@ -4,10 +4,18 @@
 
 mainMod = "SUPER"
 
+local actions = {}   -- what each bind does, by its description
 function bind(keys, action, desc, opts)
   opts = opts or {}
   opts.description = desc
+  actions[desc] = action
   return hl.bind(keys, action, opts)
+end
+
+-- Do what a bind does without its key: Enter on one in the menu (Menus.qml).
+function press(desc)
+  local action = actions[desc]
+  if type(action) == "function" then action() elseif action then hl.dispatch(action) end
 end
 
 -- A bind for a mouse button that changes the focus. While any button is held,

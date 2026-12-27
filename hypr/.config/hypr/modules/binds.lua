@@ -8,8 +8,9 @@
 
 local exec = hl.dsp.exec_cmd
 
--- Quickshell's menus (Menus.qml): the key opens the menu, the same key again
--- closes it.
+-- Quickshell's menu (Menus.qml): the key opens it, the same key again closes it.
+-- Everything else in the shell (calendar, timer, system, notifications, emoji,
+-- templates, the toggles …) has no key of its own: SUPER + D and type it.
 local function menu(name) return exec("qs ipc call menu toggle " .. name) end
 
 -- Is there a tiled window right below (dir = 1) or above (dir = -1) the
@@ -73,20 +74,12 @@ end
 
 -- ─── SUPER: go somewhere / the common thing ────────────────────────────────
 bind(mainMod .. " + A",      exec("ghostty"), "Terminal")
-bind(mainMod .. " + D",      menu("apps"), "App launcher")
+bind(mainMod .. " + D",      menu("all"), "Menu: apps, windows, settings, anything")
 bind(mainMod .. " + E",      exec("ghostty -e yazi"), "File manager (yazi)")
 bind(mainMod .. " + V",      menu("clipboard"), "Clipboard history (Ctrl + T: move to templates)")
-bind(mainMod .. " + COMMA",  menu("templates"), "Templates: saved snippets (Del: delete)")
-bind(mainMod .. " + PERIOD", menu("emoji"), "Emoji picker")
-bind(mainMod .. " + SLASH",  menu("keybinds"), "Show this keybind list")
 bind(mainMod .. " + ESCAPE", exec(scripts .. "lock.sh"), "Lock screen")
 bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss"), "Dismiss notification")
 bind(mainMod .. " + S",      exec("qs ipc call settings toggle"), "Settings panel: Wi-Fi, Bluetooth, sound, toggles, lock / power off")
-bind(mainMod .. " + M",      exec("qs ipc call notifs panel"), "Notification history")
-bind(mainMod .. " + C",      exec("qs ipc call calendar toggle"), "Calendar: your events and reminders")
-bind(mainMod .. " + T",      exec("qs ipc call timer toggle"), "Timer and stopwatch; while a timer rings: stop it")
-bind(mainMod .. " + R",      exec("qs ipc call system toggle"), "System: processor, memory, temperature, busiest apps, updates")
-bind(mainMod .. " + B",      exec("qs ipc call bar toggle"), "Show / hide the bar")
 
 bind(mainMod .. " + Q", hl.dsp.window.close(), "Close window")
 bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize (keeps the bar and gaps)")
@@ -128,10 +121,6 @@ for i = 1, MAX_WS do
   bind(mainMod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }), "Move window to workspace " .. i)
 end
 bind(mainMod .. " + SHIFT + GRAVE", hl.dsp.window.move({ workspace = SCRATCH, follow = false }), "Send window to the scratchpad")
-
--- ─── SUPER + CTRL: toggle a setting ────────────────────────────────────────
-bind(mainMod .. " + CTRL + C", exec("qs ipc call caffeine toggle"), "Caffeine: never dim, lock or sleep")
-bind(mainMod .. " + CTRL + N", exec(scripts .. "sunset.sh"), "Night light")
 
 -- ─── Screenshots ───────────────────────────────────────────────────────────
 -- quickshell (Shot.qml): the screen freezes, then drag a region, click a

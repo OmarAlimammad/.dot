@@ -165,13 +165,7 @@ DropPanel {
       else if (!Record.starting) Shot.take(true, true)
     },
   ]
-  readonly property var powerItems: [
-    { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "~/.config/hypr/scripts/lock.sh", confirm: false },
-    { key: "suspend", icon: "\u{f04b2}", title: "Suspend", cmd: "systemctl suspend", confirm: true },
-    { key: "logout", icon: "\u{f0343}", title: "Log out", cmd: 'loginctl terminate-user "$USER"', confirm: true },
-    { key: "reboot", icon: "\u{f0709}", title: "Reboot", cmd: "systemctl reboot", confirm: true },
-    { key: "shutdown", icon: "\u{f0425}", title: "Shut down", cmd: "systemctl poweroff", confirm: true },
-  ]
+  readonly property var powerItems: Settings.powerItems
 
   // what the unfolded lists show (the keyboard walks these)
   readonly property var shownNets: wifiOn && Settings.section === "wifi" ? (wifi.networks ?? []).slice(0, 8) : []

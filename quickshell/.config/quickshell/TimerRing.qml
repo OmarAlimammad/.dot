@@ -1,6 +1,6 @@
 // TimerRing.qml — the window of "time's up" (RingCard.qml), under the bar's
 // clock, over everything, fullscreen too. It never takes the keyboard;
-// SUPER + T stops the ringing. Locked: the lock screen shows the card.
+// Its Stop, "timer" in the menu, or a right-click on the clock stops the ringing. Locked: the lock screen shows the card.
 
 import QtQuick
 import Quickshell

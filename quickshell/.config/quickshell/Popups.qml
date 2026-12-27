@@ -17,7 +17,7 @@ PanelWindow {
   anchors { top: true; right: true }
   margins.top: Theme.gap
   // Over a fullscreen window the bar is hidden but keeps its space (Bar.qml):
-  // ignore that space and go up to the top, as when SUPER + B hides the bar.
+  // ignore that space and go up to the top, as when the bar is hidden.
   readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
   exclusionMode: fullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
   exclusiveZone: 0                      // sit under the bar, take no space

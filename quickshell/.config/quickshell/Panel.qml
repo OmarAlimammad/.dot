@@ -1,5 +1,5 @@
 // Panel.qml — the notification history, dropping down in the top-right corner.
-// Open it from the bell in the bar (or the settings panel, SUPER + M, or
+// Open it from the bell in the bar (or the settings panel, the menu, or
 // `qs ipc call notifs panel`). Click outside or press Esc to close.
 // Several from one app share a heading (NotifGroup.qml) and show only the
 // newest until you click it.
