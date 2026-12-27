@@ -13,5 +13,5 @@ else
     "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0301  grayscale on'
 fi
 
-# Tell quickshell (the gear, the settings panel)
+# Tell quickshell (the settings panel)
 qs ipc call bar refresh >/dev/null 2>&1

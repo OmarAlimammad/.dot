@@ -1,11 +1,11 @@
 // EdgeGuard.qml — keeps a click meant for the shell from switching columns.
 // In the scrolling layout a slice of the neighbouring columns peeks in at the
-// screen's left and right edges, right under the logo and the gear, and a
+// screen's left and right edges, right under the ends of the bar, and a
 // click on a slice moves the tape. Two invisible strips over the slices take
 // the click instead:
 //
 //   always              just the corners' gap between the bar and the windows
-//                       (a click that misses the logo or the gear)
+//                       (a click that misses the workspaces or the battery)
 //   a panel is around   the whole edge, also while it slides in or out: the
 //                       click only closes it (DropPanel.qml's focus grab)
 //

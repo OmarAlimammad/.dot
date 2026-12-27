@@ -1,5 +1,5 @@
-// Battery.qml — the charge, with a bolt while charging. Yellow at 30% and below; at 15%
-// and below (on battery) the module pulses red. Hover for the state, time
+// Battery.qml — the charge, brighter while plugged in. Orange at 30% and
+// below (yellow is the volume's); at 15% and below the module pulses red. Hover for the state, time
 // left and power profile. Click opens the settings panel (lock, suspend,
 // reboot … are in there too). Straight from UPower: no polling.
 
@@ -29,16 +29,16 @@ Module {
 
   text: Power.present ? capacity : "–"
   reserve: critical ? "" : "00"       // centred in its red box
-  mark: charging ? "\u{f0241}" : ""
   dimmed: !Power.present
+  padRight: Theme.pad + Theme.sp.sm      // reaches the screen's edge
   color: critical ? Theme.textHi
-       : warning ? Theme.warn
+       : warning ? Theme.orangeB
        : plugged ? Theme.bright(Theme.hue.battery)
        : Theme.hue.battery
   hoverColor: critical || warning ? color : Theme.bright(Theme.hue.battery)
 
   tipIcon: Power.icon
-  tipHue: critical ? Theme.crit : warning ? Theme.warn : Theme.bright(Theme.hue.battery)
+  tipHue: critical ? Theme.crit : warning ? Theme.orangeB : Theme.bright(Theme.hue.battery)
   tipTitle: "Battery · " + capacity + "%"
   tipMeter: capacity / 100
   tipRows: {
@@ -58,7 +58,7 @@ Module {
     z: -1
     anchors.fill: parent
     anchors.leftMargin: Theme.sp.xs
-    anchors.rightMargin: Theme.sp.xs
+    anchors.rightMargin: root.padRight - Theme.pad + Theme.sp.xs
     radius: Theme.radiusSm
     color: Theme.red
     opacity: root.critical ? 0.9 : 0

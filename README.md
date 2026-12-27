@@ -210,9 +210,10 @@ New columns open 95% wide.
 | `SUPER + B` | show / hide the bar |
 | `SUPER + M` | notification history |
 | `SUPER + C` | the calendar: your events, with reminders |
+| `SUPER + T` | timers and the stopwatch; while a timer rings, it stops it |
 | `SUPER + R` | the system: processor, memory, temperature, disk, the busiest apps, updates |
 
-Do-not-disturb is the bell in the bar.
+Do not disturb: right-click the notifications in the bar, or the settings panel.
 
 ---
 
@@ -245,6 +246,7 @@ Do-not-disturb is the bell in the bar.
 | `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
 | `scripts/sunset.sh` | night light: on / off, or `sunset.sh set <2000–6000>` for a level in K (remembered in `~/.local/state/night-light`) |
 | `scripts/grayscale.sh` | grayscale shader toggle |
+| `scripts/idle-sleep.sh` | the suspend at 10 minutes: waits while a timer runs or rings |
 
 ### Rules worth knowing (in `modules/windowrules.lua`)
 - pavucontrol, blueman, nwg-look and the Wi-Fi terminal open **floating and centered**.
@@ -256,32 +258,39 @@ Do-not-disturb is the bell in the bar.
   Ghostty is frosted glass itself (`background-opacity` 0.92 / `background-blur` in
   its config), so terminal text stays fully solid. Fullscreen, video players,
   image viewers, games and PiP stay solid.
-- The bar, OSD, menus and notifications are slightly see-through with **blur** behind them.
+- The OSD, menus and notifications are slightly see-through with **blur** behind them.
 
 ### The bar (quickshell)
-The bar has no background: everything sits straight on the wallpaper.
-Each item keeps its own colour and brightens under the mouse.
+The bar is solid, in gruvbox's normal background, `#282828` (`bar` in `Theme.qml`).
+Each item keeps its own colour and brightens under the mouse. Text only: there are no icons in it.
 
-- **Left**: the Arch logo (hover = processor, memory, temperature, disk; click = the system panel), then the workspaces (light = has windows, dim = empty,
-  aqua = current, red = something wants attention). The aqua line under the current one
-  glides and stretches to the next.
-- **Center**: the clock. Hover = the full date and time with seconds, and the next event;
-  click = the calendar, right-click = the calendar on its year view.
-- **Right**: the bell (only with notifications) · volume (wheel = ±1%, right-click = mute) ·
-  battery (a bolt while charging; yellow ≤ 30%, pulsing red ≤ 15%) · the gear at the edge
-  (blue while do not disturb, caffeine, night light or grayscale is on), with small dots between.
+- **Left**: the workspaces
+  as marks (wide aqua = current, light = has windows, dark = empty, red = something wants
+  attention). The aqua one glides and stretches to the next. Then the name of the window you're in. It rolls
+  the way you move: sideways with `SUPER + H / L`, up or down in a stack with `SUPER + J / K`.
+  Wheel = the column left / right, hover = the window's title; nothing on an empty workspace
+  (`Columns.qml`, `Cols.qml`).
+  A terminal goes by the program in it (from its title; tmux passes it on)
+- **Center**: the clock. While they're in use, the stopwatch
+  on its left and the next timer on its right (click = their panel, right-click = pause; fainter while paused). Hover the clock = the full date
+  and time with seconds, and the next event; click = the calendar, right-click = the timer and stopwatch.
+- **Right**: `rec` while the screen is recorded, in red, gray when paused (click = stop, right-click = pause,
+  hover = how long), `2 new` (only with notifications; orange = do not disturb), the keyboard layout (click = switch),
+  volume (wheel = ±1%, right-click = mute) and battery (brighter while plugged in; orange ≤ 30%, pulsing red ≤ 15%).
+  Click the volume or the battery = the settings panel.
 
 Hover anything for a card with the details: one card, which glides from item to item.
 `SUPER + B` hides the bar (and brings it back).
 
 The settings panel, the notification history and the menus slide down from behind the bar.
+The bar itself doesn't change when one is open.
 Every movement can turn around halfway, so toggling fast never jumps.
 
-**Screen edges** (`EdgeGuard.qml`): just under the logo and the gear, and along both edges while a
+**Screen edges** (`EdgeGuard.qml`): just under the ends of the bar, and along both edges while a
 panel is open, a click doesn't reach the neighbouring column's slice, so it never switches columns.
 With no panel open, clicking a slice still goes to that column.
 
-**Settings panel**: `SUPER + S`, or click the gear, volume or battery and every control drops
+**Settings panel**: `SUPER + S`, or click the volume or the battery and every control drops
 down in one place (`SettingsPanel.qml`):
 - battery and time left, and the notifications button (how many; click = the history); the power profile (saver · balanced · performance)
 - Wi-Fi and Bluetooth tiles: click = on / off, ▾ = the networks / devices. Click a network
@@ -318,7 +327,21 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
 - it's all in `~/.local/share/calendar/events.txt`, one line per event (not in this repo, and
   not synced anywhere); the format is at the top of `calendar.js`. Deleted ones go to `trash.txt` there
 
-**System panel**: `SUPER + R`, or click the Arch logo (`SystemPanel.qml`, `Sys.qml`):
+**Timer and stopwatch**: `SUPER + T`, or right-click the clock (`ChronoPanel.qml`, `Chrono.qml`):
+- type `10`, `1:30`, `90s` or `1h 20m`, with a name if you like (`20 pasta`), and Enter; or click a
+  length. As many at once as you want: pause, a minute more, remove
+- when the time is up a card comes down under the clock, over fullscreen too, and on the lock
+  screen (Esc on the empty password stops it there). It rings for two minutes, do not disturb
+  or not; the card stays until you answer it: five minutes more, or stop. `SUPER + T` stops it too
+- the laptop doesn't suspend by itself while a timer runs (the screen still locks and turns
+  off). If it slept anyway (lid closed), the timer rings when it's back
+- stopwatch: start, pause, laps (the fastest in green), reset
+- **keyboard**: Tab = the other tab. Timers: ↓ ↑, then Space = pause, `+` = a minute more, `Del` =
+  remove. Stopwatch: Space = start / pause, `L` = lap, `R` = reset
+- `qs ipc call timer start "10 tea"` starts one from a script. They survive a restart of
+  quickshell, not a reboot
+
+**System panel**: `SUPER + R` (`SystemPanel.qml`, `Sys.qml`):
 - processor, memory and temperature with the last minute as bars, and the disk. Yellow or red
   when it's too much. Click processor or memory to sort the apps by it
 - the NVIDIA card: asleep, or awake (it uses battery then) and how busy
@@ -327,10 +350,10 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
   (Hyprland, quickshell …) has no ×. The rows stay put while the mouse is on them
 - how many updates are waiting, from the repos and the AUR (it asks at most every three hours);
   click = `paru` in a terminal
-- it only measures while it's open, or while you hover the logo (`scripts/system.py`). **Keyboard**: ↑ ↓ ← →, Enter; `Del` on an app closes it
+- it only measures while it's open (`scripts/system.py`). **Keyboard**: ↑ ↓ ← →, Enter; `Del` on an app closes it
 
 **Notifications** pop up top-right under the bar (newest on top) and stay in the
-history: the bell shows how many (click = the history panel,
+history: the bar shows how many (click = the history panel,
 right-click = do not disturb). The stripe on the left is the urgency (dim = low, aqua = normal,
 red = critical), the line along the bottom the time left; hovering pauses it. Click a notification for the app's own action,
 right-click or × to dismiss it. In the history, several from one app share a heading: click it for all of
@@ -459,7 +482,7 @@ Besides that, every feature has a hue of its own, for its number, icon, slider a
 |---|---|
 | purple | clock, night light, memory, the templates menu |
 | yellow | volume, caffeine, the clipboard menu |
-| blue | Bluetooth, the balanced profile, the Arch logo, processor, the gear while a toggle is on, the keybinds menu |
+| blue | Bluetooth, the balanced profile, processor, the keybinds menu |
 | aqua | microphone, notifications, layout, the apps menu |
 | orange | brightness, Spotify, do not disturb, the performance profile, temperature, the emoji menu |
 | green | battery, Wi-Fi, the power saver profile, disk |

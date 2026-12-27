@@ -1,8 +1,11 @@
 // Bar.qml — the top bar:
-//   left:   the Arch logo (the system panel) | workspaces (Spotify is in the settings panel)
-//   center: clock
-//   right:  the recording (while there is one), notifications bell, volume | battery | the gear at the edge
-//           (all but the bell open the settings panel; Wi-Fi is in there)
+//   left:   the workspaces, the window you're in
+//   center: the clock; on its left the stopwatch, on its right the timer, while
+//           they're in use
+//   right:  "rec" while the screen is recorded, new notifications, the keyboard layout, volume, battery
+//           (these two open the settings panel; Wi-Fi is in there)
+//
+// Text only, no icons, and only space between the items. A panel that opens changes nothing up here.
 
 import QtQuick
 import Quickshell
@@ -38,8 +41,6 @@ PanelWindow {
   // the tooltip card, shared by all the modules
   TipLayer { bar: bar }
 
-  // No background: the modules sit straight on the wallpaper.
-
   Item {
     id: content
     visible: !bar.fullscreen
@@ -48,28 +49,39 @@ PanelWindow {
     y: -height * (1 - reveal.progress)
     opacity: reveal.progress
 
-    Row {
-      anchors.left: parent.left
-      height: parent.height
-      Logo {}
-      Separator {}
-      Workspaces {}
+    // the bar itself: solid, over the whole window
+    Rectangle {
+      width: parent.width
+      height: Theme.barHeight
+      color: Theme.bar
     }
 
+    Row {
+      anchors.left: parent.left
+      anchors.leftMargin: Theme.sp.sm
+      height: parent.height
+      spacing: Theme.sp.xs
+      Workspaces {}
+      Columns {}
+    }
+
+    // the clock stays in the middle, whatever is next to it
+    ChronoBar { stopwatch: true; anchors { right: clock.left; rightMargin: Theme.sp.xs } }
     Clock {
+      id: clock
       anchors.horizontalCenter: parent.horizontalCenter
     }
+    ChronoBar { anchors { left: clock.right; leftMargin: Theme.sp.xs } }
 
     Row {
       anchors.right: parent.right
       height: parent.height
+      spacing: Theme.sp.xs
       Recorder {}
       Inbox {}
+      KeyLayout {}
       Volume {}
-      Separator {}
       Battery {}
-      Separator {}
-      Controls {}
     }
   }
 }

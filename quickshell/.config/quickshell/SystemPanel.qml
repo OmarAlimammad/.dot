@@ -1,5 +1,5 @@
 // SystemPanel.qml — how the computer is doing, dropping down in the top-left
-// corner, under the Arch logo (state: Sys.qml):
+// corner (state: Sys.qml):
 //
 //   󰣇 System, up since …                [ updates ]   click = install them
 //   [ processor ] [ memory ]             the last minute; click = sort by it

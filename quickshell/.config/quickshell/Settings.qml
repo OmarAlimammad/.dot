@@ -4,7 +4,7 @@ pragma Singleton
 // Bluetooth, battery and media come straight from quickshell's services in the
 // panel itself; the toggles live in Toggles.qml and Notifs.qml.
 //
-// Open it from the gear, the Wi-Fi / volume / battery numbers in the bar, or
+// Open it from the volume / battery numbers in the bar, or
 // `qs ipc call settings toggle`.
 
 import QtQuick

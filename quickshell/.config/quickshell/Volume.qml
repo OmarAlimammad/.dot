@@ -1,5 +1,4 @@
-// Volume.qml — the default output's volume ("Muted" when muted, a Bluetooth
-// mark on Bluetooth). Wheel = ±1%, up to 100%.
+// Volume.qml — the default output's volume ("Muted" when muted). Wheel = ±1%, up to 100%.
 // Click opens the settings panel, right-click mutes. Straight from PipeWire.
 
 import QtQuick
@@ -22,7 +21,6 @@ Module {
 
   text: !ready ? "–" : muted ? "Muted" : volume
   reserve: "00"
-  mark: bluetooth && !muted ? "\u{f00af}" : ""
   dimmed: !ready
   color: muted ? Theme.textOff : Theme.hue.volume
   hoverColor: muted ? Theme.textMid : Theme.bright(Theme.hue.volume)

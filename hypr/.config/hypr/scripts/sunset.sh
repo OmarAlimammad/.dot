@@ -28,7 +28,7 @@ start() {
 }
 apply() { [ "$(hyprctl hyprsunset temperature "$1" 2>/dev/null)" = ok ]; }
 
-# Tell quickshell (the gear, the settings panel)
+# Tell quickshell (the settings panel)
 refresh() { qs ipc call bar refresh >/dev/null 2>&1; }
 
 case "${1:-}" in

@@ -75,6 +75,7 @@ Singleton {
   // Its edge is a quiet 2px bg1, like an unfocused window's, or a card over a
   // dark window would have no outline. What sits on a card steps up one shade
   // per level, without borders.
+  readonly property color bar: bg0                    // solid, whatever the wallpaper is
   readonly property color card: alpha(bg0, 0.92)
   readonly property color cardEdge: bg1
   readonly property color well: alpha(bg0h, 0.7)     // sunk into a card (unfolded lists)
@@ -103,6 +104,9 @@ Singleton {
   // ── hues: each feature's own colour ───────────────────────────────────────
   readonly property QtObject hue: QtObject {
     readonly property color clock: theme.purple
+    readonly property color timer: theme.orange
+    readonly property color stopwatch: theme.blue
+    readonly property color columns: theme.fg0
     readonly property color volume: theme.yellow
     readonly property color mic: theme.aqua
     readonly property color battery: theme.green
@@ -141,6 +145,8 @@ Singleton {
   readonly property int textMd: 13      // body text in panels and menus
   readonly property int fontSize: 14    // the bar; titles
   readonly property int textLg: 16      // a panel's big number (battery %), a menu's search
+  readonly property int textXl: 20      // a timer's time
+  readonly property int textHero: 44    // the stopwatch
   readonly property int iconSm: 16      // icons in rows, tiles, sliders, menus
   readonly property int iconLg: 20      // the big icon of a group (play)
   readonly property int display: 28     // empty-state and header icons, emoji

@@ -4,9 +4,9 @@ pragma Singleton
 // graphs, how apps are closed, and how many updates are waiting (scripts/updates.sh).
 //
 // Nothing is measured while nobody looks: the script runs only as long as the
-// panel is open or the logo's tooltip shows (`peek`).
+// panel is open.
 //
-// Open it with SUPER + R, a click on the Arch logo, or
+// Open it with SUPER + R or
 // `qs ipc call system toggle`.
 
 import QtQuick
@@ -17,15 +17,12 @@ Singleton {
   id: root
 
   property bool open: false
-  property bool peek: false              // the logo's tooltip (Logo.qml)
-  readonly property bool looking: open || peek
-  onLookingChanged: if (looking) now = null      // not the numbers from last time
-  onPeekChanged: if (peek && Date.now() - checked > 600000) checkUpdates()
   function toggle() { open = !open }
 
   // one panel at a time
   onOpenChanged: {
     if (!open) return
+    now = null                           // not the numbers from last time
     Settings.open = false; Notifs.panelOpen = false; Cal.open = false; Menus.close()
     cpuPast = []; memPast = []; tempPast = []
     checkUpdates()
@@ -43,7 +40,7 @@ Singleton {
   property var tempPast: []
 
   Process {
-    running: root.looking
+    running: root.open
     command: [root.script, "watch", "2"]
     stdout: SplitParser {
       onRead: line => {
