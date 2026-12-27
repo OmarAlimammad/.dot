@@ -129,14 +129,15 @@ Singleton {
     readonly property color memory: theme.purple
     readonly property color temperature: theme.orange
     readonly property color disk: theme.green
-    // the menus (their bright twins: Menus.hue)
+    // what the search finds, by kind (their bright twins: Menus.hue)
     readonly property color apps: theme.aqua
     readonly property color clipboard: theme.yellow
     readonly property color templates: theme.purple
     readonly property color emoji: theme.orange
     readonly property color keybinds: theme.blue
     readonly property color files: theme.green
-    readonly property color all: theme.aqua           // the one with everything in it
+    readonly property color windows: theme.aqua
+    readonly property color controls: theme.aqua
   }
 
   // ── type ──────────────────────────────────────────────────────────────────
@@ -194,6 +195,7 @@ Singleton {
   readonly property real motion: persist.reduceMotion ? 0 : 1
 
   readonly property QtObject dur: QtObject {
+    readonly property int quick: Math.round(80 * theme.motion)    // the search bar: there at once
     readonly property int hover: Math.round(120 * theme.motion)   // hover, press
     readonly property int state: Math.round(180 * theme.motion)   // a small state change
     readonly property int enter: Math.round(240 * theme.motion)   // a popup or panel coming in

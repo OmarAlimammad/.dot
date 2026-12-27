@@ -1,5 +1,5 @@
 .pragma library
-// calc.js — sums typed into the menu (Menus.qml): + − × ÷ ^ % (the
+// calc.js — sums typed into the search bar (Menus.qml): + − × ÷ ^ % (the
 // remainder) and brackets. Its own little reader: nothing typed is ever run
 // as code.
 //

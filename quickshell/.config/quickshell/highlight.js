@@ -1,5 +1,5 @@
 .pragma library
-// highlight.js — colours the code of a template (Menus.qml, MenuPreview.qml).
+// highlight.js — colours the code of a template (Menus.qml, SearchPreview.qml).
 //
 // html(text, colours) gives Qt's StyledText. One pass over the text, no
 // grammar: comments, strings, numbers, keywords, types, function names and

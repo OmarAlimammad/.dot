@@ -75,7 +75,7 @@ DropPanel {
   }
   Anim { id: scroll; target: grid; property: "contentY"; kind: "hover" }
 
-  // hover selects, but only once the mouse really moved (as in Menu.qml)
+  // hover selects, but only once the mouse really moved (as in Search.qml)
   property point lastMouse: Qt.point(-1, -1)
   function hoverAt(i, p) {
     const first = lastMouse.x < 0
@@ -173,7 +173,7 @@ DropPanel {
   }
 
   // the frame around the selected one: over the grid and following its
-  // scrolling, not inside it (Menu.qml's highlight says why)
+  // scrolling, not inside it: in there it stopped being drawn once the list had scrolled
   Item {
     x: grid.x
     y: grid.y

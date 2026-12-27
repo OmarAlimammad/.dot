@@ -1,17 +1,13 @@
-// MenuPreview.qml — the right half of the clipboard and templates menus: the
-// selected one in full (Menus.preview): its text (a template's in colour), its
-// picture, or a colour.
-// The wheel scrolls a long text. What it is, and what can be done with it:
-// the menu's bottom line (Menu.qml).
+// SearchPreview.qml — beside the clipboard's and the templates' list
+// (Search.qml): the selected one in full (Menus.preview). Its text (a
+// template's in colour), its picture, or a colour. The wheel scrolls a long text.
 
 import QtQuick
 
-Rectangle {
+Item {
   id: root
 
   readonly property var shown: Menus.preview
-
-  color: Theme.well
 
   readonly property bool code: !!shown.code
 

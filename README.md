@@ -9,7 +9,7 @@ so editing a file here edits the live config.
 ```
 ~/.dot
 ├── hypr/       Hyprland, hypridle, hyprlock (fallback), scripts, wallpaper → ~/.config/hypr
-├── quickshell/ bar, OSD, notifications, menus, lock screen (QML)  → ~/.config/quickshell
+├── quickshell/ bar, OSD, notifications, search, lock screen (QML)  → ~/.config/quickshell
 ├── ghostty/    terminal                                           → ~/.config/ghostty
 ├── yazi/       file manager (gruvbox flavor)                      → ~/.config/yazi
 ├── tmux/       tmux (prefix Alt+S)                                → ~/.tmux.conf
@@ -132,10 +132,8 @@ The binds follow a few rules, so most of them can be guessed:
 - **`SUPER + SHIFT`** does the same, but takes the window along.
 - **`H / L`** columns, **`J / K`** inside a column, **`U / I`** workspace above / below.
 - Apps and window actions sit under the left hand.
-- Menus toggle: press the key again to close the open menu; another menu key switches to that menu.
-  In a menu: type to search, ↑ ↓ / Tab / Ctrl+J K to move, Enter to choose, Esc or a click outside to close.
-  Apps you open most come first, in a search too; recent emoji sit apart at the top.
-  It's one menu with sections: `Backspace` on an empty search goes from a section back to everything.
+- The search bar toggles: the same key again closes it (see [The search bar](#the-search-bar)).
+  Of equal matches, the apps you open most come first; so do recent emoji.
 
 They live in `hypr/.config/hypr/modules/binds.lua`. There are 5 numbered
 workspaces (`MAX_WS` in `modules/helpers.lua`) plus the scratchpad.
@@ -191,7 +189,7 @@ New columns open 95% wide.
 | Keys | Action |
 |---|---|
 | `SUPER + A` | terminal (ghostty) |
-| `SUPER + D` | the menu: your most used apps and the open windows; type to find anything (see [The menu](#the-menu)) |
+| `SUPER + D` | search: type to find anything, `↓` for the open windows (see [The search bar](#the-search-bar)) |
 | `SUPER + E` | file manager (yazi) |
 | `SUPER + V` | clipboard history, with the selected entry in full beside it (text, picture or colour); `Ctrl + T` moves the selected text to templates |
 
@@ -251,7 +249,7 @@ Do not disturb: right-click the notifications in the bar, or the settings panel.
   Ghostty is frosted glass itself (`background-opacity` 0.92 / `background-blur` in
   its config), so terminal text stays fully solid. Fullscreen, video players,
   image viewers, games and PiP stay solid.
-- The OSD, menus and notifications are slightly see-through with **blur** behind them.
+- The OSD, panels and notifications are slightly see-through with **blur** behind them.
 
 ### The bar (quickshell)
 The bar is solid, in gruvbox's normal background, `#282828` (`bar` in `Theme.qml`).
@@ -275,7 +273,7 @@ Each item keeps its own colour and brightens under the mouse. Text only: there a
 Hover anything for a card with the details: one card, which glides from item to item.
 `SUPER + D`, `bar` hides the bar (and brings it back).
 
-The settings panel, the notification history and the menus slide down from behind the bar.
+The settings panel and the notification history slide down from behind the bar.
 The bar itself doesn't change when one is open.
 Every movement can turn around halfway, so toggling fast never jumps.
 
@@ -387,38 +385,51 @@ quickshell isn't running. To go back to that one for good, remove the line in `h
 
 It's QML in `quickshell/.config/quickshell/`. `Theme.qml` has every colour, size and duration;
 the shared pieces are `Button`, `Tile`, `Slider`, `Card`, `Icon`, `Label` …, `Reveal.qml`
-(opening and closing) and `DropPanel.qml` (the window of the panels and menus). Quickshell
+(opening and closing) and `DropPanel.qml` (the window of the panels). Quickshell
 reloads itself when you save a file; if it doesn't notice, run `scripts/bar.sh`.
 Volume, battery, workspaces and Spotify come straight from PipeWire, UPower, Hyprland
 and MPRIS; the toggles are rechecked when a script runs `qs ipc call bar refresh`.
 
-Everything is quickshell now: the bar, OSD, notifications, the lock screen, menus (`emoji.txt` is
+Everything is quickshell now: the bar, OSD, notifications, the lock screen, the search bar (`emoji.txt` is
 rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 (tag `pre-cleanup` has them).
 
-### The menu
+### The search bar
 What has no key of its own (the calendar, timers, the system panel, the notification history, emoji,
 templates, caffeine, night light, the bar) is found here: `SUPER + D` and its name.
 
-`SUPER + D` opens it with the 6 apps you use most and the open windows, the last one you were in
-first. Typing searches everything at once:
+`SUPER + D` opens an empty line; `↓` on it lists the open windows, the last one you were in first.
+Typing searches everything at once, the best match on top, six at most:
 
 - **apps**: `Enter` goes to one that's already open, `Ctrl + Enter` opens a new window
 - **open windows**, by their title
 - **panels, toggles, power, screenshot, recording** (`wifi`, `night`, `restart`): suspend, log out,
   reboot and shut down want `Enter` twice
 - **window commands** (`fullscreen`, `float`, `close`)
-- **emoji** (`← →` picks one of the line) and **templates** by their title
-- **files and folders** of your home folder, and the **clipboard**, from the third letter on. `Enter`
-  opens a file (text in nvim, a folder in yazi, the rest in its app), `Ctrl + Enter` shows it in its
-  folder. Hidden files and `node_modules` aren't searched (`scripts/files.sh`)
+- **files and folders** of your home folder: `Enter` opens (text in nvim, a folder in yazi, the rest in
+  its app), `Ctrl + Enter` shows it in its folder. Hidden files and `node_modules` aren't searched
+  (`scripts/files.sh`)
+- **templates** by their title, and a line of **emoji** (`← →` picks one)
 - **sums** (`12*37`, `2^20`; `Enter` copies) and **timers** (`10m tea`)
-- the **web**, always last
+- the **web**, when nothing else fits, or `web …`
 
-A section's word, then `Enter` or `Tab`, opens only that: `app`, `file` (the newest first), `clip`, `temp`, `emoji`, `keys`. In
-`app`, `Del` hides the selected app; typing its full name finds it again and `Del` there brings it
-back. In `keys`, `Enter` does what the key does. What it finds is in `Menus.qml` (`things`, `everything()`),
-how it looks in `Menu.qml`.
+It learns: what you chose for `br` comes first for `br` from then on.
+
+| Key | |
+|---|---|
+| `↑ ↓`, `Ctrl + J / K` | move |
+| `→` | take the gray rest of the name |
+| `Ctrl + 1 … 9` | open that one (hold `Ctrl` to see the numbers) |
+| `Tab` | only this kind of thing, for what's typed |
+| `Backspace` on an empty line, `Shift + Tab` | everything again |
+| `Esc` | clear the line, then close |
+
+A kind's word and a space does the same as `Tab`: `app `, `win `, `file `, `clip `, `temp `, `emoji `, `keys `.
+The clipboard is only searched there (or `SUPER + V`), never in a search for everything; `Ctrl + T` moves
+a text to the templates, `Del` deletes a template. In `keys`, `Enter` does what the key does.
+
+It is always loaded and only hidden, so it opens at once. What it finds is in `Menus.qml` (`things`,
+`everything()`), how it looks in `Search.qml`.
 
 ### The lock screen
 `SUPER + Esc`, hypridle (after 3 minutes, and before sleep) and the settings panel's
@@ -497,11 +508,11 @@ Besides that, every feature has a hue of its own, for its number, icon, slider a
 
 | Hue | Features |
 |---|---|
-| purple | clock, night light, memory, the templates menu |
-| yellow | volume, caffeine, the clipboard menu |
-| blue | Bluetooth, the balanced profile, processor, the keybinds menu |
-| aqua | microphone, notifications, layout, the apps menu |
-| orange | brightness, Spotify, do not disturb, the performance profile, temperature, the emoji menu |
+| purple | clock, night light, memory, the templates |
+| yellow | volume, caffeine, the clipboard |
+| blue | Bluetooth, the balanced profile, processor, the keybinds |
+| aqua | microphone, notifications, layout, the search bar |
+| orange | brightness, Spotify, do not disturb, the performance profile, temperature, the emoji |
 | green | battery, Wi-Fi, the power saver profile, disk |
 | red | the power buttons |
 
@@ -530,7 +541,7 @@ If something's wrong, a red bar at the top shows the error and line number.
 | dwindle permanently | `general.layout = "dwindle"` |
 | faster / slower window animations | `speed` in `animations.lua` (in 100 ms: 2.4 = 240 ms) |
 
-The bar, panels, menus, notifications and lock screen: in `quickshell/.config/quickshell/Theme.qml`.
+The bar, panels, search, notifications and lock screen: in `quickshell/.config/quickshell/Theme.qml`.
 
 | I want… | Change |
 |---|---|
@@ -617,7 +628,7 @@ hyprctl reload && ~/.config/hypr/scripts/bar.sh
 Install Arch with `archinstall` first: the desktop profile with Hyprland, the
 "All open-source" graphics driver, `ly` as the greeter, and the ISO's network configuration
 rather than NetworkManager (Wi-Fi here is iwd, and the settings panel talks to it). Add the
-noto fonts under additional packages (`noto-fonts-emoji` is what the emoji menu draws
+noto fonts under additional packages (`noto-fonts-emoji` is what the emoji search draws
 with). The script counts on all of that and only installs the rest. Then:
 
 ```sh

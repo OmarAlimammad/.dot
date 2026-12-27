@@ -8,10 +8,11 @@
 
 local exec = hl.dsp.exec_cmd
 
--- Quickshell's menu (Menus.qml): the key opens it, the same key again closes it.
+-- Quickshell's search bar (Search.qml): the key opens it, the same key again closes
+-- it. Straight to quickshell (GlobalShortcut in shell.qml), so it's there at once.
 -- Everything else in the shell (calendar, timer, system, notifications, emoji,
 -- templates, the toggles …) has no key of its own: SUPER + D and type it.
-local function menu(name) return exec("qs ipc call menu toggle " .. name) end
+local function shell(name) return hl.dsp.global("quickshell:" .. name) end
 
 -- Is there a tiled window right below (dir = 1) or above (dir = -1) the
 -- focused one, in the same column? Positions are where windows are heading,
@@ -74,9 +75,9 @@ end
 
 -- ─── SUPER: go somewhere / the common thing ────────────────────────────────
 bind(mainMod .. " + A",      exec("ghostty"), "Terminal")
-bind(mainMod .. " + D",      menu("all"), "Menu: apps, windows, settings, anything")
+bind(mainMod .. " + D",      shell("search"), "Search: apps, windows, files, settings, anything")
 bind(mainMod .. " + E",      exec("ghostty -e yazi"), "File manager (yazi)")
-bind(mainMod .. " + V",      menu("clipboard"), "Clipboard history (Ctrl + T: move to templates)")
+bind(mainMod .. " + V",      shell("clipboard"), "Clipboard history (Ctrl + T: move to templates)")
 bind(mainMod .. " + ESCAPE", exec(scripts .. "lock.sh"), "Lock screen")
 bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss"), "Dismiss notification")
 bind(mainMod .. " + S",      exec("qs ipc call settings toggle"), "Settings panel: Wi-Fi, Bluetooth, sound, toggles, lock / power off")

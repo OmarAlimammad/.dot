@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The files and folders of your home folder, for the menu (Menus.qml).
+# The files and folders of your home folder, for the search bar (Menus.qml).
 #
 #   files.sh list         "<changed>\t<d or f>\t<path from home>", newest first.
 #                         Not hidden ones, nor what programs fill by

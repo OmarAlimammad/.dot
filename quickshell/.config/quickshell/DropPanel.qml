@@ -1,5 +1,5 @@
 // DropPanel.qml — the window of everything that drops down from the top: the
-// settings, the notification history, the calendar, the system, the menus. The card slides in from
+// settings, the notification history, the calendar, the system. The card slides in from
 // above the screen, behind the bar (the bar is on the overlay layer, this on
 // the top one), and back up again; `reveal` drives it, so it turns around
 // from wherever it is.
@@ -26,7 +26,7 @@ PanelWindow {
   property string name: "panel"          // the layer's namespace: quickshell-<name>
   property bool centered: false          // under the clock, else in the right corner
   property bool left: false              // … or the left one
-  property bool exclusive: false         // takes the keyboard outright (the menus)
+  property bool exclusive: false         // takes the keyboard outright (the share picker)
   property int cardWidth: 400
   property real cardHeight: 0
   property real maxHeight: room
@@ -51,7 +51,7 @@ PanelWindow {
   WlrLayershell.keyboardFocus: !reveal.open ? WlrKeyboardFocus.None
     : exclusive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
-  // A panel opened from the menu has the keyboard at once, but when the menu's
+  // A panel opened from the search has the keyboard at once, but when the menu's
   // window goes, a moment later, Hyprland gives it to the window behind. While
   // that can happen, a panel that loses it takes it back (a new grab does it).
   property bool arriving: true
@@ -63,7 +63,7 @@ PanelWindow {
     onTypingChanged: if (!typing && win.arriving && win.reveal.open) win.regrab = true
   }
 
-  implicitWidth: cardWidth + edge      // (the menus: their widest)
+  implicitWidth: cardWidth + edge      // (or its widest)
   implicitHeight: Theme.barHeight + Theme.gap + Math.min(maxHeight, room)
   color: "transparent"
   // on its way out it's only a picture

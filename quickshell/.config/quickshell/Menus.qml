@@ -1,35 +1,27 @@
 pragma Singleton
-// Menus.qml — what the menu (Menu.qml) shows. One menu, with a section for
-// each kind of thing; the keys open it at one of them:
+// Menus.qml — what the search bar (Search.qml) finds, and what Enter does.
 //
-//   all        SUPER + D   everything. Opened: the apps you use most and the
-//                          windows that are open. Typing finds apps, windows,
-//                          panels, toggles, power, window commands (`things`),
-//                          emoji, templates, files and clipboard; it does sums
-//                          (calc.js) and starts timers ("10m tea"); last, the web
-//   apps       "app"       a grid of icons; the apps you open most come first,
-//                          also in a search. Del hides one: only its full
-//                          name finds it then, and Del there brings it back
-//   files      "file"      the files and folders of your home folder
-//                          (scripts/files.sh), newest first until you type;
-//                          Ctrl + Enter shows one in its folder
-//   clipboard  SUPER + V   cliphist history, and the selected one in full
-//              "clip"      beside it; Ctrl + T moves a text to templates
-//   templates  "temp"      saved snippets (scripts/templates.sh), the same way:
-//                          Enter copies one, Del deletes it
-//   emoji      "emoji"     a grid; copies the emoji, recent ones apart at the
-//                          top; fzf does the search
-//   keybinds   "keys"      the binds of binds.lua in groups (`groups` below)
+//   SUPER + D   an empty line. Typing finds apps, open windows, panels,
+//               toggles, power, window commands, files, templates and emoji,
+//               the best match first; it does sums (calc.js) and starts timers
+//               ("10m tea"). The web when nothing else fits, or "web …".
+//               ↓ on the empty line: the open windows
+//   SUPER + V   the clipboard history (cliphist), the selected one in full
+//               beside it; Ctrl + T moves a text to the templates
 //
-// A section's word, typed in `all`, puts it first: Enter or Tab goes in, and
-// Backspace on an empty search comes back.
+// `scope`: only one kind of thing ("" = everything). A kind's word and a space
+// ("file ", see `kinds`) goes there, and so does Tab on a result, with what you
+// typed; Backspace on an empty line comes back.
 //
-// `qs ipc call menu toggle <mode>` (binds.lua) opens one, or closes it if
-// it's the one already open. Each item: { title, search, act, action } and what
-// its section needs besides; act() returns true to keep the menu open.
-// action = { keys, label, run }: a second thing to do with the selected one
-// (Ctrl + T / Del), in the bottom line. In `all` also: glyph or image, hue,
-// alias (other names it's found by), note, keys, state, verb (what Enter does).
+// It learns: what you chose for "br" comes first for "br" from then on.
+//
+// `qs ipc call menu toggle <scope or all>`, or the global shortcuts in
+// shell.qml (faster: binds.lua uses those). Each item: { title, act } and
+//   id       what it's remembered by (launch counts, what you chose)
+//   search   more text it's found by; alias: other names, as good as the title
+//   image or glyph, hue; note: the gray words on the right
+//   of       its scope, for Tab
+//   act()    returns true to stay open; fresh(): the same for Ctrl + Enter
 
 import QtQuick
 import Quickshell
@@ -42,33 +34,53 @@ Singleton {
   id: root
 
   property bool open: false
-  property string mode: ""            // what it shows; kept while it slides away
+  property string scope: ""
   property string query: ""
-  readonly property bool loading: mode === "clipboard" ? clip.loading
-                                : mode === "templates" ? tpl.loading
-                                : mode === "keybinds" ? binds.loading
-                                : mode === "files" ? files.loading : false
-  signal opened()                     // (again): the menu starts over
+  property bool windowsShown: false   // ↓ on the empty line
+  signal opened()                     // (again): the window starts over
 
-  function toggle(m) {
-    if (open && mode === m) close()
-    else enter(m)
+  readonly property var kinds: [
+    { scope: "apps", title: "Apps", words: ["app", "apps"], glyph: "\u{f003b}" },
+    { scope: "windows", title: "Windows", words: ["win", "windows"], glyph: "\u{f05af}" },
+    { scope: "files", title: "Files", words: ["file", "files"], glyph: "\u{f0214}" },
+    { scope: "clipboard", title: "Clipboard", words: ["clip", "clipboard"], glyph: "\u{f0147}", note: "SUPER V" },
+    { scope: "templates", title: "Templates", words: ["temp", "templates"], glyph: "\u{f0169}" },
+    { scope: "emoji", title: "Emoji", words: ["emoji"], glyph: "\u{f0785}" },
+    { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], glyph: "\u{f030c}" },
+    { scope: "controls", title: "Controls", words: [], glyph: "\u{f0493}" },
+  ]
+  readonly property var kind: kinds.find(k => k.scope === scope) ?? null
+  readonly property string glyph: kind?.glyph ?? "\u{f0349}"
+  readonly property string placeholder: kind?.title ?? "Search"
+  // each scope's own colour
+  readonly property color hue: Theme.bright(Theme.hue[scope] ?? Theme.aqua)
+  // list | split (a list, and the selected one in full beside it) | grid
+  readonly property string shape: scope === "clipboard" || scope === "templates" ? "split"
+                                : scope === "emoji" ? "grid" : "list"
+
+  function toggle(name) {
+    const to = name === "all" ? "" : name
+    if (open && scope === to) close()
+    else enter(to, "")
   }
-  // open it there, or go there while it's open
-  function enter(m) {
+  // open it there, or go there while it's open; `word`: typed to get there
+  function enter(to, text, word) {
     if (!open) { Cols.ask(); Toggles.refresh(); look() }
     settle()
     confirming = ""
     binds.pressing = ""
-    query = ""
-    emoji.found = null
-    mode = m
+    windowsShown = false
+    from = word ?? ""
+    plain = false
+    scope = to
+    query = text
+    if (to === "emoji") { emoji.found = null; if (text.trim() !== "") emoji.search(text.trim()) }
     open = true
     opened()
-    if (m === "clipboard" || m === "all") clip.reload()
-    if (m === "templates" || m === "all") tpl.reload()
-    if (m === "files" || m === "all") files.reload()
-    if (m === "keybinds" || m === "all") binds.reload()
+    if (to === "clipboard") clip.reload()
+    if (to === "" || to === "templates") tpl.reload()
+    if (to === "" || to === "files") files.reload()
+    if (to === "" || to === "keybinds") binds.reload()
   }
   function close() { open = false }
   // it's off the screen: let go of the list
@@ -76,49 +88,62 @@ Singleton {
     if (open) return
     binds.pressed()
     settle()
-    mode = ""; query = ""; emoji.found = null
+    scope = ""; query = ""; windowsShown = false; emoji.found = null
     clip.forget()
   }
+  // the lists are there before the first time it opens
+  Component.onCompleted: { tpl.reload(); files.reload(); binds.reload(); clip.reload() }
+
   // What a choice changes in the order (launch counts, recent emoji) waits
-  // until the menu is gone, or everything would jump while it slides away.
+  // until it's gone, or the list would jump while it fades.
   property var later: null
   function settle() { const f = later; later = null; if (f) f() }
-  // emoji: fzf does the search (5000 of them is too much for JS on every key)
+
+  // ── typing ────────────────────────────────────────────────────────────────
+  property string from: ""            // the word that led to this scope
+  property bool plain: false          // came back from it: the word is just a word now
+  function type(text) {
+    if (text === "") plain = false
+    if (scope === "" && !plain) {
+      const m = text.match(/^(\S+)\s(.*)$/)
+      const to = m ? kinds.find(k => k.words.includes(m[1].toLowerCase())) : null
+      if (to) { enter(to.scope, m[2], m[1]); return }
+    }
+    query = text
+  }
+  // Tab: only this kind of thing, for the same text
+  function narrow(it) {
+    if (it?.door) it.act()
+    else if (it?.of && it.of !== scope) enter(it.of, query)
+  }
+  // Backspace on an empty line, Shift + Tab: everything again
+  function back() {
+    if (scope === "") return
+    const word = query === "" ? from : query
+    enter("", word)
+    plain = true
+  }
   onQueryChanged: {
     confirming = ""
-    const q = query.trim()
-    if (mode === "emoji") emoji.search(q)
-    else if (mode === "all") {
-      if (q.length > 1) emoji.search(q)
-      else { emoji.want = ""; emoji.found = null }
-    }
+    if (query !== "") windowsShown = false
+    if (scope === "emoji") emoji.search(query.trim())
   }
 
-  readonly property var sections: [
-    { mode: "apps", title: "Apps", word: "app", glyph: "\u{f003b}", keys: [] },
-    { mode: "files", title: "Files", word: "file", glyph: "\u{f0214}", keys: [] },
-    { mode: "clipboard", title: "Clipboard", word: "clip", glyph: "\u{f0147}", keys: ["SUPER", "V"] },
-    { mode: "templates", title: "Templates", word: "temp", glyph: "\u{f0169}", keys: [] },
-    { mode: "emoji", title: "Emoji", word: "emoji", glyph: "\u{f0785}", keys: [] },
-    { mode: "keybinds", title: "Keybinds", word: "keys", glyph: "\u{f030c}", keys: [] },
-  ]
-  readonly property var section: sections.find(x => x.mode === mode) ?? null
-  readonly property string title: section?.title ?? ""
-  readonly property string modeIcon: section?.glyph ?? "\u{f0349}"
-  // each menu's own colour
-  readonly property color hue: Theme.bright(Theme.hue[mode] ?? Theme.aqua)
-  // its shape: a grid | split (a list and a preview) | keys (groups in
-  // columns) | home (the opening view: apps, windows) | list (what a search finds)
-  readonly property string shape: mode === "clipboard" || mode === "templates" ? "split"
-                                : mode === "keybinds" ? "keys"
-                                : mode === "apps" || mode === "emoji" ? "grid"
-                                : mode === "all" && query.trim() === "" ? "home" : "list"
-  readonly property int homeApps: 6
+  function choose(it, fresh) {
+    if (!it || !open) return
+    const q = scope === "" ? query.trim().toLowerCase() : ""
+    if (fresh && it.fresh ? it.fresh() : it.act()) return
+    if (q !== "" && it.id) {
+      const f = later
+      later = () => { if (f) f(); learn(q, it.id) }
+    }
+    close()
+  }
 
   readonly property string scripts: Toggles.scripts
   function run(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
 
-  // ── search ────────────────────────────────────────────────────────────────
+  // ── how well something fits ───────────────────────────────────────────────
   // Higher is better, -1 = no match: whole-title prefix > word prefix >
   // anywhere in the title > anywhere in the rest > letters in order (a
   // fuzzy match, like fzf's, as the last resort).
@@ -151,31 +176,117 @@ Singleton {
     return i === q.length ? 20 : -1
   }
 
-  // Equal matches: the app you use most, then the shorter title, then the
+  // ── what it shows ─────────────────────────────────────────────────────────
+  // Equal matches: the one you use most, then the shorter title, then the
   // order they came in.
   readonly property var items: {
-    if (mode === "all") return query.trim() === "" ? apps.slice(0, homeApps).concat(windows) : everything(query.trim())
-    if (mode === "files") return files.find(query, 100).map(files.row)
-    const all = mode === "apps" ? apps
-              : mode === "clipboard" ? clip.items
-              : mode === "emoji" ? emoji.items
-              : mode === "keybinds" ? binds.items
-              : mode === "templates" ? tpl.items
-              : []
-    const q = query.trim().toLowerCase()
+    const text = query.trim()
+    const q = text.toLowerCase()
+    if (scope === "") return text !== "" ? everything(text) : !windowsShown ? [] : windows.length > 0 ? windows : apps.slice(0, 6)
+    if (scope === "files") return files.find(text, 100).map(x => files.row(x.f))
+    if (scope === "emoji") return q === "" ? emoji.items : emoji.found ?? emoji.items
+    const all = scope === "apps" ? apps
+              : scope === "windows" ? windows
+              : scope === "clipboard" ? clip.items
+              : scope === "templates" ? tpl.items
+              : scope === "keybinds" ? binds.items
+              : scope === "controls" ? things : []
     if (q === "") return all
-    if (mode === "emoji") return emoji.found ?? all
-    const pool = mode === "apps" ? all.concat(hiddenApps.filter(it => it.title.toLowerCase() === q)) : all
-    let hits = pool.map((it, i) => ({ it, i, s: score(it, q), u: it.uses ?? 0 }))
-                   .filter(x => x.s >= 0)
-    // keybinds: letters in order only when there's nothing better
-    if (mode === "keybinds" && hits.some(x => x.s > 20)) hits = hits.filter(x => x.s > 20)
+    let hits = all.map((it, i) => ({ it, i, s: score(it, q), u: it.uses ?? 0 })).filter(x => x.s >= 0)
+    // letters in order only when there's nothing better
+    if (hits.some(x => x.s > 20)) hits = hits.filter(x => x.s > 20)
     return hits.sort((a, b) => b.s - a.s || b.u - a.u
-                            || (a.s === 100 && mode !== "keybinds" ? a.it.title.length - b.it.title.length : 0) || a.i - b.i)
+                            || (a.s === 100 && scope !== "keybinds" ? a.it.title.length - b.it.title.length : 0) || a.i - b.i)
                .map(x => x.it)
   }
 
-  // ── remembered between sessions: launch counts, hidden apps, recent emoji ─
+  readonly property var doors: kinds.filter(k => k.words.length > 0).map(k => ({
+    title: k.title, glyph: k.glyph, hue: k.scope, words: k.words, note: k.note ?? "", rank: 1, door: true,
+    act: () => { root.enter(k.scope, "", k.words[0]); return true },
+  }))
+  // window commands: the binds that are one key, from these groups
+  readonly property var commands: binds.items.filter(b => b.run && ["Windows", "Workspaces", "Move window"].includes(b.group)).map(b => ({
+    title: b.group === "Move window" ? "Move window " + b.title.toLowerCase() : b.title, alias: ["window " + b.title.toLowerCase()],
+    id: "key:" + b.group + " " + b.title, glyph: "\u{f05b2}", hue: "keybinds", note: b.note, of: "keybinds", rank: 4,
+    act: b.act,
+  }))
+
+  function hueOf(it) { return !it?.hue ? Theme.textMid : Theme.bright(Theme.hue[it.hue] ?? Theme.aqua) }
+
+  function everything(text) {
+    const q = text.toLowerCase()
+    const out = []
+
+    const web = q.match(/^(?:web|google)\s+(\S.*)$/)
+    if (web) return [webRow(text.slice(text.length - web[1].length))]
+
+    const sum = Calc.sum(q)
+    if (sum !== null) out.push({
+      title: Calc.shown(sum), glyph: "\u{f00ec}", hue: "clipboard", note: "copy",
+      act: () => { root.copied(Calc.number(sum)); return false },
+    })
+    // "10m tea" is a timer for sure; "7 zip" may be something else: further down
+    const time = sum === null ? Chrono.parse(text) : null
+    const timer = time ? {
+      title: "Timer, " + Chrono.words(time.ms) + (time.name ? ": " + time.name : ""), glyph: "\u{f051b}", hue: "timer", note: "start",
+      act: () => { Chrono.start(text); Osd.show("\u{f051b}  " + Chrono.words(time.ms) + (time.name ? " · " + time.name : ""), -1); return false },
+    } : null
+    const sure = /^\d+([.,]\d+)?$|^\d+:|^\d+([.,]\d+)?\s*(h|m|s|hours?|hrs?|minutes?|mins?|seconds?|secs?)(?![a-z])/.test(q)
+    if (timer && sure) out.push(timer)
+
+    // One list: what you chose for this before, then the best match, whatever it is
+    const mine = saved.picks[q] ?? ""
+    const fit = (it, i) => ({ it, i, u: it.uses ?? 0,
+                              s: it.id && it.id === mine ? 200 : it.words?.includes(q) || it.word === q ? 120
+                               : it.title.toLowerCase() === q ? 110 : score(it, q) })
+    const pool = apps.concat(doors, things, windows, q.length > 2 ? commands : []).map(fit).filter(x => x.s >= (x.it.entry ? 0 : 60))
+    let hits = pool.filter(x => x.s >= 60)
+    // a window its app already goes to doesn't need a line of its own
+    const there = hits.filter(x => x.it.entry).map(x => windowOf(x.it.entry)?.address)
+    hits = hits.filter(x => !(x.it.address && there.includes(x.it.address)))
+    if (q.length > 1) {
+      const found = files.find(q, 40, true)
+      const first = found.filter((x, i) => i < 3 || "file:" + x.f.path === mine)
+      for (const x of first) hits.push({ it: files.row(x.f), i: hits.length, u: 0,
+                                         s: "file:" + x.f.path === mine ? 200 : x.s === 1 && x.f.folder ? 90 : [108, 78, 58, 50, 45][x.s] })
+      for (const it of tpl.items) {
+        const s = scoreTitle(it, q)
+        if (s >= 60) hits.push({ it: { title: it.title, glyph: "\u{f0169}", hue: "templates", note: "template", of: "templates", rank: 5, act: it.act },
+                                 i: hits.length, u: 0, s: s - 25 })
+      }
+    }
+    // the middle of a word ("br" in LibreOffice): only when nothing starts with it
+    if (hits.some(x => x.s >= 75)) hits = hits.filter(x => x.s >= 75)
+    // a word in an app's description, or letters in order: only without anything better
+    if (hits.length === 0) hits = pool.some(x => x.s > 20) ? pool.filter(x => x.s > 20) : pool
+    hits.sort((a, b) => b.s - a.s || b.u - a.u || (a.it.rank ?? 6) - (b.it.rank ?? 6)
+                     || (a.s === 100 ? a.it.title.length - b.it.title.length : 0) || a.i - b.i)
+    for (const x of hits.slice(0, 6)) out.push(x.it)
+
+    const faces = q.length < 2 ? [] : emoji.quick(q)
+    if (faces.length > 0) out.push({ title: "Emoji", emojis: faces, glyph: "\u{f0785}", hue: "emoji", of: "emoji", act: () => false })
+    if (timer && !sure) out.push(timer)
+    if (hits.length === 0 && sum === null && !(timer && sure)) out.push(webRow(text))
+    return out
+  }
+  function webRow(text) {
+    return { title: "Search the web for “" + text + "”", glyph: "\u{f059f}", note: "", act: () => { root.web(text); return false } }
+  }
+  function copied(text) {
+    Quickshell.execDetached(["wl-copy", "--", text])
+    Osd.show("\u{f0147}  " + text + " copied", -1)
+  }
+  // in your browser, and you with it: it opens a tab wherever its window is
+  function web(text) {
+    Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(text)])
+    toBrowser()
+  }
+  function toBrowser() {
+    const w = wins.find(w => w.name === "brave-browser")
+    if (w) jump(w)
+  }
+
+  // ── remembered between sessions: launch counts, choices, recent emoji ─────
   FileView {
     id: stateFile
     path: Quickshell.statePath("menus.json")
@@ -187,35 +298,42 @@ Singleton {
       id: saved
       property var launches: ({})       // they halve every 30 days: habits change
       property real launchesAt: 0       // when that was last worked out (ms)
-      property var hidden: []           // app ids
+      property var picks: ({})          // what was typed: the id of what was chosen for it
       property var recentEmoji: []
     }
   }
+  function learn(q, id) {
+    const p = Object.assign({}, saved.picks)
+    delete p[q]                         // to the end: the oldest go first
+    p[q] = id
+    for (const old of Object.keys(p).slice(0, -300)) delete p[old]
+    saved.picks = p
+  }
 
   // ── apps ──────────────────────────────────────────────────────────────────
-  readonly property var allApps: {
+  readonly property var apps: {
     const counts = saved.launches
-    const hidden = saved.hidden
     return DesktopEntries.applications.values
       .filter(e => !e.noDisplay)
-      .map(e => ({
-        image: Quickshell.iconPath(e.icon, "application-x-executable"),
-        title: e.name,
-        search: [e.genericName, e.comment, (e.keywords ?? []).join(" "), e.id].join(" "),
-        uses: counts[e.id] ?? 0,
-        hidden: hidden.includes(e.id),
-        entry: e, rank: 0, note: "app", hue: "apps",
-        // already open: go to it (its last window, but not the one you're in)
-        act: () => {
-          const w = root.windowOf(e)
-          if (!w) return root.launch(e)
-          root.later = () => root.count(e.id)
-          root.jump(w)
-          return false
-        },
-        fresh: () => root.launch(e),
-        action: { keys: ["Del"], label: "hide", run: () => root.hide(e.id, e.name) },
-      }))
+      .map(e => {
+        const w = root.windowOf(e)
+        return {
+          id: "app:" + e.id, of: "apps", image: Quickshell.iconPath(e.icon, "application-x-executable"),
+          title: e.name,
+          search: [e.genericName, e.comment, (e.keywords ?? []).join(" "), e.id].join(" "),
+          uses: counts[e.id] ?? 0,
+          entry: e, rank: 0, hue: "apps", note: w ? root.place(w) : "",
+          // already open: go to it (its last window, but not the one you're in)
+          act: () => {
+            const w = root.windowOf(e)
+            if (!w) return root.launch(e)
+            root.later = () => root.count(e.id)
+            root.jump(w)
+            return false
+          },
+          fresh: () => root.launch(e),
+        }
+      })
       .sort((a, b) => b.uses - a.uses || a.title.localeCompare(b.title))
   }
   function launch(e) {
@@ -231,8 +349,6 @@ Singleton {
       e.execute()
     return false
   }
-  readonly property var apps: allApps.filter(it => !it.hidden)
-  readonly property var hiddenApps: allApps.filter(it => it.hidden)
 
   // one more launch; the older ones have faded a bit since the last
   function count(id) {
@@ -244,22 +360,18 @@ Singleton {
     saved.launches = c
     saved.launchesAt = now
   }
-  function hide(id, name) {
-    const was = saved.hidden.includes(id)
-    saved.hidden = was ? saved.hidden.filter(h => h !== id) : saved.hidden.concat([id])
-    Osd.show(was ? "\u{f0208}  " + name + " is back" : "\u{f0209}  " + name + " hidden", -1)
-  }
 
   // ── the open windows (Cols.qml has them) ──────────────────────────────────
   // The last one you were in comes first; the one you're in isn't in `windows`.
-  // Looked at when the menu opens, and again only when something really
+  // Looked at when the search opens, and again only when something really
   // changed: a new list builds the rows again, and titles change all the time.
   property var wins: []                  // { address, title, name, icon, ws, wsName, here }
   readonly property var windows: wins.filter(w => !w.here).map(w => ({
-    title: w.title, search: w.name, image: w.icon, glyph: "\u{f05af}", hue: "apps", rank: 3, verb: "go to it", address: w.address,
-    note: w.wsName === "scratch" ? "scratchpad" : "workspace " + w.wsName,
+    title: w.title, search: w.name, image: w.icon, glyph: "\u{f05af}", hue: "apps", rank: 3, of: "windows", address: w.address,
+    note: root.place(w),
     act: () => { root.jump(w); return false },
   }))
+  function place(w) { return w.wsName === "scratch" ? "scratchpad" : "workspace " + w.wsName }
   function look() {
     const ws = Hyprland.focusedWorkspace?.name ?? ""
     const list = Cols.windows.slice().sort((a, b) => Cols.when(b) - Cols.when(a))
@@ -302,21 +414,21 @@ Singleton {
   property string confirming: ""         // asks for a second Enter: its key
   Timer { running: root.confirming !== ""; interval: 4000; onTriggered: root.confirming = "" }
 
-  // the menu goes first: some of them look at what's open
-  function thing(id, title, glyph, hue, alias, verb, run, more) {
+  // the search goes first: some of them look at what's open
+  function thing(id, title, glyph, hue, alias, run, more) {
     return Object.assign({
-      key: id, title: title, glyph: glyph, hue: hue, alias: alias, verb: verb, rank: 2,
+      id: "do:" + id, key: id, title: title, glyph: glyph, hue: hue, alias: alias, rank: 2, of: "controls",
       uses: saved.launches["do:" + id] ?? 0,
       act: () => { root.close(); root.later = () => root.count("do:" + id); run(); return false },
     }, more ?? {})
   }
-  function flip(id, title, glyph, hue, alias, on, run, keys) {
-    return thing(id, title, glyph, hue, alias, on ? "turn off" : "turn on", run, { state: on ? "on" : "off", keys: keys ?? [], note: "toggle" })
+  function flip(id, title, glyph, hue, alias, on, run) {
+    return thing(id, title, glyph, hue, alias, run, { on: on, note: on ? "on" : "off" })
   }
   readonly property var things: {
-    const panel = (id, title, glyph, hue, alias, run, keys) => thing(id, title, glyph, hue, alias, "open", run, { keys: keys ?? [], note: "panel" })
+    const panel = (id, title, glyph, hue, alias, run, keys) => thing(id, title, glyph, hue, alias, run, { note: keys ?? "" })
     return [
-      panel("settings", "Settings", "\u{f0493}", "keybinds", ["control panel", "preferences"], () => Settings.toggle(), ["SUPER", "S"]),
+      panel("settings", "Settings", "\u{f0493}", "keybinds", ["control panel", "preferences"], () => Settings.toggle(), "SUPER S"),
       panel("wifi", "Wi-Fi", "\u{f05a9}", "wifi", ["wifi", "internet", "network"], () => Settings.toggle("wifi")),
       panel("bluetooth", "Bluetooth", "\u{f00af}", "bluetooth", ["headphones"], () => Settings.toggle("bluetooth")),
       panel("output", "Sound output", "\u{f04c3}", "volume", ["audio output", "speakers", "headphones", "volume"], () => Settings.toggle("output")),
@@ -332,19 +444,19 @@ Singleton {
       flip("night", "Night light", "\u{f0594}", "night", ["blue light"], Toggles.night, () => Toggles.toggleNight()),
       flip("gray", "Grayscale", "\u{f0301}", "grayscale", ["greyscale", "black and white"], Toggles.grayscale, () => Toggles.toggleGrayscale()),
       flip("bar", "Bar", "\u{f035c}", "layout", ["show bar", "hide bar", "top bar"], Toggles.bar, () => Toggles.toggleBar()),
-      thing("layout", "Layout", "\u{f056c}", "layout", ["scrolling", "dwindle", "tiling"], "switch", () => Toggles.toggleLayout(), { state: Toggles.layout, note: "toggle" }),
+      thing("layout", "Layout", "\u{f056c}", "layout", ["scrolling", "dwindle", "tiling"], () => Toggles.toggleLayout(), { note: Toggles.layout }),
 
-      thing("shot", "Screenshot", "\u{f0100}", "apps", ["capture", "print screen"], "take it", () => Shot.take(false, true), { keys: ["Print"], note: "capture" }),
+      thing("shot", "Screenshot", "\u{f0100}", "apps", ["capture", "print screen"], () => Shot.take(false, true), { note: "Print" }),
       thing("record", Record.running ? "Stop recording" : "Record the screen", "\u{f044a}", "record", ["recording", "screen recorder", "video"],
-            Record.running ? "stop it" : "record", () => { if (Record.running) Record.stop(); else Shot.take(true, true) }, { keys: ["SHIFT", "Print"], note: "capture" }),
+            () => { if (Record.running) Record.stop(); else Shot.take(true, true) }, { note: "SHIFT Print" }),
     ].concat(Chrono.ringing ? [
       // "timer" finds this first while one rings
-      thing("ring", "Stop the timer", "\u{f051f}", "timer", ["timer", "ringing", "alarm"], "stop it", () => Chrono.stopRinging(), { uses: 1e6, word: "timer", note: "timer" }),
+      thing("ring", "Stop the timer", "\u{f051f}", "timer", ["timer", "ringing", "alarm"], () => Chrono.stopRinging(), { uses: 1e6, word: "timer" }),
     ] : []).concat(Settings.powerItems.map(p => {
       const names = { lock: ["lock screen"], suspend: ["sleep"], logout: ["logout", "sign out", "exit"],
                       reboot: ["restart"], shutdown: ["shutdown", "power off", "poweroff", "turn off"] }[p.key]
-      const it = thing(p.key, p.title, p.icon, "power", names, p.title.toLowerCase(), () => Settings.power(p.key, p.cmd, false),
-                       { keys: p.key === "lock" ? ["SUPER", "Esc"] : [], note: "power" })
+      const it = thing(p.key, p.title, p.icon, "power", names, () => Settings.power(p.key, p.cmd, false),
+                       { note: p.key === "lock" ? "SUPER Esc" : "" })
       if (!p.confirm) return it
       const run = it.act
       // not on the first Enter: it would be too easy to get there by mistake
@@ -355,84 +467,6 @@ Singleton {
       }
       return it
     }))
-  }
-  readonly property var doors: sections.map(x => ({
-    title: x.title, glyph: x.glyph, hue: x.mode, word: x.word, keys: x.keys, note: "section", verb: "open", rank: 1,
-    section: x.mode, act: () => { root.enter(x.mode); return true },
-  }))
-  // window commands: the binds that are one key, from these groups
-  readonly property var commands: binds.items.filter(b => b.run && ["Windows", "Workspaces", "Move window"].includes(b.group)).map(b => ({
-    title: b.group === "Move window" ? "Move window " + b.title.toLowerCase().replace(/^to /, "to ") : b.title, alias: ["window " + b.title.toLowerCase()],
-    glyph: "\u{f05b2}", hue: "keybinds", keys: b.mods.split(" + ").concat(b.keys).filter(k => k), note: "window", verb: "do it", rank: 4,
-    act: b.act,
-  }))
-
-  readonly property color plain: Theme.textMid
-  function hueOf(it) { return !it ? hue : it.hue ? Theme.bright(Theme.hue[it.hue] ?? Theme.aqua) : plain }
-
-  function everything(text) {
-    const q = text.toLowerCase()
-    const out = []
-
-    const sum = Calc.sum(q)
-    if (sum !== null) out.push({
-      title: Calc.shown(sum), glyph: "\u{f00ec}", hue: "clipboard", note: "sum", verb: "copy",
-      act: () => { root.copied(Calc.number(sum)); return false },
-    })
-    // "10m tea" is a timer for sure; "7 zip" may be something else: further down
-    const time = sum === null ? Chrono.parse(text) : null
-    const timer = time ? {
-      title: "Timer, " + Chrono.words(time.ms) + (time.name ? ": " + time.name : ""), glyph: "\u{f051b}", hue: "timer", note: "timer", verb: "start",
-      act: () => { Chrono.start(text); Osd.show("\u{f051b}  " + Chrono.words(time.ms) + (time.name ? " · " + time.name : ""), -1); return false },
-    } : null
-    const sure = /^\d+([.,]\d+)?$|^\d+:|^\d+([.,]\d+)?\s*(h|m|s|hours?|hrs?|minutes?|mins?|seconds?|secs?)(?![a-z])/.test(q)
-    if (timer && sure) out.push(timer)
-
-    // apps, sections, everything you can do, windows: the best match first
-    const pool = apps.concat(hiddenApps.filter(it => it.title.toLowerCase() === q), doors, things, windows, commands)
-    let hits = pool.map((it, i) => ({ it, i, u: it.uses ?? 0,
-                                      s: it.word === q ? 120 : it.title.toLowerCase() === q ? 110 : score(it, q) }))
-                   .filter(x => x.s >= (x.it.entry ? 0 : 60))
-    // (letters in order, or a word in an app's description: only to fill up)
-    hits.sort((a, b) => b.s - a.s || b.u - a.u || a.it.rank - b.it.rank || (a.s === 100 ? a.it.title.length - b.it.title.length : 0) || a.i - b.i)
-    // a window its app already goes to doesn't need a line of its own
-    const there = hits.filter(x => x.it.entry && x.s >= 60).map(x => windowOf(x.it.entry)?.address)
-    const good = hits.filter(x => x.s >= 60 && !(x.it.address && there.includes(x.it.address)))
-
-    const faces = q.length < 2 ? [] : (emoji.found ?? []).filter(e => emoji.rank(e, q) < 5 && !/[\u{1f3fb}-\u{1f3ff}]/u.test(e.icon)).slice(0, 10)
-    const codes = tpl.items.map(it => ({ it, s: scoreTitle(it, q) })).filter(x => x.s >= 60)
-                     .sort((a, b) => b.s - a.s).slice(0, 3)
-    // (not before the third letter: it's long, and may be private)
-    const clips = q.length < 3 ? [] : clip.items.filter(it => !it.picture && it.title.toLowerCase().includes(q)).slice(0, 3)
-
-    const papers = q.length < 3 ? [] : files.find(q, 4, true)
-
-    const found = good.length + faces.length + codes.length + clips.length + papers.length
-    const rest = good.length >= 3 ? [] : hits.filter(x => x.s < 60 && (x.s > 20 || found === 0)).slice(0, 6 - good.length)
-    for (const x of good.slice(0, 12).concat(rest)) out.push(x.it)
-    if (faces.length > 0) out.push({ title: "Emoji", emojis: faces, glyph: "\u{f0785}", hue: "emoji", note: "emoji", verb: "copy", act: () => false })
-    for (const x of codes) out.push({ title: x.it.title, glyph: "\u{f0169}", hue: "templates", note: "template", verb: "copy", act: x.it.act })
-    for (const f of papers) out.push(files.row(f))
-    for (const it of clips) out.push({ title: it.title, glyph: "\u{f0147}", hue: "clipboard", note: "clipboard", verb: "copy", act: it.act })
-    if (timer && !sure) out.push(timer)
-    out.push({
-      title: "Search the web for “" + text + "”", glyph: "\u{f059f}", note: "web", verb: "search",
-      act: () => { root.web(text); return false },
-    })
-    return out
-  }
-  function copied(text) {
-    Quickshell.execDetached(["wl-copy", "--", text])
-    Osd.show("\u{f0147}  " + text + " copied", -1)
-  }
-  // in your browser, and you with it: it opens a tab wherever its window is
-  function web(text) {
-    Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(text)])
-    toBrowser()
-  }
-  function toBrowser() {
-    const w = wins.find(w => w.name === "brave-browser")
-    if (w) jump(w)
   }
 
   // ── files and folders (scripts/files.sh) ──────────────────────────────────
@@ -447,10 +481,10 @@ Singleton {
     // Every word has to be somewhere in the path, one of them in the name
     // ("cp dsu" finds dsu.cpp in cp/); `named`: all of them in the name.
     // The name itself first, then what starts with it, a word that does, the
-    // rest; the newest of equals.
+    // rest; the newest of equals. s: which of those it is, 0 … 4.
     function find(text, most, named) {
       const words = text.toLowerCase().split(/[\s\/]+/).filter(w => w)
-      if (words.length === 0) return all.filter(f => !f.folder).slice(0, most)
+      if (words.length === 0) return all.filter(f => !f.folder).slice(0, most).map(f => ({ f, s: 0 }))
       const whole = text.trim().toLowerCase()
       const hits = []
       for (const f of all) {
@@ -460,7 +494,7 @@ Singleton {
                 : n.split(/[\s\-_.()]+/).some(p => p.startsWith(words[0])) ? 2 : n.includes(whole) ? 3 : 4
         hits.push({ f, s, i: hits.length })
       }
-      return hits.sort((a, b) => a.s - b.s || a.i - b.i).slice(0, most).map(x => x.f)
+      return hits.sort((a, b) => a.s - b.s || a.i - b.i).slice(0, most)
     }
 
     readonly property var kinds: [
@@ -472,9 +506,8 @@ Singleton {
     ]
     function row(f) {
       return {
-        title: f.path.split("/").pop(), note: f.dir, hue: "files",
+        id: "file:" + f.path, of: "files", title: f.path.split("/").pop(), note: f.dir, hue: "files",
         glyph: f.folder ? "\u{f024b}" : (files.kinds.find(k => k[0].test(f.name)) ?? [0, "\u{f0214}"])[1],
-        verb: "open", freshly: "show in its folder",
         act: () => { files.run("open", f.path); return false },
         fresh: () => { files.run("show", f.path); return false },
       }
@@ -541,21 +574,15 @@ Singleton {
               image: "",                  // set once the thumbnail is on disk
               picture: !!img,
               swatch: colour ? title : "",
-              kind: img ? "Image" : colour ? "Colour" : /^https?:\/\/\S+$/.test(title) ? "Link"
-                  : title.startsWith("file://") ? "File" : "Text",
+              clip: true,
               thumb: img ? "file://" + clip.thumbs + "/" + id + ".png" : "",
               title: title,
-              detail: img ? img[3] + "×" + img[4] + " · " + img[2].toUpperCase() + " · " + img[1] : "",
-              search: "",
               // a copied file (a recording, from a file manager) stays one
               act: () => {
                 root.run(`cliphist decode ${id} | wl-copy` + (preview.startsWith("file://") ? " --type text/uri-list" : ""))
                 return false
               },
-              action: img ? undefined : {
-                keys: ["Ctrl", "T"], label: "to templates",
-                run: () => tpl.add(id),
-              },
+              keep: img ? undefined : () => tpl.add(id),      // Ctrl + T
             })
           }
           clip.items = out
@@ -598,7 +625,7 @@ Singleton {
         thumbs, want.id]
       peek.running = true
     }
-    // the menu is gone: neither the text nor the big pictures stay around
+    // the search is gone: neither the text nor the big pictures stay around
     function forget() {
       want = null
       textId = ""; text = ""; pictureId = ""
@@ -629,14 +656,10 @@ Singleton {
     }
   }
 
-  // ── the preview (MenuPreview.qml) of the selected row ─────────────────────
+  // ── the preview (SearchPreview.qml) of the selected row ─────────────────────
   // The text stays until the next one is read, so moving along doesn't blink.
   property var picked: null
-  onPickedChanged: if (picked?.kind && mode === "clipboard") clip.look(picked)
-  function size(text) {
-    const n = text.replace(/\n+$/, "").split("\n").length
-    return n > 1 ? n + " lines" : text.trim().length + " characters"
-  }
+  onPickedChanged: if (picked?.clip && scope === "clipboard") clip.look(picked)
   // a template's code in colour (highlight.js), worked out once per template
   function coloured(it) {
     if (it._code === undefined) it._code = Highlight.html(it.body, {
@@ -648,16 +671,11 @@ Singleton {
   }
   readonly property var preview: {
     const it = picked
-    // (switching menus: for a moment it's still the other one's)
-    if (!it || (it.kind ?? it.body) === undefined) return { kind: "", detail: "", text: "", picture: "", swatch: "" }
-    if (it.body !== undefined)
-      return { kind: "Template", detail: it.detail, text: "", code: coloured(it), picture: "", swatch: "" }
-    const cut = clip.bytes > 20000
+    // (switching: for a moment it's still the other one's)
+    if (!it || (!it.clip && it.body === undefined)) return { text: "", code: "", picture: "", swatch: "" }
+    if (it.body !== undefined) return { text: "", code: coloured(it), picture: "", swatch: "" }
     return {
-      kind: it.kind, swatch: it.swatch,
-      detail: it.picture ? it.detail
-            : clip.textId !== it.id || it.swatch ? ""
-            : cut ? Math.round(clip.bytes / 1024) + " KB, the start of it" : size(clip.text),
+      swatch: it.swatch, code: "",
       text: it.picture ? "" : clip.text,
       picture: it.picture ? (clip.pictureId === it.id ? clip.picture : it.image) : "",
     }
@@ -722,7 +740,7 @@ Singleton {
                 Osd.show("\u{f0169}  Template copied", -1)
                 return false
               },
-              action: { keys: ["Del"], label: "delete", danger: true, run: () => tpl.remove(file) },
+              remove: () => tpl.remove(file),          // Del
             })
           }
           tpl.items = out
@@ -769,6 +787,18 @@ Singleton {
       if (n.startsWith(q)) return 3
       if (n.includes(" " + q)) return 4
       return 5
+    }
+
+    // for the line of them in a search for anything: at once, without fzf
+    property var plain: []              // no skin tones
+    function quick(q) {
+      const hits = []
+      for (const e of plain) {
+        if (!e.name.includes(q) && !e.kw.includes(q)) continue
+        const r = rank(e, q)
+        if (r < 5) hits.push({ e, r })
+      }
+      return hits.sort((a, b) => a.r - b.r || a.e.idx - b.e.idx).slice(0, 6).map(x => x.e)
     }
 
     function search(q) {
@@ -823,32 +853,26 @@ Singleton {
         for (const e of out) by[e.icon] = e
         emoji.byChar = by
         emoji.all = out
+        emoji.plain = out.filter(e => !/[\u{1f3fb}-\u{1f3ff}]/u.test(e.icon))
       }
     }
   }
 
   // ── keybinds (hyprctl binds) ──────────────────────────────────────────────
-  // How the list is laid out: groups, in one of two columns each, and rows
+  // The order of the list, and what it says: groups of rows
   // [ what it does, the keys shown, the binds it stands for ("modmask key",
   // as hyprctl says them) ]. A row shows while one of its binds exists. A bind
   // that no row names lands in "Other" with its own description, so a new one
   // in binds.lua is never missing here; give it a row to put it in its place.
   readonly property var groups: [
-    { name: "Open", mods: "SUPER", col: 0, rows: [
+    { name: "Open", mods: "SUPER", rows: [
       ["Terminal", "A", ["64 A"]],
       ["Search anything", "D", ["64 D"]],
       ["File manager", "E", ["64 E"]],
       ["Clipboard", "V", ["64 V"]],
-      ["Templates", ",", ["64 COMMA"]],
-      ["Emoji", ".", ["64 PERIOD"]],
       ["Settings", "S", ["64 S"]],
-      ["Notifications", "M", ["64 M"]],
-      ["Calendar", "C", ["64 C"]],
-      ["Timer, stopwatch", "T", ["64 T"]],
-      ["System", "R", ["64 R"]],
-      ["Keybinds", "/", ["64 SLASH"]],
     ] },
-    { name: "Windows", mods: "SUPER", col: 1, rows: [
+    { name: "Windows", mods: "SUPER", rows: [
       ["Focus", "H J K L", ["64 H", "64 J", "64 K", "64 L"]],
       ["Close", "Q", ["64 Q"]],
       ["Maximize", "F", ["64 F"]],
@@ -860,32 +884,29 @@ Singleton {
       ["Narrower / wider", "- =", ["64 MINUS", "64 EQUAL"]],
       ["Every column back to 95%", "W", ["64 W"]],
     ] },
-    { name: "Workspaces", mods: "SUPER", col: 0, rows: [
+    { name: "Workspaces", mods: "SUPER", rows: [
       ["Above / below", "U I", ["64 U", "64 I"]],
       ["Go to 1 – 5", "1–5", ["64 1", "64 2", "64 3", "64 4", "64 5"]],
       ["Previous", "Tab", ["64 TAB"]],
       ["Scratchpad", "`", ["64 GRAVE"]],
       ["Overview", "Z", ["64 Z"]],
     ] },
-    { name: "Move window", mods: "SUPER + SHIFT", col: 1, rows: [
+    { name: "Move window", mods: "SUPER + SHIFT", rows: [
       ["In its workspace", "H J K L", ["65 H", "65 J", "65 K", "65 L"]],
       ["To workspace above / below", "U I", ["65 U", "65 I"]],
       ["To workspace 1 – 5", "1–5", ["65 1", "65 2", "65 3", "65 4", "65 5"]],
       ["To the scratchpad", "`", ["65 GRAVE"]],
     ] },
-    { name: "Capture", mods: "", col: 1, rows: [
+    { name: "Capture", mods: "", rows: [
       ["Screenshot", "Print", ["0 PRINT"]],
       ["Record the screen, stop", "SHIFT Print", ["1 PRINT"]],
     ] },
-    { name: "Shell", mods: "SUPER", col: 0, rows: [
+    { name: "Shell", mods: "SUPER", rows: [
       ["Lock", "Esc", ["64 ESCAPE"]],
-      ["Night light", "CTRL N", ["68 N"]],
-      ["Caffeine", "CTRL C", ["68 C"]],
       ["Dismiss notification", "N", ["64 N"]],
       ["Bring it back", "SHIFT N", ["65 N"]],
-      ["Show / hide the bar", "B", ["64 B"]],
     ] },
-    { name: "Mouse", mods: "SUPER", col: 1, rows: [
+    { name: "Mouse", mods: "SUPER", rows: [
       ["Move a window", "left drag", ["64 mouse:272"]],
       ["Resize a window", "right drag", ["64 mouse:273"]],
       ["Workspace above / below", "wheel", ["64 mouse_up", "64 mouse_down"]],
@@ -895,7 +916,7 @@ Singleton {
       ["Focus column left / right", "thumb", ["64 mouse:275", "64 mouse:276"]],
       ["Move column left / right", "SHIFT thumb", ["65 mouse:275", "65 mouse:276"]],
     ] },
-    { name: "Media keys", mods: "", col: 0, rows: [
+    { name: "Media keys", mods: "", rows: [
       ["Volume", "Vol− Vol+", ["0 XF86AudioLowerVolume", "0 XF86AudioRaiseVolume"]],
       ["Mute", "Mute", ["0 XF86AudioMute"]],
       ["Mute microphone", "MicMute", ["0 XF86AudioMicMute"]],
@@ -912,7 +933,7 @@ Singleton {
     function reload() { loading = items.length === 0; proc.running = true }
 
     // Enter on one: do what the key does (press() in helpers.lua), once the
-    // menu is gone. A row that stands for several keys does nothing.
+    // search is gone. A row that stands for several keys does nothing.
     property string pressing: ""
     function press(description) {
       if (description === "") return true
@@ -959,14 +980,16 @@ Singleton {
               if (mine.length === 0) continue
               for (const id of ids) left.delete(id.toLowerCase())
               const one = mine.length === 1 && !/mouse/.test(mine[0].key) ? mine[0].description : ""
-              out.push({ title, keys: keys.split(" "), group: g.name, mods: g.mods, col: g.col, run: one !== "",
+              out.push({ title, note: (g.mods + " " + keys).trim(), group: g.name, run: one !== "",
+                         glyph: "\u{f030c}", hue: "keybinds", of: "keybinds",
                          // the full descriptions and "super + shift h" find it too
                          search: [g.name, g.mods, keys].concat(mine.map(b => b.description),
                                  mine.map(b => binds.keysOf(b).join(" + "))).join(" "),
                          act: () => binds.press(one) })
             }
           for (const b of left.values())
-            out.push({ title: b.description, keys: binds.keysOf(b), group: "Other", mods: "", col: 1,
+            out.push({ title: b.description, note: binds.keysOf(b).join(" "), group: "Other",
+                       glyph: "\u{f030c}", hue: "keybinds", of: "keybinds",
                        search: binds.keysOf(b).join(" + "), act: () => false })
           binds.items = out
         }

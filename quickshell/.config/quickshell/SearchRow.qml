@@ -1,0 +1,122 @@
+// SearchRow.qml — one result of the search bar (Search.qml): its icon, what it
+// is, and a few gray words on the right (where it is, on / off, its keys).
+// Emoji come several to a line. In the clipboard a picture or a colour comes
+// before the text, and nothing after it.
+
+import QtQuick
+
+MouseArea {
+  id: row
+
+  property var item: null
+  property bool selected: false
+  property bool small: false            // the clipboard's and the templates' list
+  property int pick: 0                  // which emoji
+  property int number: 0                // Ctrl is held: Ctrl + this opens it
+  signal hovered(point scenePos)
+  signal picked(int i)
+  signal chosen(bool fresh)
+
+  readonly property var emojis: item?.emojis ?? []
+  readonly property bool asking: !!item?.key && Menus.confirming === item.key
+  readonly property color hue: Menus.hueOf(item)
+
+  visible: item !== null
+  hoverEnabled: true
+  onPositionChanged: e => row.hovered(mapToItem(null, e.x, e.y))
+  onClicked: e => row.chosen((e.modifiers & Qt.ControlModifier) !== 0)
+
+  Rectangle {
+    anchors.fill: parent
+    visible: row.selected
+    color: Theme.alpha(row.asking ? Theme.crit : Menus.hue, row.pressed ? 0.28 : 0.18)
+  }
+
+  Item {
+    id: mark
+    visible: !row.small || !!row.item?.picture || !!row.item?.swatch
+    x: Theme.sp.md
+    width: !visible ? 0 : row.small && row.item.picture ? 48 : row.small ? 16 : 24
+    height: row.small && row.item?.swatch ? 16 : 24
+    anchors.verticalCenter: parent.verticalCenter
+    Rectangle {
+      anchors.fill: parent
+      visible: row.small
+      color: row.item?.swatch ? row.item.swatch : Theme.well
+    }
+    Image {
+      anchors.fill: parent
+      visible: !!row.item?.image
+      source: row.item?.image ?? ""
+      sourceSize: row.small ? undefined : Qt.size(96, 96)      // the detailed drawing, not the tiny plain one
+      mipmap: true
+      asynchronous: row.small
+      fillMode: row.small ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+    }
+    Icon {
+      anchors.centerIn: parent
+      visible: !row.small && !row.item?.image
+      glyph: row.item?.glyph ?? ""
+      size: 18
+      color: row.hue
+      animateColor: false
+    }
+  }
+
+  Label {
+    visible: row.emojis.length === 0
+    anchors { left: mark.right; leftMargin: mark.visible ? 14 : 0; right: note.left; rightMargin: Theme.sp.md }
+    anchors.verticalCenter: parent.verticalCenter
+    text: row.asking ? row.item.title + "? Enter again" : row.item?.title ?? ""
+    color: row.asking ? Theme.crit : row.selected ? Theme.textHi : Theme.textBody
+    font.pixelSize: row.small ? Theme.textMd : 15
+  }
+
+  Row {
+    visible: row.emojis.length > 0
+    anchors { left: mark.right; leftMargin: Theme.sp.sm }
+    height: parent.height
+    Repeater {
+      model: row.emojis
+      Item {
+        id: one
+        required property var modelData
+        required property int index
+        width: 36
+        height: row.height
+        Rectangle {
+          anchors.centerIn: parent
+          visible: row.selected && one.index === row.pick
+          width: 30
+          height: 30
+          color: Theme.alpha(Menus.hue, 0.35)
+        }
+        Text {
+          anchors.centerIn: parent
+          text: one.modelData.icon
+          color: Theme.textBody
+          font.pixelSize: 18
+        }
+        MouseArea {
+          anchors.fill: parent
+          hoverEnabled: true
+          onPositionChanged: e => { row.hovered(mapToItem(null, e.x, e.y)); row.picked(one.index) }
+          onClicked: { row.picked(one.index); row.chosen(false) }
+        }
+      }
+    }
+  }
+
+  Label {
+    id: note
+    anchors { right: parent.right; rightMargin: Theme.sp.md; verticalCenter: parent.verticalCenter }
+    text: row.number > 0 ? row.number
+        : row.small ? ""
+        : row.emojis.length > 0 ? (row.selected ? row.emojis[row.pick]?.title ?? "" : "")
+        : row.item?.note ?? ""
+    width: Math.min(implicitWidth, row.width / 2)      // a long folder: its start goes
+    elide: Text.ElideLeft
+    color: row.number > 0 ? Menus.hue : row.item?.on ? row.hue : row.selected ? Theme.textMid : Theme.textLow
+    font.pixelSize: Theme.textSm
+  }
+}

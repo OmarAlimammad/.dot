@@ -1,6 +1,4 @@
-// EmojiCell.qml — one emoji in the emoji menu's grid (Menu.qml).
-// (A file of its own: as an inline component in Menu.qml, quickshell loaded
-// it on a fresh start but not on a reload.)
+// EmojiCell.qml — one emoji in the search's grid (Search.qml).
 
 import QtQuick
 
@@ -8,6 +6,7 @@ MouseArea {
   id: cell
 
   property string glyph: ""
+  property bool selected: false
   signal hovered(point scenePos)
   signal chosen()
 
@@ -15,6 +14,11 @@ MouseArea {
   onPositionChanged: e => cell.hovered(mapToItem(null, e.x, e.y))
   onClicked: cell.chosen()
 
+  Rectangle {
+    anchors.fill: parent
+    visible: cell.selected
+    color: Theme.alpha(Menus.hue, 0.25)
+  }
   Text {
     anchors.centerIn: parent
     text: cell.glyph

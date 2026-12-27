@@ -23,6 +23,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Wayland
 
 ShellRoot {
@@ -100,15 +101,15 @@ ShellRoot {
   Reveal {
     id: menuReveal
     open: Menus.open
-    waits: true
-    enterDuration: Theme.dur.panel
-    exitDuration: Theme.dur.panelExit
+    enterDuration: Theme.dur.quick
+    exitDuration: Theme.dur.quick
     onAliveChanged: if (!alive) Menus.gone()
   }
-  LazyLoader {
-    active: menuReveal.alive
-    Menu { reveal: menuReveal }
-  }
+  // always loaded, only hidden: it has to be there the moment the key is pressed
+  Search { reveal: menuReveal }
+  // straight from Hyprland, without starting a `qs ipc` first (0.05 s)
+  GlobalShortcut { name: "search"; description: "Search"; onPressed: Menus.toggle("all") }
+  GlobalShortcut { name: "clipboard"; description: "Clipboard history"; onPressed: Menus.toggle("clipboard") }
 
   Reveal {
     id: settingsReveal
@@ -295,7 +296,7 @@ ShellRoot {
     function secure(): string { return sessionLock.locked && sessionLock.secure ? "true" : "false" }
   }
 
-  // all / apps / clipboard / templates / emoji / keybinds (see Menus.qml)
+  // all / clipboard / files / apps / … (the scopes in Menus.qml)
   IpcHandler {
     target: "menu"
     function toggle(mode: string): void { Menus.toggle(mode) }
