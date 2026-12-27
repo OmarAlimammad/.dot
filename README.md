@@ -134,7 +134,7 @@ The binds follow a few rules, so most of them can be guessed:
 - Apps and window actions sit under the left hand.
 - Menus toggle: press the key again to close the open menu; another menu key switches to that menu.
   In a menu: type to search, ↑ ↓ / Tab / Ctrl+J K to move, Enter to choose, Esc or a click outside to close.
-  Apps you open most come first; recent emoji come first.
+  Apps you open most come first, in a search too; recent emoji sit apart at the top.
 
 They live in `hypr/.config/hypr/modules/binds.lua`. There are 5 numbered
 workspaces (`MAX_WS` in `modules/helpers.lua`) plus the scratchpad.
@@ -190,10 +190,10 @@ New columns open 95% wide.
 | Keys | Action |
 |---|---|
 | `SUPER + A` | terminal (ghostty) |
-| `SUPER + D` | app launcher (with Gruvbox-Plus icons) |
+| `SUPER + D` | app launcher: a grid of Gruvbox-Plus icons; `Del` hides the selected app, typing its full name finds it again and `Del` there brings it back |
 | `SUPER + E` | file manager (yazi) |
-| `SUPER + V` | clipboard history; `Ctrl + T` moves the selected text to templates |
-| `SUPER + ,` | templates (saved snippets, kept in `~/.local/share/templates`): Enter copies one, `Del` deletes it (into `.trash/` there) |
+| `SUPER + V` | clipboard history, with the selected entry in full beside it (text, picture or colour); `Ctrl + T` moves the selected text to templates |
+| `SUPER + ,` | templates (saved snippets, kept in `~/.local/share/templates`): with the code in colour (`highlight.js`); Enter copies one, `Del` deletes it (into `.trash/` there) |
 | `SUPER + .` | emoji picker |
 
 ### System
@@ -443,8 +443,8 @@ Everything uses gruvbox dark. If you add something, pick from here:
 Window borders are gruvbox gray: `#928374` on the focused window, `#3c3836` on the rest.
 
 What the colours mean, so new things fit in:
-- **aqua**: the accent: what's active, selected or focused (the current workspace, the menu
-  selection, the keyboard outline, the password field while typing), and the prompt's folder
+- **aqua**: the accent: what's active, selected or focused (the current workspace,
+  the keyboard outline, the password field while typing), and the prompt's folder
 - **red**: something's wrong or can't be undone (a wrong password, a critical battery, "Sure?")
 - **yellow**: a warning (a low battery), and the prompt's Arch logo
 - **green**: it worked (unlocked, a screenshot saved)
@@ -454,11 +454,11 @@ Besides that, every feature has a hue of its own, for its number, icon, slider a
 
 | Hue | Features |
 |---|---|
-| purple | clock, night light, memory |
-| yellow | volume, caffeine |
-| blue | Bluetooth, the balanced profile, the Arch logo, processor, the gear while a toggle is on |
-| aqua | microphone, notifications, layout |
-| orange | brightness, Spotify, do not disturb, the performance profile, temperature |
+| purple | clock, night light, memory, the templates menu |
+| yellow | volume, caffeine, the clipboard menu |
+| blue | Bluetooth, the balanced profile, the Arch logo, processor, the gear while a toggle is on, the keybinds menu |
+| aqua | microphone, notifications, layout, the apps menu |
+| orange | brightness, Spotify, do not disturb, the performance profile, temperature, the emoji menu |
 | green | battery, Wi-Fi, the power saver profile, disk |
 | red | the power buttons |
 

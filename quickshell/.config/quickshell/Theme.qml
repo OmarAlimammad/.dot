@@ -127,6 +127,12 @@ Singleton {
     readonly property color memory: theme.purple
     readonly property color temperature: theme.orange
     readonly property color disk: theme.green
+    // the menus (their bright twins: Menus.hue)
+    readonly property color apps: theme.aqua
+    readonly property color clipboard: theme.yellow
+    readonly property color templates: theme.purple
+    readonly property color emoji: theme.orange
+    readonly property color keybinds: theme.blue
   }
 
   // ── type ──────────────────────────────────────────────────────────────────
@@ -136,7 +142,7 @@ Singleton {
   readonly property int textSm: 12      // secondary lines
   readonly property int textMd: 13      // body text in panels and menus
   readonly property int fontSize: 14    // the bar; titles
-  readonly property int textLg: 16      // a panel's big number (battery %)
+  readonly property int textLg: 16      // a panel's big number (battery %), a menu's search
   readonly property int iconSm: 16      // icons in rows, tiles, sliders, menus
   readonly property int iconLg: 20      // the big icon of a group (play)
   readonly property int display: 28     // empty-state and header icons, emoji
