@@ -34,11 +34,12 @@ Rectangle {
 
   // The picture on the left: the notification's own image, else the app's
   // icon; names that aren't in the icon theme are left out (no placeholder).
+  // Never from the web: an app could tell from that when you see it.
   function resolve(v) {
     if (!v) return ""
     if (v.startsWith("image://icon/")) return Quickshell.iconPath(v.substr(13), true)
     if (v.startsWith("/")) return "file://" + v
-    if (v.includes("://")) return v
+    if (/^(file|image):\/\//i.test(v)) return v
     return Quickshell.iconPath(v, true)
   }
   readonly property string picture: resolve(notif?.image) || resolve(notif?.appIcon)

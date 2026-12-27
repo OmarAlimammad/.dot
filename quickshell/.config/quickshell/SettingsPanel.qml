@@ -168,8 +168,8 @@ DropPanel {
   readonly property var powerItems: Settings.powerItems
 
   // what the unfolded lists show (the keyboard walks these)
-  readonly property var shownNets: wifiOn && Settings.section === "wifi" ? (wifi.networks ?? []).slice(0, 8) : []
-  readonly property var shownDevs: btOn && Settings.section === "bluetooth" ? btDevices.slice(0, 8) : []
+  readonly property var shownNets: wifiOn && Settings.section === "wifi" ? (wifi.networks ?? []) : []
+  readonly property var shownDevs: btOn && Settings.section === "bluetooth" ? btDevices : []
   readonly property var shownOuts: Settings.section === "output" ? outputs : []
   readonly property var shownIns: Settings.section === "input" ? inputs : []
 
@@ -513,65 +513,74 @@ DropPanel {
             empty: !Settings.wifiReady ? "Checking…" : !panel.wifi.available ? "No Wi-Fi device" : !panel.wifiOn ? "Wi-Fi is off"
                  : (panel.wifi.networks ?? []).length === 0 ? (panel.wifi.scanning ? "Looking for networks…" : "No networks found") : ""
 
-            Repeater {
-              model: panel.wifiOn ? (panel.wifi.networks ?? []).slice(0, 8) : []
-              Column {
-                id: netItem
-                required property var modelData
-                required property int index
-                width: parent.width
-                SettingsRow {
-                  focused: panel.nf("wifi:" + netItem.index, 0)
-                  actionFocused: panel.nf("wifi:" + netItem.index, 1)
-                  icon: panel.wifiIcon(netItem.modelData.signal)
-                  title: netItem.modelData.name
-                  active: netItem.modelData.connected
-                  hue: Theme.hue.wifi
-                  note: netItem.modelData.connected ? "connected"
-                      : Settings.busy === netItem.modelData.name ? "connecting…"
-                      : netItem.modelData.known ? "saved"
-                      : netItem.modelData.type === "open" ? "open" : ""
-                  noteIcon: note === "" ? "\u{f033e}" : ""
-                  action: netItem.modelData.connected ? "disconnect" : netItem.modelData.known ? "forget" : ""
-                  onClicked: Settings.connect(netItem.modelData)
-                  onActionClicked: panel.netAction(netItem.modelData)
-                }
-                // the password, for a network iwd doesn't know yet
-                Item {
-                  visible: Settings.asking === netItem.modelData.name
+            RowList {
+              id: nets
+              extra: Settings.asking !== "" ? Theme.ctl.lg : 0
+              Repeater {
+                // by place: a new list, every few seconds, fills in the same rows
+                // (new ones would send the list back to its top)
+                model: ScriptModel { values: panel.wifiOn ? (panel.wifi.networks ?? []).map((n, i) => i) : [] }
+                Column {
+                  id: netItem
+                  required property int index
+                  readonly property var modelData: panel.wifi.networks?.[index] ?? { name: "", signal: 0, connected: false, known: false }
                   width: parent.width
-                  height: Theme.ctl.lg
-                  Rectangle {
-                    x: 2 * Theme.sp.md + Theme.iconSm
-                    width: parent.width - x - Theme.sp.md
-                    height: Theme.ctl.md
-                    radius: Theme.radius
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.control
-                    FocusRing { shown: pass.activeFocus }
-                    TextInput {
-                      id: pass
-                      anchors.fill: parent
-                      anchors.leftMargin: Theme.sp.md
-                      anchors.rightMargin: Theme.sp.md
-                      verticalAlignment: TextInput.AlignVCenter
-                      echoMode: TextInput.Password
-                      color: Theme.textBody
-                      font.family: Theme.font
-                      font.pixelSize: Theme.textMd
-                      clip: true
-                      text: Settings.password
-                      onTextEdited: Settings.password = text
-                      // (onAccepted would let the key through to the panel's own Enter as well)
-                      Keys.onReturnPressed: Settings.connect(netItem.modelData)
-                      Keys.onEnterPressed: Settings.connect(netItem.modelData)
-                      Keys.onEscapePressed: Settings.asking = ""
-                      onVisibleChanged: if (visible) forceActiveFocus(); else panel.leave(pass)
-                      Label {
-                        visible: pass.text === ""
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Password, then Enter"
-                        color: Theme.textOff
+                  readonly property bool here: panel.navId === "wifi:" + index
+                  onHereChanged: if (here) nets.show(netItem)
+                  onHeightChanged: if (Settings.asking === modelData.name) nets.show(netItem)
+                  SettingsRow {
+                    focused: panel.nf("wifi:" + netItem.index, 0)
+                    actionFocused: panel.nf("wifi:" + netItem.index, 1)
+                    icon: panel.wifiIcon(netItem.modelData.signal)
+                    title: netItem.modelData.name
+                    active: netItem.modelData.connected
+                    hue: Theme.hue.wifi
+                    note: netItem.modelData.connected ? "connected"
+                        : Settings.busy === netItem.modelData.name ? "connecting…"
+                        : netItem.modelData.known ? "saved"
+                        : netItem.modelData.type === "open" ? "open" : ""
+                    noteIcon: note === "" ? "\u{f033e}" : ""
+                    action: netItem.modelData.connected ? "disconnect" : netItem.modelData.known ? "forget" : ""
+                    onClicked: Settings.connect(netItem.modelData)
+                    onActionClicked: panel.netAction(netItem.modelData)
+                  }
+                  // the password, for a network iwd doesn't know yet
+                  Item {
+                    visible: Settings.asking === netItem.modelData.name
+                    width: parent.width
+                    height: Theme.ctl.lg
+                    Rectangle {
+                      x: 2 * Theme.sp.md + Theme.iconSm
+                      width: parent.width - x - Theme.sp.md
+                      height: Theme.ctl.md
+                      radius: Theme.radius
+                      anchors.verticalCenter: parent.verticalCenter
+                      color: Theme.control
+                      FocusRing { shown: pass.activeFocus }
+                      TextInput {
+                        id: pass
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.sp.md
+                        anchors.rightMargin: Theme.sp.md
+                        verticalAlignment: TextInput.AlignVCenter
+                        echoMode: TextInput.Password
+                        color: Theme.textBody
+                        font.family: Theme.font
+                        font.pixelSize: Theme.textMd
+                        clip: true
+                        text: Settings.password
+                        onTextEdited: Settings.password = text
+                        // (onAccepted would let the key through to the panel's own Enter as well)
+                        Keys.onReturnPressed: Settings.connect(netItem.modelData)
+                        Keys.onEnterPressed: Settings.connect(netItem.modelData)
+                        Keys.onEscapePressed: Settings.asking = ""
+                        onVisibleChanged: if (visible) forceActiveFocus(); else panel.leave(pass)
+                        Label {
+                          visible: pass.text === ""
+                          anchors.verticalCenter: parent.verticalCenter
+                          text: "Password, then Enter"
+                          color: Theme.textOff
+                        }
                       }
                     }
                   }
@@ -638,27 +647,33 @@ DropPanel {
                  : panel.btDevices.length > 0 ? "" : panel.adapter.discovering ? "Looking for devices…"
                  : "No devices yet: search to find some"
 
-            Repeater {
-              model: panel.btOn ? panel.btDevices.slice(0, 8) : []
-              SettingsRow {
-                required property BluetoothDevice modelData
-                required property int index
-                focused: panel.nf("bt:" + index, 0)
-                actionFocused: panel.nf("bt:" + index, 1)
-                icon: panel.btIcon(modelData)
-                title: modelData.name || modelData.address
-                active: modelData.connected
-                hue: Theme.hue.bluetooth
-                dim: !modelData.paired
-                note: modelData.state === BluetoothDeviceState.Connecting ? "connecting…"
-                    : modelData.state === BluetoothDeviceState.Disconnecting ? "disconnecting…"
-                    : modelData.pairing ? "pairing…"
-                    : modelData.connected
-                      ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "% · " : "") + "connected"
-                    : modelData.paired ? "paired" : "new"
-                action: modelData.connected ? "disconnect" : modelData.paired ? "forget" : ""
-                onClicked: panel.devClick(modelData)
-                onActionClicked: panel.devAction(modelData)
+            RowList {
+              id: devs
+              Repeater {
+                model: ScriptModel { values: panel.btOn ? panel.btDevices : [] }
+                SettingsRow {
+                  id: devItem
+                  required property BluetoothDevice modelData
+                  required property int index
+                  readonly property bool here: panel.navId === "bt:" + index
+                  onHereChanged: if (here) devs.show(devItem)
+                  focused: panel.nf("bt:" + index, 0)
+                  actionFocused: panel.nf("bt:" + index, 1)
+                  icon: panel.btIcon(modelData)
+                  title: modelData.name || modelData.address
+                  active: modelData.connected
+                  hue: Theme.hue.bluetooth
+                  dim: !modelData.paired
+                  note: modelData.state === BluetoothDeviceState.Connecting ? "connecting…"
+                      : modelData.state === BluetoothDeviceState.Disconnecting ? "disconnecting…"
+                      : modelData.pairing ? "pairing…"
+                      : modelData.connected
+                        ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "% · " : "") + "connected"
+                      : modelData.paired ? "paired" : "new"
+                  action: modelData.connected ? "disconnect" : modelData.paired ? "forget" : ""
+                  onClicked: panel.devClick(modelData)
+                  onActionClicked: panel.devAction(modelData)
+                }
               }
             }
           }

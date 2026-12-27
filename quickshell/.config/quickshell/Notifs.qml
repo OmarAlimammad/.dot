@@ -18,18 +18,16 @@ import Quickshell.Services.Notifications
 Singleton {
   id: root
 
-  // Do not disturb survives config reloads (not restarts).
   PersistentProperties {
     id: persist
     reloadableId: "notifs"
-    property bool dnd: false
     property string session: ""         // this run of quickshell
     onLoaded: {
       if (session === "") session = String(Date.now())
       root.readSaved()
     }
   }
-  readonly property bool dnd: persist.dnd
+  readonly property bool dnd: Toggles.dnd      // kept there until the next login
 
   property bool panelOpen: false
   onPanelOpenChanged: if (panelOpen) popups = []   // they're all in the panel
@@ -106,11 +104,11 @@ Singleton {
   }
 
   function setDnd(on) {
-    persist.dnd = on
+    Toggles.keepDnd(on)
     if (on) popups = popups.filter(n => n.urgency === NotificationUrgency.Critical)
     Osd.show(on ? "\u{f009b}  do not disturb" : "\u{f009a}  notifications on", -1)
   }
-  function toggleDnd() { setDnd(!persist.dnd) }
+  function toggleDnd() { setDnd(!dnd) }
 
   function hidePopup(n) {
     popups = popups.filter(p => p !== n)
