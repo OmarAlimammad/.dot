@@ -210,6 +210,7 @@ New columns open 95% wide.
 | `SUPER + B` | show / hide the bar |
 | `SUPER + M` | notification history |
 | `SUPER + C` | the calendar: your events, with reminders |
+| `SUPER + T` | timers and the stopwatch; while a timer rings, it stops it |
 | `SUPER + R` | the system: processor, memory, temperature, disk, the busiest apps, updates |
 
 Do-not-disturb is the bell in the bar.
@@ -245,6 +246,7 @@ Do-not-disturb is the bell in the bar.
 | `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
 | `scripts/sunset.sh` | night light: on / off, or `sunset.sh set <2000–6000>` for a level in K (remembered in `~/.local/state/night-light`) |
 | `scripts/grayscale.sh` | grayscale shader toggle |
+| `scripts/idle-sleep.sh` | the suspend at 10 minutes: waits while a timer runs or rings |
 
 ### Rules worth knowing (in `modules/windowrules.lua`)
 - pavucontrol, blueman, nwg-look and the Wi-Fi terminal open **floating and centered**.
@@ -256,18 +258,23 @@ Do-not-disturb is the bell in the bar.
   Ghostty is frosted glass itself (`background-opacity` 0.92 / `background-blur` in
   its config), so terminal text stays fully solid. Fullscreen, video players,
   image viewers, games and PiP stay solid.
-- The bar, OSD, menus and notifications are slightly see-through with **blur** behind them.
+- The OSD, menus and notifications are slightly see-through with **blur** behind them.
 
 ### The bar (quickshell)
-The bar has no background: everything sits straight on the wallpaper.
+The bar is solid, in gruvbox's normal background, `#282828` (`bar` in `Theme.qml`).
 Each item keeps its own colour and brightens under the mouse.
 
 - **Left**: the Arch logo (hover = processor, memory, temperature, disk; click = the system panel), then the workspaces (light = has windows, dim = empty,
   aqua = current, red = something wants attention). The aqua line under the current one
-  glides and stretches to the next.
-- **Center**: the clock. Hover = the full date and time with seconds, and the next event;
+  glides and stretches to the next. Then the name of the window you're in. It rolls
+  the way you move: sideways with `SUPER + H / L`, up or down in a stack with `SUPER + J / K`.
+  Wheel = the column left / right, hover = the window's title; nothing on an empty workspace
+  (`Columns.qml`, `Cols.qml`).
+  A terminal goes by the program in it (from its title; tmux passes it on)
+- **Center**: the clock, with the stopwatch on its left and the next timer on its right while
+  they're in use (click = their panel, right-click = pause). Hover the clock = the full date and time with seconds, and the next event;
   click = the calendar, right-click = the calendar on its year view.
-- **Right**: the bell (only with notifications) · volume (wheel = ±1%, right-click = mute) ·
+- **Right**: the bell (only with notifications) · the keyboard layout (click = switch) · volume (wheel = ±1%, right-click = mute) ·
   battery (a bolt while charging; yellow ≤ 30%, pulsing red ≤ 15%) · the gear at the edge
   (blue while do not disturb, caffeine, night light or grayscale is on), with small dots between.
 
@@ -317,6 +324,20 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
   Enter = add. Tab = the day's events (Enter edits, `Del` deletes); while typing, Tab = how often
 - it's all in `~/.local/share/calendar/events.txt`, one line per event (not in this repo, and
   not synced anywhere); the format is at the top of `calendar.js`. Deleted ones go to `trash.txt` there
+
+**Timer and stopwatch**: `SUPER + T` (`ChronoPanel.qml`, `Chrono.qml`):
+- type `10`, `1:30`, `90s` or `1h 20m`, with a name if you like (`20 pasta`), and Enter; or click a
+  length. As many at once as you want: pause, a minute more, remove
+- when the time is up a card comes down under the clock, over fullscreen too, and on the lock
+  screen (Esc on the empty password stops it there). It rings for two minutes, do not disturb
+  or not; the card stays until you answer it: five minutes more, or stop. `SUPER + T` stops it too
+- the laptop doesn't suspend by itself while a timer runs (the screen still locks and turns
+  off). If it slept anyway (lid closed), the timer rings when it's back
+- stopwatch: start, pause, laps (the fastest in green), reset
+- **keyboard**: Tab = the other tab. Timers: ↓ ↑, then Space = pause, `+` = a minute more, `Del` =
+  remove. Stopwatch: Space = start / pause, `L` = lap, `R` = reset
+- `qs ipc call timer start "10 tea"` starts one from a script. They survive a restart of
+  quickshell, not a reboot
 
 **System panel**: `SUPER + R`, or click the Arch logo (`SystemPanel.qml`, `Sys.qml`):
 - processor, memory and temperature with the last minute as bars, and the disk. Yellow or red

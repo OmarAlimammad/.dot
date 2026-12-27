@@ -1,4 +1,4 @@
-// Clock.qml — "Sunday 17:10". Hover = the full date and time with running
+// Clock.qml — "17:10". Hover = the full date and time with running
 // seconds, and the next event; click = open / close the calendar
 // (CalendarPanel.qml), right-click = open it on the year.
 
@@ -15,7 +15,7 @@ Module {
     enabled: root.hovered || (Tips.open && Tips.current === root)
   }
 
-  text: Qt.formatDateTime(Cal.now, "dddd HH:mm")
+  text: Qt.formatDateTime(Cal.now, "HH:mm")
   color: Theme.hue.clock
   hoverColor: Theme.bright(Theme.hue.clock)
   active: Cal.open

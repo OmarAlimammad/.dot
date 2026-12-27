@@ -121,6 +121,7 @@ Singleton {
     Notifs.panelOpen = false
     Cal.open = false
     Sys.open = false
+    Chrono.open = false
   }
 
   // ── typing (LockSurface.qml's keys) ──────────────────────────────────────

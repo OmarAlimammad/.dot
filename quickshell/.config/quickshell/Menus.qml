@@ -524,6 +524,7 @@ Singleton {
       ["Settings", "S", ["64 S"]],
       ["Notifications", "M", ["64 M"]],
       ["Calendar", "C", ["64 C"]],
+      ["Timer, stopwatch", "T", ["64 T"]],
       ["System", "R", ["64 R"]],
       ["Keybinds", "/", ["64 SLASH"]],
     ] },

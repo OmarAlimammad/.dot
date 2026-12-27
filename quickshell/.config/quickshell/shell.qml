@@ -13,6 +13,7 @@
 //   settings toggle / unfold <wifi|bluetooth|output|input>
 //   calendar toggle                 (CalendarPanel.qml)
 //   system toggle                   (SystemPanel.qml)
+//   timer toggle / start "<10 tea>" / stop / busy   (ChronoPanel.qml, Chrono.qml)
 //   motion state / toggle / reduce <true|false>   reduced motion (Theme.qml)
 //   lock lock / preview             the lock screen (Lock.qml)
 //   shot take                       a screenshot (Shot.qml)
@@ -73,7 +74,7 @@ ShellRoot {
   // clicks at the screen's edges, around the panels
   EdgeGuard {
     panel: notifsReveal.alive || menuReveal.alive || settingsReveal.alive
-           || calendarReveal.alive || systemReveal.alive || shareReveal.alive
+           || calendarReveal.alive || systemReveal.alive || chronoReveal.alive || shareReveal.alive
   }
 
   Popups {}
@@ -151,6 +152,36 @@ ShellRoot {
   IpcHandler {
     target: "system"
     function toggle(): void { Sys.toggle() }
+  }
+
+  Reveal {
+    id: chronoReveal
+    open: Chrono.open
+    waits: true
+    enterDuration: Theme.dur.panel
+    exitDuration: Theme.dur.panelExit
+  }
+  LazyLoader {
+    active: chronoReveal.alive
+    ChronoPanel { reveal: chronoReveal }
+  }
+  // a timer's time is up (the open panel and the lock screen say so themselves)
+  Reveal {
+    id: ringReveal
+    open: Chrono.ringing !== null && !Chrono.open && !Lock.wanted
+    waits: true
+  }
+  LazyLoader {
+    active: ringReveal.alive
+    TimerRing { reveal: ringReveal }
+  }
+  IpcHandler {
+    target: "timer"
+    function toggle(): void { Chrono.toggle() }
+    function start(text: string): bool { return Chrono.start(text) }
+    function stop(): void { Chrono.stopRinging() }
+    // running or ringing: idle-sleep.sh waits with suspending
+    function busy(): bool { return Chrono.busy }
   }
 
   // screenshots: the frozen screen to pick from (one per monitor), then the

@@ -7,8 +7,8 @@ pragma ComponentBehavior: Bound
 // turns the button red).
 //
 // Keys: type the password, Enter checks it, Backspace erases a character,
-// Ctrl + Backspace / Ctrl + U / Esc the whole thing; in the preview, Esc on an
-// empty field closes it. Esc, or a click anywhere else, also says "no" to a
+// Ctrl + Backspace / Ctrl + U / Esc the whole thing; Esc on an empty field
+// stops a ringing timer, or closes the preview. Esc, or a click anywhere else, also says "no" to a
 // red power button. The media and volume keys work as always.
 
 import QtQuick
@@ -38,6 +38,7 @@ Item {
     else if (k === Qt.Key_Escape) {
       if (content.asking !== "") content.asking = ""            // "no" to a power button
       else if (Lock.buffer !== "") Lock.erase(true)
+      else if (Chrono.ringing) Chrono.stopRinging()
       else if (root.preview) Lock.preview(false)
     }
     else if (event.text !== "" && event.text.charCodeAt(0) >= 32
@@ -277,6 +278,18 @@ Item {
       width: field.width
       color: Theme.card
       visible: Media.active
+    }
+
+    // ── a timer's time is up ────────────────────────────────────────────────
+    RingCard {
+      anchors.horizontalCenter: parent.horizontalCenter
+      anchors.bottom: parent.bottom
+      anchors.bottomMargin: Theme.sp.xl
+      width: implicitWidth
+      height: implicitHeight
+      opacity: Chrono.ringing ? 1 : 0
+      visible: opacity > 0
+      Behavior on opacity { Anim { kind: Chrono.ringing ? "enter" : "exit" } }
     }
 
     // ── bottom left: battery · notifications · since when ──────────────────

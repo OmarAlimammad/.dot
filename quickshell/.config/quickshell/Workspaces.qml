@@ -35,7 +35,7 @@ Item {
 
   function hypr(lua) { Quickshell.execDetached(["hyprctl", "eval", lua]) }
 
-  implicitWidth: row.implicitWidth + Theme.pad
+  implicitWidth: row.implicitWidth
   implicitHeight: Theme.barContent
 
   Row {
