@@ -1,47 +1,32 @@
-// Slider.qml — one line of the settings panel: an icon (click: mute, or
-// whatever `iconClicked` does), a bar you click, drag or scroll, the value in
-// %, and an optional ▾ that unfolds a list (the outputs, the inputs).
+// Slider.qml — a row of the settings panel with a bar in it that you click,
+// drag or scroll: the icon (click: mute, or whatever `iconClicked` does), the
+// name, the bar and the value. With `opens`, the name and the › unfold a list
+// (the outputs, the inputs).
 
 import QtQuick
 
-Item {
+PanelRow {
   id: root
 
-  property string icon: ""
   property real value: 0              // 0 … 1
   property bool muted: false          // the bar greys out
-  property color hue: Theme.accentDim
   property string label: muted ? "muted" : Math.round(value * 100) + "%"
-  property bool chevron: false
-  property bool unfolded: false
-  property bool focused: false         // keyboard focus: ←/→ change it
-  property bool iconActs: true         // clicking the icon does something
 
   signal moved(real v)
-  signal iconClicked()
-  signal chevronClicked()
   signal dragged(bool down)
 
   readonly property real shown: Math.max(0, Math.min(1, value))
   readonly property bool hot: drag.containsMouse || drag.pressed
 
-  implicitHeight: Theme.ctl.md
-
-  Button {
-    id: iconBox
-    ghost: true
-    icon: root.icon
-    iconColor: root.muted ? Theme.textOff : Theme.bright(root.hue)
-    enabled: root.iconActs
-    opacity: 1
-    onClicked: root.iconClicked()
-  }
+  on: !muted
+  iconActs: true
+  note: label
+  noteEdge: 32                         // the numbers stand under each other
 
   Item {
     id: bar
-    anchors.left: iconBox.right
-    anchors.leftMargin: Theme.sp.sm
-    anchors.right: valueText.left
+    x: 162
+    width: root.width - x - 88
     height: parent.height
 
     Rectangle {
@@ -98,36 +83,4 @@ Item {
       onExited: acc = 0
     }
   }
-
-  Label {
-    id: valueText
-    anchors.right: chev.left
-    anchors.rightMargin: root.chevron ? 0 : Theme.sp.sm
-    anchors.verticalCenter: parent.verticalCenter
-    width: 52
-    horizontalAlignment: Text.AlignRight
-    elide: Text.ElideNone
-    text: root.label
-    color: root.muted ? Theme.textOff : Theme.textMid
-  }
-
-  MouseArea {
-    id: chev
-    anchors.right: parent.right
-    width: root.chevron ? Theme.ctl.md : 0
-    height: parent.height
-    visible: root.chevron
-    hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: root.chevronClicked()
-    Rectangle {
-      anchors.fill: parent
-      radius: Theme.radius
-      color: chev.pressed ? Theme.controlPressed : chev.containsMouse ? Theme.controlHover : Theme.alpha(Theme.controlHover, 0)
-      Behavior on color { CAnim {} }
-    }
-    Chevron { anchors.centerIn: parent; up: root.unfolded }
-  }
-
-  FocusRing { shown: root.focused }
 }

@@ -71,7 +71,7 @@ the scratchpad **fades** instead of sliding. (Otherwise going *down* to 1 would
 slide in from the top.)
 - Columns can hold several windows stacked vertically (`SUPER + [` / `]`).
 
-Don't like it today? **`SUPER + S` → Scrolling** flips it back to dwindle (and back again).
+Don't like it today? **`SUPER + D` → Toggle → Layout** flips it back to dwindle (and back again).
 
 ### Overview (`SUPER + Z`)
 
@@ -201,9 +201,9 @@ New columns open 95% wide.
 | `Print` | screenshot: drag a region, click a window or the desktop → `~/Pictures/Screenshots` and the clipboard; draw on it or keep it on the clipboard only from the preview card |
 | `SHIFT + Print` | record the screen; the same keys stop it → `~/Videos/Recordings` |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
-| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power profile, Spotify, the toggles (do not disturb, caffeine, night light, grayscale, layout), screenshot and record, and how warm the night light is |
+| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power mode, Spotify, and how warm the night light is (the switches, screenshots and power off are in the menu, `SUPER + D`) |
 
-Do not disturb: right-click the notifications in the bar, or the settings panel.
+Do not disturb: right-click the notifications in the bar, or `SUPER + D` → Toggle.
 
 ---
 
@@ -272,7 +272,7 @@ Each item keeps its own colour and brightens under the mouse. Text only: there a
 Hover anything for a card with the details: one card, which glides from item to item.
 `SUPER + D`, `bar` hides the bar (and brings it back).
 
-The settings panel and the notification history slide down from behind the bar.
+The menu, the settings panel and the notification history slide down from behind the bar.
 The bar itself doesn't change when one is open.
 Every movement can turn around halfway, so toggling fast never jumps.
 
@@ -280,29 +280,27 @@ Every movement can turn around halfway, so toggling fast never jumps.
 panel is open, a click doesn't reach the neighbouring column's slice, so it never switches columns.
 With no panel open, clicking a slice still goes to that column.
 
-**Settings panel**: `SUPER + S`, or click the volume or the battery and every control drops
-down in one place (`SettingsPanel.qml`):
-- battery and time left, and the notifications button (how many; click = the history); the power profile (saver · balanced · performance)
-- Wi-Fi and Bluetooth tiles: click = on / off, ▾ = the networks / devices. Click a network
+**Settings panel**: `SUPER + S`, or click the volume or the battery (`SettingsPanel.qml`): what you
+adjust or keep an eye on, in rows like the menu's. What you only switch or start (do not disturb,
+caffeine, grayscale, layout, screenshot, record, lock, shut down …) is in the menu.
+- battery and time left; the power mode (saver · balanced · performance)
+- Wi-Fi and Bluetooth: click = the networks / devices, click the icon = on / off. Click a network
   to join it (a new one asks for its password; one that hides its name: "Hidden network…" at the
   bottom of the list), a device to connect or pair it; hover for
   disconnect / forget. `iwctl` and blueman are a button away.
-- On a cable the Wi-Fi tile becomes Ethernet, with the link speed; click = the Wi-Fi
+- On a cable the Wi-Fi row becomes Ethernet, with the link speed; click = the Wi-Fi
   networks, with Wi-Fi's on / off there.
-- do not disturb · caffeine · night light · grayscale · layout
-- sliders: volume (▾ = pick the output), microphone (▾ = pick which one), brightness, and night light (6000 K,
+- sliders: volume (click its name = pick the output), microphone (its name = pick which one), brightness, and night light (6000 K,
   barely warm, to 2000 K; dragging it turns it on). Click an icon to mute, or to turn
   night light on / off; the wheel works on all of them
 - Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
-- lock · suspend · log out · reboot · shut down (all but lock: click twice; the first click asks "Sure?")
 
-**Keyboard**: ↑ ↓ (or `j` `k`, Tab) move between rows and ← → (`h` `l`) along a row,
-with an aqua outline on what's chosen (from the first arrow press); Enter clicks it.
-On a slider ← → change it; Enter mutes (or turns night light on / off), and Space on the volume or the microphone unfolds its list.
-Esc backs out of a "Sure?" or a password first, then closes.
+**Keyboard**: ↑ ↓ (or `j` `k`, Tab) move (the highlight shows from the first arrow press). Enter
+opens a row's list, Space switches it on / off or mutes it. ← → (`h` `l`) change a slider; on the
+other rows → goes into the list and ← back out. Esc backs out of a password first, then closes.
 
 Click outside or press Esc to close. `qs ipc call settings toggle` (or
-`unfold wifi|bluetooth|output|input`) opens it from a keybind.
+`unfold mode|wifi|bluetooth|output|input`) opens it from a keybind.
 
 **Calendar**: `SUPER + D`, `calendar`, or click the clock (`CalendarPanel.qml`, `Cal.qml`):
 - a dot per event on each day; click a day for its events. Wheel = month, right-click = the
@@ -383,7 +381,7 @@ quickshell isn't running. To go back to that one for good, remove the line in `h
 `systemctl --user restart xdg-desktop-portal-hyprland`.
 
 It's QML in `quickshell/.config/quickshell/`. `Theme.qml` has every colour, size and duration;
-the shared pieces are `Button`, `Tile`, `Slider`, `Card`, `Icon`, `Label` …, `Reveal.qml`
+the shared pieces are `Button`, `PanelRow`, `Slider`, `Card`, `Icon`, `Label` …, `Reveal.qml`
 (opening and closing) and `DropPanel.qml` (the window of the panels). Quickshell
 reloads itself when you save a file; if it doesn't notice, run `scripts/bar.sh`.
 Volume, battery, workspaces and Spotify come straight from PipeWire, UPower, Hyprland
@@ -397,13 +395,13 @@ rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 What has no key of its own (the calendar, timers, the system panel, the notification history, emoji,
 templates, caffeine, night light, the bar) is found here: `SUPER + D` and its name.
 
-`SUPER + D` opens it, hanging from the bar (after Omarchy's menu). Each row opens a smaller list:
+`SUPER + D` opens it, just under the bar (after Omarchy's menu). Each row opens a smaller list:
 
 | Row | Inside |
 |---|---|
 | Apps | the ones you use most first |
 | Files | the ones you opened last first |
-| Clipboard | the history, the selected one in full under it |
+| Clipboard | the history |
 | Insert | emoji, templates |
 | Capture | screenshot, recording |
 | Toggle | night light, caffeine, do not disturb, bar, layout, grayscale |
@@ -448,12 +446,12 @@ A kind's word and a space does the same as `Tab`: `app `, `win `, `file `, `clip
 The clipboard history (`clip `) is only searched there, never in a search for everything; `Ctrl + T` moves
 a text to the templates, `Del` deletes a template. In `keys`, `Enter` does what the key does.
 
-It is always loaded and only hidden, so it opens at once. What it finds is in `Menus.qml` (`things`,
+It is always loaded and only hidden, so you can type from the first moment; it slides in like the panels. What it finds is in `Menus.qml` (`things`,
 `everything()`), how it looks in `Search.qml`.
 
 ### The lock screen
-`SUPER + Esc`, hypridle (after 3 minutes, and before sleep) and the settings panel's
-lock button all run `scripts/lock.sh`, which locks with quickshell's lock screen
+`SUPER + Esc`, hypridle (after 3 minutes, and before sleep) and the menu's
+Lock all run `scripts/lock.sh`, which locks with quickshell's lock screen
 (`Lock.qml` + `LockSurface.qml`), or with hyprlock if quickshell isn't running, is
 frozen or doesn't get the lock. The laptop doesn't go to sleep before the screen is locked.
 
@@ -534,7 +532,7 @@ Besides that, every feature has a hue of its own, for its number, icon, slider a
 | aqua | microphone, notifications, layout, apps |
 | orange | brightness, Spotify, do not disturb, the performance profile, temperature, the emoji |
 | green | battery, Wi-Fi, the power saver profile, disk |
-| red | the power buttons |
+| red | shutting down, recording |
 
 The dark shade is the resting one, the bright shade is for hover and "on". Cards are `#282828`
 at 92% with blur behind them and a quiet `#3c3836` edge; what sits on a card steps up one

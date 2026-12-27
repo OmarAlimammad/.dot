@@ -1,6 +1,5 @@
-// Fold.qml — a list that unfolds under its tile or slider in the settings
-// panel: a small header (title, buttons), an error or empty line, and the rows
-// (the children). Slides open and closed, sunk a shade into the card.
+// Fold.qml — a list that unfolds under its row in the settings panel: a small header (title, buttons), an error or empty line, and the rows
+// (the children). Slides open and closed.
 
 import QtQuick
 
@@ -13,38 +12,34 @@ Item {
   property string error: ""
   property string empty: ""            // shown instead of the rows when set
   property bool keepRows: false        // … above them, rather
-  property int gap: Theme.sp.md        // space above it, part of the slide
   property int focusIndex: -1          // the header button with keyboard focus
   default property alias rows: list.data
 
   width: parent?.width ?? 0
-  height: open ? body.implicitHeight + gap : 0
+  height: open ? body.implicitHeight : 0
   visible: height > 0
   clip: true
   // the contents keep their size, only the window onto them opens
   Behavior on height { Anim { kind: root.open ? "enter" : "exit" } }
 
-  Rectangle {
+  Item {
     id: body
-    y: root.gap
     width: parent.width
-    implicitHeight: inner.implicitHeight + 2 * Theme.sp.xs
+    implicitHeight: inner.implicitHeight + Theme.sp.sm
     height: implicitHeight
-    radius: Theme.radius
-    color: Theme.well
     opacity: root.open ? 1 : 0
     Behavior on opacity { Anim {} }
 
     Column {
       id: inner
-      y: Theme.sp.xs
       width: parent.width
 
       Item {
+        visible: root.title !== ""
         width: parent.width
         height: Theme.ctl.md
         Label {
-          x: Theme.sp.md
+          x: 50
           anchors.verticalCenter: parent.verticalCenter
           text: root.title
           color: Theme.textLow
@@ -52,7 +47,7 @@ Item {
         }
         Row {
           anchors.right: parent.right
-          anchors.rightMargin: Theme.sp.xs
+          anchors.rightMargin: Theme.sp.md
           anchors.verticalCenter: parent.verticalCenter
           spacing: Theme.sp.xs
           Repeater {
@@ -76,8 +71,8 @@ Item {
 
       Label {
         visible: root.error !== ""
-        x: Theme.sp.md
-        width: parent.width - 2 * Theme.sp.md
+        x: 50
+        width: parent.width - x - Theme.sp.md
         bottomPadding: Theme.sp.xs
         text: root.error
         wrapMode: Text.Wrap
@@ -87,8 +82,8 @@ Item {
 
       Label {
         visible: root.empty !== ""
-        x: Theme.sp.md
-        width: parent.width - 2 * Theme.sp.md
+        x: 50
+        width: parent.width - x - Theme.sp.md
         topPadding: Theme.sp.xs
         bottomPadding: Theme.sp.sm
         text: root.empty

@@ -30,9 +30,9 @@ Item {
 
   Rectangle {
     anchors.fill: parent
-    color: mouse.pressed ? Theme.controlHover
-         : root.hovered || root.focused || root.actionFocused ? Theme.control
-         : Theme.alpha(Theme.control, 0)
+    color: root.focused || root.actionFocused || mouse.pressed ? Theme.bg1
+         : root.hovered ? Theme.alpha(Theme.bg1, 0.6)
+         : Theme.alpha(Theme.bg1, 0)
     Behavior on color { CAnim {} }
   }
 
@@ -46,15 +46,15 @@ Item {
 
   Icon {
     id: iconText
-    x: Theme.sp.md
+    x: Theme.sp.md + Math.round((24 - width) / 2)      // under the row's own icon
     anchors.verticalCenter: parent.verticalCenter
     glyph: root.icon
     color: root.active ? Theme.bright(root.hue) : Theme.textMid
   }
 
   Label {
-    anchors.left: iconText.right
-    anchors.leftMargin: Theme.sp.md
+    anchors.left: parent.left
+    anchors.leftMargin: 50
     anchors.right: right.left
     anchors.rightMargin: Theme.sp.sm
     anchors.verticalCenter: parent.verticalCenter
@@ -104,6 +104,4 @@ Item {
       onClicked: root.actionClicked()
     }
   }
-
-  FocusRing { shown: root.focused }
 }

@@ -28,7 +28,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "calc.js" as Calc
-import "highlight.js" as Highlight
 import "near.js" as Near
 
 Singleton {
@@ -60,8 +59,8 @@ Singleton {
   readonly property string placeholder: kind?.title ?? "Search"
   // each scope's own colour
   readonly property color hue: Theme.bright(Theme.hue[scope] ?? Theme.aqua)
-  // list | split (a list, and the selected one in full under it) | grid
-  readonly property string shape: scope === "clipboard" || scope === "templates" ? "split"
+  // list | texts (a list of copied things: smaller letters, no icons) | grid
+  readonly property string shape: scope === "clipboard" || scope === "templates" ? "texts"
                                 : scope === "emoji" ? "grid" : "list"
 
   function toggle(name) {
@@ -95,13 +94,12 @@ Singleton {
     binds.pressed()
     settle()
     scope = ""; query = ""; emoji.found = null
-    clip.forget()
   }
   // the lists are there before the first time it opens
   Component.onCompleted: { tpl.reload(); files.reload(); binds.reload(); clip.reload() }
 
   // What a choice changes in the order (launch counts, recent emoji) waits
-  // until it's gone, or the list would jump while it fades.
+  // until it's gone, or the list would jump on its way out.
   property var later: null
   function settle() { const f = later; later = null; if (f) f() }
 
@@ -499,7 +497,7 @@ Singleton {
     ] : []).concat(Settings.powerItems.map(p => {
       const names = { lock: ["lock screen"], suspend: ["sleep"], logout: ["logout", "sign out", "exit"],
                       reboot: ["restart"], shutdown: ["shutdown", "power off", "poweroff", "turn off"] }[p.key]
-      const it = thing(p.key, p.title, p.icon, "power", names, () => Settings.power(p.key, p.cmd, false),
+      const it = thing(p.key, p.title, p.icon, "power", names, () => Settings.power(p.cmd),
                        { note: p.key === "lock" ? "SUPER Esc" : "", of: "power" })
       if (!p.confirm) return it
       const run = it.act
@@ -676,52 +674,6 @@ Singleton {
       }
     }
 
-    // The selected one in full, for the preview: its text (the first 20 KB),
-    // or the picture shrunk to fit. One at a time: moving on while it runs
-    // asks again for the latest when it's done.
-    property string textId: ""          // whose text this is
-    property string text: ""
-    property int bytes: 0               // of all of it
-    property string pictureId: ""
-    readonly property string picture: pictureId === "" ? "" : "file://" + thumbs + "/big-" + pictureId + ".png"
-    property var want: null
-    function look(it) {
-      want = it
-      if (!peek.running) start()
-    }
-    function start() {
-      if (!want || want.id === (want.picture ? pictureId : textId)) return
-      peek.asked = want.id
-      peek.command = ["bash", "-c", want.picture
-        ? 'mkdir -p "$0"; f="$0/big-$1.png"; [ -s "$f" ] || { cliphist decode "$1" | ffmpeg -v error -i - -frames:v 1 ' +
-          '-vf "scale=w=928:h=736:force_original_aspect_ratio=decrease" -y "$f.tmp.png" && mv "$f.tmp.png" "$f"; } && printf "picture\n%s\n" "$1"'
-        : 'printf "text\n%s\n%s\n" "$1" "$(cliphist decode "$1" | wc -c)"; cliphist decode "$1" | head -c 20000',
-        thumbs, want.id]
-      peek.running = true
-    }
-    // the menu is gone: neither the text nor the big pictures stay around
-    function forget() {
-      want = null
-      textId = ""; text = ""; pictureId = ""
-      Quickshell.execDetached(["bash", "-c", 'rm -f "$0"/big-*.png', thumbs])
-    }
-
-    property Process peek: Process {
-      property string asked
-      stdout: StdioCollector {
-        onStreamFinished: {
-          if (!clip.want) return
-          const m = text.match(/^(picture|text)\n(\d+)\n(?:(\d+)\n)?/)
-          if (!m) return
-          if (m[1] === "picture") { clip.pictureId = m[2]; return }
-          clip.bytes = parseInt(m[3])
-          clip.text = text.substr(m[0].length)
-          clip.textId = m[2]
-        }
-      }
-      onExited: if (clip.want && clip.want.id !== asked) clip.start()
-    }
-
     property Process decode: Process {
       // The thumbnails are written: show them.
       onExited: clip.items = clip.items.map(it =>
@@ -730,33 +682,8 @@ Singleton {
     }
   }
 
-  // ── the preview (SearchPreview.qml) of the selected row ─────────────────────
-  // The text stays until the next one is read, so moving along doesn't blink.
-  property var picked: null
-  onPickedChanged: if (picked?.clip && scope === "clipboard") clip.look(picked)
-  // a template's code in colour (highlight.js), worked out once per template
-  function coloured(it) {
-    if (it._code === undefined) it._code = Highlight.html(it.body, {
-      comment: String(Theme.gray), string: String(Theme.greenB), number: String(Theme.purpleB),
-      keyword: String(Theme.redB), type: String(Theme.yellowB), call: String(Theme.aquaB),
-      directive: String(Theme.orangeB),
-    })
-    return it._code
-  }
-  readonly property var preview: {
-    const it = picked
-    // (switching: for a moment it's still the other one's)
-    if (!it || (!it.clip && it.body === undefined)) return { text: "", code: "", picture: "", swatch: "" }
-    if (it.body !== undefined) return { text: "", code: coloured(it), picture: "", swatch: "" }
-    return {
-      swatch: it.swatch, code: "",
-      text: it.picture ? "" : clip.text,
-      picture: it.picture ? (clip.pictureId === it.id ? clip.picture : it.image) : "",
-    }
-  }
-
   // ── templates (scripts/templates.sh, ~/.local/share/templates) ────────────
-  // Only the text, no names: the preview shows it all, the row the first comment (else the first
+  // Only the text, no names: the row shows the first comment (else the first
   // line that isn't an #include / using / import), search covers it all.
   QtObject {
     id: tpl

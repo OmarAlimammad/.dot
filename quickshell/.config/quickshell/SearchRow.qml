@@ -37,8 +37,8 @@ MouseArea {
     id: mark
     visible: !row.small || !!row.item?.picture || !!row.item?.swatch
     x: Theme.sp.md
-    width: !visible ? 0 : row.small && row.item.picture ? 48 : row.small ? 16 : 24
-    height: row.small && row.item?.swatch ? 16 : 24
+    width: !visible ? 0 : row.small && row.item.picture ? 56 : row.small ? 16 : 24
+    height: row.small && row.item?.swatch ? 16 : row.small ? 32 : 24
     anchors.verticalCenter: parent.verticalCenter
     Rectangle {
       anchors.fill: parent

@@ -15,7 +15,7 @@ Singleton {
   id: root
 
   property bool open: false
-  property string section: ""        // the unfolded list: "wifi", "bluetooth", "output", "input" or ""
+  property string section: ""        // the unfolded list: "mode", "wifi", "bluetooth", "output", "input" or ""
 
   function toggle(sec) {
     if (open && (sec ?? "") === section) { open = false; return }
@@ -24,8 +24,7 @@ Singleton {
   }
   function unfold(sec) { section = section === sec ? "" : sec }
 
-  // ── power: everything but Lock asks for a second click ──────────────────
-  // (the menu shows these too: Menus.qml)
+  // ── power: the menu shows these (Menus.qml), and asks before all but Lock ─
   readonly property var powerItems: [
     { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "~/.config/hypr/scripts/lock.sh", confirm: false },
     { key: "suspend", icon: "\u{f04b2}", title: "Suspend", cmd: "systemctl suspend", confirm: true },
@@ -33,17 +32,9 @@ Singleton {
     { key: "reboot", icon: "\u{f0709}", title: "Reboot", cmd: "systemctl reboot", confirm: true },
     { key: "shutdown", icon: "\u{f0425}", title: "Shut down", cmd: "systemctl poweroff", confirm: true },
   ]
-  property string confirming: ""      // the button waiting for its second click
-  function power(key, cmd, confirm) {
-    if (confirm && confirming !== key) { confirming = key; confirmTimeout.restart(); return }
-    confirming = ""
-    open = false
-    Quickshell.execDetached(["bash", "-c", cmd])
-  }
-  Timer { id: confirmTimeout; interval: 4000; onTriggered: root.confirming = "" }
+  function power(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
 
   onOpenChanged: {
-    confirming = ""
     if (!open) { section = ""; password = ""; asking = ""; closeHidden(); return }
     Notifs.panelOpen = false
     Menus.close()

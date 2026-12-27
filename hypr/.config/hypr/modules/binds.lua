@@ -79,7 +79,7 @@ bind(mainMod .. " + D",      shell("search"), "Menu: apps, files, settings, anyt
 bind(mainMod .. " + E",      exec("ghostty -e yazi"), "File manager (yazi)")
 bind(mainMod .. " + ESCAPE", exec(scripts .. "lock.sh"), "Lock screen")
 bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss"), "Dismiss notification")
-bind(mainMod .. " + S",      exec("qs ipc call settings toggle"), "Settings panel: Wi-Fi, Bluetooth, sound, toggles, lock / power off")
+bind(mainMod .. " + S",      exec("qs ipc call settings toggle"), "Settings panel: Wi-Fi, Bluetooth, sound, brightness, power mode")
 
 bind(mainMod .. " + Q", hl.dsp.window.close(), "Close window")
 bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize (keeps the bar and gaps)")

@@ -198,7 +198,6 @@ Singleton {
   readonly property real motion: persist.reduceMotion ? 0 : 1
 
   readonly property QtObject dur: QtObject {
-    readonly property int quick: Math.round(80 * theme.motion)    // the search bar: there at once
     readonly property int hover: Math.round(120 * theme.motion)   // hover, press
     readonly property int state: Math.round(180 * theme.motion)   // a small state change
     readonly property int enter: Math.round(240 * theme.motion)   // a popup or panel coming in

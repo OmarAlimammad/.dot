@@ -1,4 +1,4 @@
-// Search.qml — the menu that hangs from the bar (what's in it: Menus.qml). A
+// Search.qml — the menu, just under the bar (what's in it: Menus.qml). A
 // few rows, each opens a list; or type, that searches everything in them.
 //
 //   ↑ ↓             move (also Ctrl + J / K, Ctrl + P / N, PgUp / PgDn)
@@ -13,8 +13,9 @@
 //   Ctrl + T        clipboard: move the text to the templates
 //   Del             templates: delete the selected one
 //
-// It is there at once: the window is always loaded, only hidden (shell.qml),
-// and nothing glides, only a short fade. The rows are a fixed set, filled with
+// It slides in from behind the bar like the panels (DropPanel.qml), and can be
+// typed into from the first moment: the window is always loaded, only hidden
+// (shell.qml). Inside, nothing glides. The rows are a fixed set, filled with
 // the results from `first` on, so typing never builds anything.
 
 import QtQuick
@@ -28,7 +29,7 @@ PanelWindow {
   required property Reveal reveal
 
   readonly property string shape: Menus.shape
-  readonly property bool split: shape === "split"
+  readonly property bool texts: shape === "texts"      // the clipboard, the templates
   readonly property bool grid: shape === "grid"
   readonly property var items: Menus.items
   readonly property var on: items[current] ?? null
@@ -41,27 +42,26 @@ PanelWindow {
   readonly property int cardW: 440       // everywhere: going in and out must not make it jump
   readonly property int head: 56
   readonly property int pad: Theme.sp.sm
-  readonly property int rowH: split ? 38 : 42
-  readonly property int most: split ? 6 : 10
-  readonly property int previewH: 188     // under the clipboard's and the templates' list
+  readonly property int rowH: 42
+  readonly property int most: 10
   readonly property int listW: cardW - 2 * pad
   readonly property int cols: 9
   readonly property int cell: 47
   readonly property int gridRows: 7
   readonly property int lines: grid ? Math.ceil(items.length / cols) : items.length
   readonly property int fits: grid ? gridRows : most         // … of those at once
-  readonly property int bodyH: split && items.length > 0 ? most * rowH + pad + previewH
-                             : grid ? gridRows * cell + pad
+  readonly property int bodyH: grid ? gridRows * cell + pad
                              : items.length > 0 ? Math.min(items.length, most) * rowH + pad
-                             : Menus.scope !== "" && Menus.query !== "" ? rowH + pad : 0      // "Nothing found"
+                             : Menus.scope !== "" ? rowH + pad : 0      // "Nothing found"
 
   screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
   anchors.top: true
-  margins.top: Toggles.bar && !Fullscreen.on(screen?.name ?? "") ? Theme.barHeight : 0
+  readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
+  readonly property int top_: (Toggles.bar && !fullscreen ? Theme.barHeight : 0) + Theme.gap
   implicitWidth: cardW
-  implicitHeight: head + Math.max(6 * 38 + previewH, 10 * 42, gridRows * cell) + pad      // one size: only the card grows
+  implicitHeight: Theme.barHeight + Theme.gap + head + Math.max(most * rowH, gridRows * cell) + pad      // one size: only the card grows
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.layer: WlrLayer.Overlay
+  WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top      // behind the bar, but over a fullscreen window
   WlrLayershell.namespace: "quickshell-search"
   WlrLayershell.keyboardFocus: reveal.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
   color: "transparent"
@@ -89,8 +89,6 @@ PanelWindow {
     first = Math.max(0, Math.min(first, lines - fits))
   }
   onCurrentChanged: { pick = 0; Menus.confirming = "" }
-  onOnChanged: if (split) Menus.picked = on
-  onSplitChanged: Menus.picked = split ? on : null
 
   function go(to) {
     if (items.length === 0) return
@@ -121,11 +119,16 @@ PanelWindow {
     if (it) Menus.choose(it.emojis ? it.emojis[i === current ? pick : 0] : it, fresh)
   }
 
+  // 0 … 1: what's under the line follows the card in a moment later
+  readonly property real follow: Math.max(0, (reveal.progress - Theme.stagger / 2) / (1 - Theme.stagger / 2))
+
+  FirstFrame { reveal: win.reveal }
+
   Rectangle {
     id: card
     width: win.cardW
     height: win.head + win.bodyH
-    opacity: win.reveal.progress
+    y: Math.round(win.top_ - (win.top_ + height) * (1 - win.reveal.progress))
     color: Theme.alpha(Theme.bg0, 0.97)
     border.width: 1
     border.color: Theme.bg2
@@ -171,7 +174,7 @@ PanelWindow {
 
       // empty: where you are; else the rest of the selected one's name
       readonly property string rest: {
-        const t = win.split || win.on?.emojis ? "" : win.on?.title ?? ""
+        const t = win.texts || win.on?.emojis ? "" : win.on?.title ?? ""
         return text !== "" && t.toLowerCase().startsWith(text.toLowerCase()) ? t.slice(text.length) : ""
       }
       Label {
@@ -224,6 +227,8 @@ PanelWindow {
       y: win.head
       width: win.listW
       height: win.bodyH
+      opacity: win.follow
+      transform: Translate { y: -Theme.rise * (1 - win.follow) }
       Repeater {
         model: 10
         SearchRow {
@@ -232,7 +237,7 @@ PanelWindow {
           y: index * win.rowH
           width: win.listW
           height: win.rowH
-          small: win.split
+          small: win.texts
           item: win.grid || index >= win.most ? null : win.items[at] ?? null
           selected: at === win.current
           pick: win.pick
@@ -255,29 +260,14 @@ PanelWindow {
       }
     }
 
-    // the selected one in full
-    Rectangle {
-      visible: win.split && win.items.length > 0
-      x: 20
-      y: win.head + win.most * win.rowH + win.pad
-      width: win.cardW - 40
-      height: 1
-      color: Theme.bg1
-    }
-    SearchPreview {
-      visible: win.split && win.items.length > 0
-      x: 20 - Theme.sp.lg
-      y: win.head + win.most * win.rowH + win.pad + 1
-      width: win.cardW - 2 * x
-      height: win.previewH - 1
-    }
-
     // emoji
     Grid {
       visible: win.grid
       x: win.pad
       y: win.head
       columns: win.cols
+      opacity: win.follow
+      transform: Translate { y: -Theme.rise * (1 - win.follow) }
       Repeater {
         model: win.grid ? win.cols * win.gridRows : 0
         EmojiCell {

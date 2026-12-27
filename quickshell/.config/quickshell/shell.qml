@@ -101,8 +101,9 @@ ShellRoot {
   Reveal {
     id: menuReveal
     open: Menus.open
-    enterDuration: Theme.dur.quick
-    exitDuration: Theme.dur.quick
+    waits: true
+    enterDuration: Theme.dur.panel
+    exitDuration: Theme.dur.panelExit
     onAliveChanged: if (!alive) Menus.gone()
   }
   // always loaded, only hidden: it has to be there the moment the key is pressed
