@@ -27,6 +27,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Services.UPower
 import "calc.js" as Calc
 import "near.js" as Near
 
@@ -40,6 +41,7 @@ Singleton {
   signal opened()                     // (again): the window starts over
 
   // home: a row of the menu, in this order; up: the list it's in otherwise
+  // words: typed with a space after it, it goes there ("power " doesn't: "power mode", "power off")
   readonly property var kinds: [
     { scope: "apps", title: "Apps", words: ["app", "apps"], glyph: "\u{f003b}", home: true },
     { scope: "files", title: "Files", words: ["file", "files"], glyph: "\u{f0214}", home: true },
@@ -49,9 +51,10 @@ Singleton {
     { scope: "templates", title: "Templates", words: ["temp", "templates"], glyph: "\u{f0169}", up: "insert" },
     { scope: "capture", title: "Capture", words: ["capture"], glyph: "\u{f0100}", home: true },
     { scope: "toggle", title: "Toggle", words: ["toggle"], glyph: "\u{f0521}", home: true },
+    { scope: "mode", title: "Power mode", words: ["mode"], glyph: "\u{f04c5}", home: true },
     { scope: "panels", title: "Panels", words: ["panel", "panels"], glyph: "\u{f0493}", home: true },
     { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], glyph: "\u{f030c}", home: true },
-    { scope: "power", title: "Power", words: ["power"], glyph: "\u{f0425}", home: true },
+    { scope: "power", title: "Power", words: [], word: "power", glyph: "\u{f0425}", home: true },
     { scope: "windows", title: "Windows", words: ["win", "windows"], glyph: "\u{f05af}" },
   ]
   readonly property var kind: kinds.find(k => k.scope === scope) ?? null
@@ -220,9 +223,9 @@ Singleton {
   }
 
   readonly property var doors: kinds.map(k => ({
-    title: k.title, glyph: k.glyph, hue: k.scope, words: k.words, note: "", rank: 5,      // something to do comes before a list
+    title: k.title, glyph: k.glyph, hue: k.scope, words: k.words, word: k.word, note: "", rank: 5,      // something to do comes before a list
     door: true, scope: k.scope, home: k.home === true, up: k.up ?? "",
-    act: () => { root.enter(k.scope, ""); return true },
+    act: () => { root.enter(k.scope, "", "", k.scope === "mode" ? Math.max(0, root.modes.findIndex(m => m.on)) : 0); return true },
   }))
   // a result says which list it's from; an open app where its window is
   function placed(it) {
@@ -467,6 +470,16 @@ Singleton {
   function flip(id, title, glyph, hue, alias, on, run) {
     return thing(id, title, glyph, hue, alias, run, { on: on, note: on ? "on" : "off", of: "toggle" })
   }
+  // the power mode (power-profiles-daemon); its list starts on the one that's on
+  readonly property var modes: [
+    { p: PowerProfile.PowerSaver, id: "saver", title: "Power saver", glyph: "\u{f032a}", alias: ["saver", "battery saver"] },
+    { p: PowerProfile.Balanced, id: "balanced", title: "Balanced", glyph: "\u{f05d1}", alias: ["power balanced"] },
+  ].concat(PowerProfiles.hasPerformanceProfile
+    ? [{ p: PowerProfile.Performance, id: "performance", title: "Performance", glyph: "\u{f04c5}", alias: ["power performance"] }] : [])
+   .map(m => {
+     const on = PowerProfiles.profile === m.p
+     return thing(m.id, m.title, m.glyph, m.id, m.alias, () => { PowerProfiles.profile = m.p }, { on: on, note: on ? "on" : "", of: "mode" })
+   })
   readonly property var things: {
     const panel = (id, title, glyph, hue, alias, run, keys) => thing(id, title, glyph, hue, alias, run, { note: keys ?? "" })
     return [
@@ -508,7 +521,7 @@ Singleton {
         return true
       }
       return it
-    }))
+    })).concat(modes)
   }
 
   // ── files and folders (scripts/files.sh) ──────────────────────────────────

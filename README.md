@@ -201,7 +201,7 @@ New columns open 95% wide.
 | `Print` | screenshot: drag a region, click a window or the desktop → `~/Pictures/Screenshots` and the clipboard; draw on it or keep it on the clipboard only from the preview card |
 | `SHIFT + Print` | record the screen; the same keys stop it → `~/Videos/Recordings` |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
-| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, power mode, Spotify, and how warm the night light is (the switches, screenshots and power off are in the menu, `SUPER + D`) |
+| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, Spotify, and how warm the night light is (the switches, the power mode, screenshots and power off are in the menu, `SUPER + D`) |
 
 Do not disturb: right-click the notifications in the bar, or `SUPER + D` → Toggle.
 
@@ -282,8 +282,7 @@ With no panel open, clicking a slice still goes to that column.
 
 **Settings panel**: `SUPER + S`, or click the volume or the battery (`SettingsPanel.qml`): what you
 adjust or keep an eye on, in rows like the menu's. What you only switch or start (do not disturb,
-caffeine, grayscale, layout, screenshot, record, lock, shut down …) is in the menu.
-- battery and time left; the power mode (saver · balanced · performance)
+caffeine, grayscale, layout, the power mode, screenshot, record, lock, shut down …) is in the menu.
 - Wi-Fi and Bluetooth: click = the networks / devices, click the icon = on / off. Click a network
   to join it (a new one asks for its password; one that hides its name: "Hidden network…" at the
   bottom of the list), a device to connect or pair it; hover for
@@ -300,7 +299,7 @@ opens a row's list, Space switches it on / off or mutes it. ← → (`h` `l`) ch
 other rows → goes into the list and ← back out. Esc backs out of a password first, then closes.
 
 Click outside or press Esc to close. `qs ipc call settings toggle` (or
-`unfold mode|wifi|bluetooth|output|input`) opens it from a keybind.
+`unfold wifi|bluetooth|output|input`) opens it from a keybind.
 
 **Calendar**: `SUPER + D`, `calendar`, or click the clock (`CalendarPanel.qml`, `Cal.qml`):
 - a dot per event on each day; click a day for its events. Wheel = month, right-click = the
@@ -405,6 +404,7 @@ templates, caffeine, night light, the bar) is found here: `SUPER + D` and its na
 | Insert | emoji, templates |
 | Capture | screenshot, recording |
 | Toggle | night light, caffeine, do not disturb, bar, layout, grayscale |
+| Power mode | power saver, balanced, performance |
 | Panels | settings, Wi-Fi, Bluetooth, sound, calendar, timer, system, notifications |
 | Keybinds | every key; `Enter` does what it does |
 | Power | lock, suspend, log out, reboot, shut down |

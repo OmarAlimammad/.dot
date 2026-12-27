@@ -1,7 +1,7 @@
 pragma Singleton
 // Settings.qml — the state behind the settings panel (SettingsPanel.qml):
 // whether it's open, which list is unfolded, brightness and Wi-Fi. Audio,
-// Bluetooth, battery and media come straight from quickshell's services in the
+// Bluetooth and media come straight from quickshell's services in the
 // panel itself; the toggles live in Toggles.qml and Notifs.qml.
 //
 // Open it from the volume / battery numbers in the bar, or
@@ -15,7 +15,7 @@ Singleton {
   id: root
 
   property bool open: false
-  property string section: ""        // the unfolded list: "mode", "wifi", "bluetooth", "output", "input" or ""
+  property string section: ""        // the unfolded list: "wifi", "bluetooth", "output", "input" or ""
 
   function toggle(sec) {
     if (open && (sec ?? "") === section) { open = false; return }

@@ -2,8 +2,6 @@
 // top-right corner (state in Settings.qml). Rows like the menu's (PanelRow.qml,
 // Slider.qml); what you only switch or start is in the menu (Menus.qml).
 //
-//   battery · time left
-//   power mode ›                         saver, balanced, performance
 //   Wi-Fi › · Bluetooth ›                the networks / devices
 //     (on a cable the first one is Ethernet, with the Wi-Fi networks in it)
 //   volume › (the outputs) · microphone › (the inputs) · brightness · night light
@@ -21,7 +19,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
-import Quickshell.Services.UPower
 import Quickshell.Bluetooth
 
 DropPanel {
@@ -44,14 +41,6 @@ DropPanel {
   // stays while the default moves from one microphone to another
   readonly property bool micShown: sourceReady || inputs.length > 0
   function isBluetooth(n) { return (n?.properties["device.api"] ?? "") === "bluez5" }
-
-  // ── battery ────────────────────────────────────────────────────────────────
-  readonly property UPowerDevice bat: Power.bat
-  readonly property int capacity: Power.capacity
-  readonly property bool charging: Power.charging
-  readonly property bool full: Power.full
-  readonly property bool plugged: Power.plugged
-  function duration(seconds) { return Power.duration(seconds) }
 
   // ── Bluetooth ──────────────────────────────────────────────────────────────
   readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
@@ -129,15 +118,6 @@ DropPanel {
   }
   function toggleMic() { if (sourceReady) source.audio.muted = !source.audio.muted }
 
-  function setMode(m) { PowerProfiles.profile = m.p; Settings.section = ""; if (navId !== "") navId = "mode" }
-
-  readonly property var modes: [
-    { p: PowerProfile.PowerSaver, icon: "\u{f032a}", label: "saver", hue: Theme.hue.saver },
-    { p: PowerProfile.Balanced, icon: "\u{f05d1}", label: "balanced", hue: Theme.hue.balanced },
-  ].concat(PowerProfiles.hasPerformanceProfile
-    ? [{ p: PowerProfile.Performance, icon: "\u{f04c5}", label: "performance", hue: Theme.hue.performance }] : [])
-  readonly property var mode: modes.find(m => m.p === PowerProfiles.profile) ?? modes[0]
-
   readonly property var wifiButtons: (wifi.available ? [
     { label: wifiOn ? "turn off" : "turn on", act: () => wifiToggle() },
   ] : []).concat([
@@ -167,11 +147,9 @@ DropPanel {
   // ── keyboard ───────────────────────────────────────────────────────────────
   // The rows top to bottom, each with how many stops it has. The highlight is
   // on (navId, navC); navId "" = not shown yet.
-  readonly property var lists: ({ mode: "mode", wifi: "wifi", bt: "bluetooth", vol: "output", mic: "input" })
+  readonly property var lists: ({ wifi: "wifi", bt: "bluetooth", vol: "output", mic: "input" })
   readonly property var navRows: {
-    const r = [{ id: "mode", n: 1 }]
-    if (Settings.section === "mode") modes.forEach((m, i) => r.push({ id: "mode:" + i, n: 1 }))
-    r.push({ id: "wifi", n: 1 })
+    const r = [{ id: "wifi", n: 1 }]
     if (Settings.section === "wifi") {
       r.push({ id: "wifibtn", n: wifiButtons.length })
       shownNets.forEach((x, i) => r.push({ id: "wifi:" + i, n: x.connected || x.known ? 2 : 1 }))
@@ -239,7 +217,6 @@ DropPanel {
     else if (id === "btbtn") btButtons[c].act()
     else if (id === "outbtn") outButtons[c].act()
     else if (id === "inbtn") inButtons[c].act()
-    else if (id.startsWith("mode:")) { const m = at(modes, "mode:"); if (m) setMode(m) }
     else if (id.startsWith("wifi:")) { const n = at(shownNets, "wifi:"); if (n) c === 0 ? Settings.connect(n) : netAction(n) }
     else if (id.startsWith("bt:")) { const d = at(shownDevs, "bt:"); if (d) c === 0 ? devClick(d) : devAction(d) }
     else if (id.startsWith("out:")) { const o = at(shownOuts, "out:"); if (o) Pipewire.preferredDefaultAudioSink = o }
@@ -307,59 +284,12 @@ DropPanel {
         y: Theme.sp.sm
         width: parent.width - 2 * Theme.sp.sm
 
-        // ── battery · power mode ───────────────────────────────────────────
-        Section {
-          host: panel
-          order: 0
-          count: 4
-          width: parent.width
-          PanelRow {
-            icon: Power.icon
-            hue: Power.critical ? Theme.crit : Power.warning ? Theme.warn : Theme.hue.battery
-            title: Power.present ? panel.capacity + "%" : "No battery"
-            note: !Power.present ? ""
-                : panel.charging ? "charging" + (panel.bat.timeToFull > 0 ? " · full in " + panel.duration(panel.bat.timeToFull) : "")
-                : panel.full ? "full"
-                : panel.plugged ? "plugged in"
-                : (panel.bat?.timeToEmpty > 0 ? panel.duration(panel.bat.timeToEmpty) + " left" : "on battery")
-                  + (panel.bat?.changeRate > 0 ? " · " + panel.bat.changeRate.toFixed(1) + " W" : "")
-          }
-          PanelRow {
-            icon: panel.mode.icon
-            hue: panel.mode.hue
-            title: "Power mode"
-            note: panel.mode.label
-            opens: true
-            unfolded: Settings.section === "mode"
-            selected: panel.nf("mode")
-            onClicked: panel.fold("mode")
-          }
-          Fold {
-            open: Settings.section === "mode"
-            Repeater {
-              model: panel.modes.length
-              SettingsRow {
-                required property int index
-                readonly property var m: panel.modes[index]
-                focused: panel.nf("mode:" + index)
-                icon: m?.icon ?? ""
-                title: m?.label ?? ""
-                active: m === panel.mode
-                hue: m?.hue ?? Theme.accentDim
-                noteIcon: active ? "\u{f012c}" : ""
-                onClicked: panel.setMode(m)
-              }
-            }
-          }
-        }
-
         // ── Wi-Fi · Bluetooth, and their lists ────────────────────────────
         Section {
           host: panel
-          order: 1
-          count: 4
+          order: 0
+          count: 3
           width: parent.width
-          PanelRule {}
           PanelRow {
             icon: panel.ethernet ? "\u{f0200}" : !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
             hue: Theme.hue.wifi
@@ -577,8 +507,8 @@ DropPanel {
         // ── sliders ────────────────────────────────────────────────────────
         Section {
           host: panel
-          order: 2
-          count: 4
+          order: 1
+          count: 3
           width: parent.width
           PanelRule {}
           Slider {
@@ -689,8 +619,8 @@ DropPanel {
         // ── Spotify ────────────────────────────────────────────────────────
         Section {
           host: panel
-          order: 3
-          count: 4
+          order: 2
+          count: 3
           width: parent.width
           visible: Media.active
           PanelRule {}
