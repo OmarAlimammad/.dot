@@ -24,6 +24,7 @@ packages=(
   upower power-profiles-daemon          # battery + power profile (bar, warning)
   pipewire-pulse wireplumber sound-theme-freedesktop pavucontrol rtkit
   iwd bluez blueman
+  keyd                                  # right Alt types c (system/etc/keyd)
   brightnessctl playerctl cava
   python htop                           # the system panel
   python-gobject                        # joining a Wi-Fi network (wifi-connect.py)
@@ -31,6 +32,7 @@ packages=(
   wl-clipboard cliphist
   gpu-screen-recorder                   # screen recording (quickshell Record.qml)
   cmake meson cpio pkgconf git          # hyprpm builds the plugins with these
+  github-cli                            # gh auth login, then git can push
   brave-bin spotify-adblock
   yazi
   libreoffice-fresh
@@ -118,9 +120,23 @@ for f in assets gtk.css gtk-dark.css; do ln -sfn "$theme/$f" "$HOME/.config/gtk-
 # zsh is the login shell (ghostty and tmux just start the login shell)
 if [ "$(getent passwd "$USER" | cut -d: -f7)" != /bin/zsh ]; then chsh -s /bin/zsh; fi
 
+# ── system settings ──────────────────────────────────────────────────────────
+# Copies, not links (they belong to root): right Alt as c (keyd), the power
+# button does nothing (logind), iwd's own DHCP, SysRq off. Logind, iwd and
+# sysctl pick them up at the next boot, so nothing drops while this runs.
+while IFS= read -r -d '' path; do
+  target=${path#system}
+  if [ -e "$target" ] && ! sudo cmp -s "$path" "$target"; then
+    mkdir -p "$backup/$(dirname "$target")"
+    sudo cat "$target" > "$backup/$target"
+    echo "copied the old $target to $backup/"
+  fi
+  sudo install -Dm644 "$path" "$target"
+done < <(find system/etc -type f -print0)
+
 # ── services ─────────────────────────────────────────────────────────────────
-# Wi-Fi (iwd), Bluetooth and power profiles
-sudo systemctl enable --now iwd bluetooth power-profiles-daemon
+# Wi-Fi (iwd), Bluetooth, power profiles and the key remap
+sudo systemctl enable --now iwd bluetooth power-profiles-daemon keyd
 
 # ── Hyprland plugins ─────────────────────────────────────────────────────────
 # Built from source by hyprpm. It asks for sudo and to trust each repo; best

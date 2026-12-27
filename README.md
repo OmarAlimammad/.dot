@@ -20,6 +20,7 @@ so editing a file here edits the live config.
 ├── spotify/    Spotify's launch flags (native Wayland)            → ~/.config/spotify-flags.conf
 ├── brave/      Brave's app entry: Intel graphics only, no freezes → ~/.local/share/applications
 ├── nvim/       neovim (not touched by the rice work)
+├── system/     settings for /etc, copied by install.sh (not a stow package)
 └── install.sh  fresh-install script: packages, stow, services, Hyprland plugins
 ```
 
@@ -651,14 +652,15 @@ noto fonts under additional packages (`noto-fonts-emoji` is what the emoji searc
 with). The script counts on all of that and only installs the rest. Then:
 
 ```sh
-git clone <this repo> ~/.dot && ~/.dot/install.sh
+git clone https://github.com/OmarAlimammad/.dot ~/.dot && ~/.dot/install.sh
 ```
 
-It installs the packages (and paru, from the AUR, if it's missing), removes kitty,
+Reboot when it's done. It installs the packages (and paru, from the AUR, if it's missing), removes kitty,
 dolphin, dunst and wofi (the Hyprland profile brings them) and mako, links every
 package with stow (anything already in the way is moved to `~/.dot-backup-<date>/`
-first), sets the GTK and Qt themes and fonts, makes zsh the login shell, enables iwd,
-Bluetooth and power profiles, and installs the Hyprland plugins with hyprpm:
+first), sets the GTK and Qt themes and fonts, makes zsh the login shell, copies
+`system/etc` to `/etc` (right Alt types c, the power button, iwd, SysRq off), enables iwd,
+Bluetooth, power profiles and keyd, and installs the Hyprland plugins with hyprpm:
 the overview and the screen zoom.
 It's safe to run again: plugins that are already there are left as they are, and a plugin that
 fails to build doesn't stop the rest.
