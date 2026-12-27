@@ -262,7 +262,8 @@ Singleton {
   }
 
   function open() {
-    Quickshell.execDetached(["xdg-open", file])
+    // as the menu opens files: a video in Brave (xdg-open knows no app for those)
+    Quickshell.execDetached([Quickshell.shellPath("scripts/files.sh"), "open", file])
     previewing = false
   }
   function remove() {

@@ -86,10 +86,16 @@ Item {
       onPositionChanged: e => { if (pressed) root.moved(at(e.x)) }
       onReleased: root.dragged(false)
       onCanceled: root.dragged(false)
+      // 5% per notch; a touchpad adds up its small deltas first
+      property real acc: 0
       onWheel: e => {
-        const step = e.angleDelta.y > 0 ? 0.05 : e.angleDelta.y < 0 ? -0.05 : 0
-        if (step !== 0) root.moved(Math.max(0, Math.min(1, root.value + step)))
+        acc += e.angleDelta.y
+        const n = Math.trunc(acc / 120)
+        if (n === 0) return
+        acc -= n * 120
+        root.moved(Math.max(0, Math.min(1, root.value + n * 0.05)))
       }
+      onExited: acc = 0
     }
   }
 

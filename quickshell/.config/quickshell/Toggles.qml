@@ -1,6 +1,7 @@
 pragma Singleton
 // Toggles.qml — what the controls drawer shows: caffeine, night light,
-// grayscale and the workspace layout. (Do not disturb lives in Notifs.qml.)
+// grayscale and the workspace layout. (Do not disturb lives in Notifs.qml;
+// only its on / off is kept here.)
 //
 // Caffeine is quickshell's own: while it is on, a tiny invisible window holds
 // a Wayland idle inhibitor (below), and hypridle simply waits: no dimming,
@@ -22,8 +23,8 @@ import Quickshell.Wayland
 Singleton {
   id: root
 
-  // Caffeine and the bar's shown / hidden survive reloads and restarts of
-  // quickshell, kept in $XDG_RUNTIME_DIR: a new login starts fresh.
+  // Caffeine, do not disturb and the bar's shown / hidden survive reloads and
+  // restarts of quickshell, kept in $XDG_RUNTIME_DIR: a new login starts fresh.
   FileView {
     path: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-toggles.json"
     blockLoading: true                // the values are there before the bar shows
@@ -32,12 +33,15 @@ Singleton {
     JsonAdapter {
       id: persist
       property bool caffeine: false
+      property bool dnd: false        // Notifs.qml's
       property bool bar: true         // the menu hides / shows it
     }
   }
   readonly property bool bar: persist.bar
   function toggleBar() { persist.bar = !persist.bar }
   readonly property bool caffeine: persist.caffeine
+  readonly property bool dnd: persist.dnd
+  function keepDnd(on) { persist.dnd = on }
   property bool night: false
   property int nightLevel: 3500      // K, the level picked last (sunset.sh keeps it)
   property bool grayscale: false
