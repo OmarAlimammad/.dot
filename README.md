@@ -343,8 +343,8 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
 
 **Notifications** pop up top-right under the bar (newest on top) and stay in the
 history: the bar shows how many (click = the history panel,
-right-click = do not disturb). The stripe on the left is the urgency (dim = low, aqua = normal,
-red = critical), the line along the bottom the time left; hovering pauses it. Click a notification for the app's own action,
+right-click = do not disturb). Only what matters has a colour: critical ones a red edge and title;
+low ones are dimmed. Two lines of the text, all of it under the mouse, which also keeps a popup from leaving. Click a notification for the app's own action,
 right-click or × to dismiss it. In the history, several from one app share a heading: click it for all of
 them, × clears them. The newest 50 are kept on disk, so they survive a restart. Do not disturb keeps everything quiet except
 critical ones (low battery). `qs ipc call notifs panel` opens the panel from a keybind.

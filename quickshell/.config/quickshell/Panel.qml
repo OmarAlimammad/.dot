@@ -2,7 +2,7 @@
 // Open it from the bell in the bar (or the settings panel, the menu, or
 // `qs ipc call notifs panel`). Click outside or press Esc to close.
 // Several from one app share a heading (NotifGroup.qml) and show only the
-// newest until you click it.
+// newest until you click it. Flat rows, like the menu's: no boxes in the box.
 
 import QtQuick
 import Quickshell
@@ -12,7 +12,7 @@ DropPanel {
 
   name: "notifications"
   cardWidth: Theme.notifWidth + 2 * Theme.sp.md
-  cardHeight: header.height + (empty ? nothing.height : list.wanted + Theme.sp.md)
+  cardHeight: header.height + (empty ? nothing.height : list.wanted + Theme.sp.sm)
   maxHeight: (screen?.height ?? 1080) * 0.75
   animateHeight: true
   onDismissed: Notifs.panelOpen = false
@@ -49,7 +49,7 @@ DropPanel {
         height: Theme.ctl.md + 2 * Theme.sp.md
 
         Row {
-          x: Theme.sp.lg
+          x: Theme.sp.sm + Theme.sp.md        // over the rows' pictures
           anchors.verticalCenter: parent.verticalCenter
           spacing: Theme.sp.sm
           Label {
@@ -68,18 +68,19 @@ DropPanel {
 
         Row {
           anchors.right: parent.right
-          anchors.rightMargin: Theme.sp.md
+          anchors.rightMargin: Theme.sp.sm
           anchors.verticalCenter: parent.verticalCenter
-          spacing: Theme.sp.sm
           Button {
-            icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
+            ghost: true
+            textColor: on ? Theme.bright(hue) : hovered ? Theme.textHi : Theme.textMid
             text: "Quiet"
             on: Notifs.dnd
             hue: Theme.hue.dnd
             onClicked: Notifs.toggleDnd()
           }
           Button {
-            icon: "\u{f0a7a}"
+            ghost: true
+            textColor: hovered ? Theme.textHi : Theme.textMid
             text: "Clear"
             enabled: !panel.empty
             onClicked: Notifs.clearAll()
@@ -126,13 +127,12 @@ DropPanel {
     ListView {
       id: list
       readonly property real wanted: contentHeight
-      x: Theme.sp.md
+      x: Theme.sp.sm
       y: header.height
-      width: Theme.notifWidth
-      height: parent.height - y - Theme.sp.md
+      width: parent.width - 2 * x
+      height: parent.height - y - Theme.sp.sm
       opacity: panel.part(1, 2)
       clip: true
-      spacing: Theme.sp.sm
       boundsBehavior: Flickable.StopAtBounds
 
       model: ScriptModel { values: panel.rows }
@@ -151,7 +151,7 @@ DropPanel {
         }
         Component {
           id: one
-          NotifCard { notif: row.modelData; popup: false }
+          NotifCard { notif: row.modelData; popup: false; grouped: Notifs.of(row.modelData?.appName).length > 1 }
         }
       }
 

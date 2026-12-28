@@ -15,7 +15,7 @@ PanelWindow {
           ?? Quickshell.screens[0]
 
   anchors { top: true; right: true }
-  margins.top: Theme.gap
+  margins.top: Theme.sp.sm
   // Over a fullscreen window the bar is hidden but keeps its space (Bar.qml):
   // ignore that space and go up to the top, as when the bar is hidden.
   readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
@@ -24,7 +24,7 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.namespace: "quickshell-notifications"
 
-  readonly property int off: Theme.notifWidth + Theme.gap     // past the edge
+  readonly property int off: Theme.notifWidth + Theme.sp.sm     // past the edge
 
   implicitWidth: off
   property real tallest: 1
@@ -45,7 +45,7 @@ PanelWindow {
     width: Theme.notifWidth
     height: win.height
     interactive: false
-    spacing: Theme.gap
+    spacing: Theme.sp.sm
     onContentHeightChanged: win.tallest = Math.max(win.tallest, contentHeight)
     onCountChanged: leaving.restart()
 

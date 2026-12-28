@@ -16,11 +16,11 @@ Item {
 
   signal toggled()
 
-  implicitHeight: Theme.ctl.sm
+  implicitHeight: Theme.ctl.md
 
   Rectangle {
     anchors.fill: parent
-    color: mouse.pressed ? Theme.controlPressed : mouse.containsMouse ? Theme.controlHover : Theme.alpha(Theme.control, 0)
+    color: mouse.pressed ? Theme.controlHover : mouse.containsMouse ? Theme.control : Theme.alpha(Theme.control, 0)
     Behavior on color { CAnim {} }
   }
   MouseArea {
@@ -32,10 +32,9 @@ Item {
   }
 
   Row {
-    x: Theme.sp.xs
+    x: Theme.sp.md                      // over the rows' pictures
     anchors.verticalCenter: parent.verticalCenter
     spacing: Theme.sp.sm
-    Chevron { anchors.verticalCenter: parent.verticalCenter; up: root.unfolded }
     Label {
       anchors.verticalCenter: parent.verticalCenter
       width: Math.min(implicitWidth, root.width - 130)
@@ -50,6 +49,7 @@ Item {
       color: Theme.textLow
       font.pixelSize: Theme.textSm
     }
+    Chevron { anchors.verticalCenter: parent.verticalCenter; up: root.unfolded }
   }
   Button {
     anchors { right: parent.right; rightMargin: Theme.sp.sm; verticalCenter: parent.verticalCenter }
