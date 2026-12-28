@@ -1,6 +1,5 @@
 // Clock.qml — "17:10". Hover = the full date and time with running seconds,
-// and the next event; click = open / close the calendar (CalendarPanel.qml),
-// right-click = the timer and stopwatch (in the menu).
+// and the next event; click = open / close the calendar (CalendarPanel.qml).
 
 import QtQuick
 import Quickshell
@@ -20,7 +19,6 @@ Module {
   hoverColor: Theme.bright(Theme.hue.clock)
 
   onClicked: Cal.toggle(false)
-  onRightClicked: Chrono.toggle()     // (while a timer rings: stops it)
 
   tipIcon: "\u{f0954}"
   tipTitle: Qt.formatDateTime(seconds.date, "dd-MMM-yyyy dddd HH:mm:ss")

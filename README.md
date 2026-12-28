@@ -265,7 +265,7 @@ Each item keeps its own colour and brightens under the mouse. Text only: there a
   A terminal goes by the program in it (from its title; tmux passes it on)
 - **Center**: the clock. While they're in use, the stopwatch
   on its left and the next timer on its right (click = their row in the menu, right-click = pause; fainter while paused). Hover the clock = the full date
-  and time with seconds, and the next event; click = the calendar, right-click = the timer and stopwatch.
+  and time with seconds, and the next event; click = the calendar.
 - **Right**: `rec` while the screen is recorded, in red, gray when paused (click = stop, right-click = pause,
   hover = how long), `2 new` (only with notifications; orange = do not disturb), the keyboard layout (click = switch),
   volume (wheel = ±1%, right-click = mute) and battery (brighter while plugged in; orange ≤ 30%, pulsing red ≤ 15%).
@@ -317,7 +317,7 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
 - it's all in `~/.local/share/calendar/events.txt`, one line per event (not in this repo, and
   not synced anywhere); the format is at the top of `calendar.js`. Deleted ones go to `trash.txt` there
 
-**Timer and stopwatch**: a list in the menu: `SUPER + D`, `timer`, or right-click the clock (`Chrono.qml`, and `clocks` in `Menus.qml`):
+**Timer and stopwatch**: a list in the menu: `SUPER + D`, `timer` (`Chrono.qml`, and `clocks` in `Menus.qml`):
 - type `10`, `1:30`, `90s` or `1h 20m`, with a name if you like (`20 pasta`), and Enter; or pick a
   length. As many at once as you want, each with its time in the list
 - when the time is up a card comes down under the clock, over fullscreen too, and on the lock

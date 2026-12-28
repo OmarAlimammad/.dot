@@ -10,7 +10,7 @@ pragma Singleton
 // The laptop doesn't suspend by itself while a timer runs or rings
 // (hypr/scripts/idle-sleep.sh asks `qs ipc call timer busy`).
 //
-// Open it with a right-click on the clock (it also stops the
+// Open it from the menu (`timer`; it also stops the
 // ringing), a click on what's next to the clock, or `qs ipc call timer toggle`.
 
 import QtQuick
@@ -20,7 +20,7 @@ import Quickshell.Io
 Singleton {
   id: root
 
-  // the clock's right-click
+  // `qs ipc call timer toggle`
   function toggle() {
     if (ringing) stopRinging()
     else if (Menus.open && Menus.scope === "timer") Menus.close()
