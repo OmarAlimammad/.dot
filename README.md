@@ -253,7 +253,8 @@ Do not disturb: right-click the notifications in the bar, or `SUPER + D` → Tog
 - The OSD, panels and notifications are slightly see-through with **blur** behind them.
 
 ### The bar (quickshell)
-The bar is solid, in gruvbox's normal background, `#282828` (`bar` in `Theme.qml`).
+The bar is solid, in gruvbox's normal background, `#282828` (`bar` in `Theme.qml`), or transparent:
+`SUPER + D`, `bar background` switches it (remembered across restarts).
 Each item keeps its own colour and brightens under the mouse. Text only: there are no icons in it.
 
 - **Left**: the workspaces
@@ -407,7 +408,7 @@ templates, caffeine, night light, the bar) is found here: `SUPER + D` and its na
 | Insert | emoji, templates |
 | Capture | screenshot, recording |
 | Timer | the timers, the stopwatch |
-| Toggle | night light, caffeine, do not disturb, bar, layout, grayscale |
+| Toggle | night light, caffeine, do not disturb, bar, bar background, layout, grayscale |
 | Power mode | power saver, balanced, performance |
 | Panels | settings, Wi-Fi, Bluetooth, sound, calendar, system, notifications |
 | Keybinds | every key; `Enter` does what it does |

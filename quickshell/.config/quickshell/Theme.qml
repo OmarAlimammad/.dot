@@ -75,7 +75,7 @@ Singleton {
   // Its edge is a quiet 2px bg1, like an unfocused window's, or a card over a
   // dark window would have no outline. What sits on a card steps up one shade
   // per level, without borders.
-  readonly property color bar: bg0                    // solid, whatever the wallpaper is
+  readonly property color bar: bg0                    // solid, or not drawn at all (barSolid, below)
   readonly property color card: alpha(bg0, 0.92)
   readonly property color cardEdge: bg1
   readonly property color well: alpha(bg0h, 0.7)     // sunk into a card (unfolded lists)
@@ -229,6 +229,10 @@ Singleton {
   function setReduceMotion(on) { persist.reduceMotion = on }
   readonly property bool reduceMotion: persist.reduceMotion
 
+  // the bar's background: solid, or none (the menu's "Bar background")
+  readonly property bool barSolid: persist.barSolid
+  function toggleBarSolid() { persist.barSolid = !persist.barSolid }
+
   FileView {
     path: Quickshell.statePath("theme.json")
     blockLoading: true
@@ -237,6 +241,7 @@ Singleton {
     JsonAdapter {
       id: persist
       property bool reduceMotion: false
+      property bool barSolid: true
     }
   }
 }

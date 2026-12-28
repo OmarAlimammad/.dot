@@ -499,6 +499,7 @@ Singleton {
       flip("caffeine", "Caffeine", "\u{f0176}", "caffeine", ["stay awake", "keep awake"], Toggles.caffeine, () => Toggles.toggleCaffeine()),
       flip("dnd", "Do not disturb", "\u{f009b}", "dnd", ["dnd", "silent", "mute notifications"], Notifs.dnd, () => Notifs.toggleDnd()),
       flip("bar", "Bar", "\u{f035c}", "layout", ["show bar", "hide bar", "top bar"], Toggles.bar, () => Toggles.toggleBar()),
+      flip("barbg", "Bar background", "\u{f0266}", "layout", ["transparent bar", "opaque bar", "solid bar"], Theme.barSolid, () => Theme.toggleBarSolid()),
       thing("layout", "Layout", "\u{f056c}", "layout", ["scrolling", "dwindle", "tiling"], () => Toggles.toggleLayout(), { note: Toggles.layout, of: "toggle" }),
       flip("gray", "Grayscale", "\u{f0301}", "grayscale", ["greyscale", "black and white"], Toggles.grayscale, () => Toggles.toggleGrayscale()),
 

@@ -8,7 +8,7 @@
 //   osd popup "<icon>  <text>" <n>  show the OSD (n = 0-100, -1 for no bar)
 //   notifs dnd / toggleDnd / setDnd <true|false> / panel / clear / dismiss / restore
 //   menu toggle <all|apps|clipboard|templates|emoji|keybinds> / close
-//   bar refresh / toggle            recheck the toggles; show / hide the bar
+//   bar refresh / toggle / background   recheck the toggles; show / hide the bar; its background on / off
 //   caffeine state / toggle / set <true|false>
 //   settings toggle / unfold <wifi|bluetooth|output|input>
 //   calendar toggle                 (CalendarPanel.qml)
@@ -239,6 +239,7 @@ ShellRoot {
     target: "bar"
     function refresh(): void { Toggles.refresh() }
     function toggle(): void { Toggles.toggleBar() }
+    function background(): void { Theme.toggleBarSolid() }
   }
 
   IpcHandler {

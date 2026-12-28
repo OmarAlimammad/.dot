@@ -94,17 +94,34 @@ PanelWindow {
     onWheel: w => w.accepted = true
   }
 
-  Card {
-    id: card
-    x: Math.round((win.width - win.edge - width) / 2) + (win.left ? win.edge : 0)
-    width: win.cardWidth
-    height: Math.min(win.cardHeight, win.room)
-    y: Math.round(win.top_ - (win.top_ + height) * (1 - win.reveal.progress))
-    clip: true
-    Behavior on height { enabled: win.animateHeight && win.reveal.progress === 1; Anim {} }
-    Behavior on width { enabled: win.reveal.progress === 1; Anim {} }
+  // With no background the bar doesn't hide the card on its way: cut it off
+  // at the bar's lower edge instead.
+  Item {
+    id: below
+    readonly property int cut: Theme.barSolid ? 0 : win.top_ - Theme.gap
+    y: cut
+    width: win.width
+    height: win.height - cut
+    clip: cut > 0
 
-    Item { id: inside; anchors.fill: parent }
+    Item {
+      y: -below.cut
+      width: win.width
+      height: win.height
+
+      Card {
+        id: card
+        x: Math.round((win.width - win.edge - width) / 2) + (win.left ? win.edge : 0)
+        width: win.cardWidth
+        height: Math.min(win.cardHeight, win.room)
+        y: Math.round(win.top_ - (win.top_ + height) * (1 - win.reveal.progress))
+        clip: true
+        Behavior on height { enabled: win.animateHeight && win.reveal.progress === 1; Anim {} }
+        Behavior on width { enabled: win.reveal.progress === 1; Anim {} }
+
+        Item { id: inside; anchors.fill: parent }
+      }
+    }
   }
 
   FirstFrame { reveal: win.reveal }

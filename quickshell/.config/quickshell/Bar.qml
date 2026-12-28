@@ -49,11 +49,13 @@ PanelWindow {
     y: -height * (1 - reveal.progress)
     opacity: reveal.progress
 
-    // the bar itself: solid, over the whole window
+    // the bar itself: solid, over the whole window (or none: the menu's "Bar background")
     Rectangle {
       width: parent.width
       height: Theme.barHeight
       color: Theme.bar
+      opacity: Theme.barSolid ? 1 : 0
+      Behavior on opacity { Anim {} }
     }
 
     Row {
