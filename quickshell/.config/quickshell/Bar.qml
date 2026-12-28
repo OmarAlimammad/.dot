@@ -26,7 +26,7 @@ PanelWindow {
   // (and the windows below take its space).
   Reveal { id: reveal; open: Toggles.bar }
   visible: reveal.alive
-  // The overlay layer, above the menus (top layer): they slide in from the
+  // The overlay layer, above the panels (top layer): they slide in from the
   // top of the screen behind the bar.
   WlrLayershell.layer: WlrLayer.Overlay
 

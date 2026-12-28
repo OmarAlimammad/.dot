@@ -274,7 +274,7 @@ Each item keeps its own colour and brightens under the mouse. Text only: there a
 Hover anything for a card with the details: one card, which glides from item to item.
 `SUPER + D`, `bar` hides the bar (and brings it back).
 
-The menu, the settings panel and the notification history slide down from behind the bar.
+The settings panel and the notification history slide down from behind the bar.
 The bar itself doesn't change when one is open.
 Every movement can turn around halfway, so toggling fast never jumps.
 
@@ -396,7 +396,7 @@ rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 What has no key of its own (the calendar, timers, the system panel, the notification history, emoji,
 templates, caffeine, night light, the bar) is found here: `SUPER + D` and its name.
 
-`SUPER + D` opens it, just under the bar (after Omarchy's menu). Each row opens a smaller list:
+`SUPER + D` opens it, in the middle of the screen (after Omarchy's menu). Each row opens a smaller list:
 
 | Row | Inside |
 |---|---|
@@ -449,7 +449,7 @@ A kind's word and a space does the same as `Tab`: `app `, `win `, `file `, `clip
 The clipboard history (`clip `) is only searched there, never in a search for everything; `Ctrl + T` moves
 a text to the templates, `Del` deletes a template. In `keys`, `Enter` does what the key does.
 
-It is always loaded and only hidden, so you can type from the first moment; it slides in like the panels. What it finds is in `Menus.qml` (`things`,
+It is always loaded and only hidden, so you can type from the first moment; it fades in where it is. What it finds is in `Menus.qml` (`things`,
 `everything()`), how it looks in `Search.qml`.
 
 ### The lock screen

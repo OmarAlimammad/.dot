@@ -1,4 +1,4 @@
-// Search.qml — the menu, just under the bar (what's in it: Menus.qml). A
+// Search.qml — the menu, in the middle of the screen (what's in it: Menus.qml). A
 // few rows, each opens a list; or type, that searches everything in them.
 //
 //   ↑ ↓             move (also Ctrl + J / K, Ctrl + P / N, PgUp / PgDn)
@@ -14,9 +14,9 @@
 //   Del             templates, timers: delete the selected one
 //   +               timers: a minute more (five, once the time is up)
 //
-// It slides in from behind the bar like the panels (DropPanel.qml), and can be
-// typed into from the first moment: the window is always loaded, only hidden
-// (shell.qml). Inside, nothing glides. The rows are a fixed set, filled with
+// It fades in where it is, growing a little, and can be typed into from the
+// first moment: the window is always loaded, only hidden (shell.qml). The whole
+// menu is centred; a shorter list ends higher, so the line you type in never moves. Inside, nothing glides. The rows are a fixed set, filled with
 // the results from `first` on, so typing never builds anything.
 
 import QtQuick
@@ -56,20 +56,19 @@ PanelWindow {
                              : Menus.scope !== "" ? rowH + pad : 0      // "Nothing found"
 
   screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
-  anchors.top: true
   readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
-  readonly property int top_: (Toggles.bar && !fullscreen ? Theme.barHeight : 0) + Theme.gap
+  // no anchors: the compositor centres it
   implicitWidth: cardW
-  implicitHeight: Theme.barHeight + Theme.gap + head + Math.max(most * rowH, gridRows * cell) + pad      // one size: only the card grows
+  implicitHeight: head + Math.max(most * rowH, gridRows * cell) + pad      // one size: only the card grows
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top      // behind the bar, but over a fullscreen window
+  WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top      // over a fullscreen window too
   WlrLayershell.namespace: "quickshell-search"
   WlrLayershell.keyboardFocus: reveal.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
   color: "transparent"
   visible: reveal.alive
   mask: reveal.open ? onCard : nothing
   Region { id: nothing }
-  Region { id: onCard; item: card }
+  Region { id: onCard; item: place }
 
   // a click anywhere else closes it (once its window is really there)
   HyprlandFocusGrab {
@@ -120,16 +119,17 @@ PanelWindow {
     if (it) Menus.choose(it.emojis ? it.emojis[i === current ? pick : 0] : it, fresh)
   }
 
-  // 0 … 1: what's under the line follows the card in a moment later
-  readonly property real follow: Math.max(0, (reveal.progress - Theme.stagger / 2) / (1 - Theme.stagger / 2))
-
   FirstFrame { reveal: win.reveal }
+
+  // where the card is, whatever size it's drawn at on its way in: takes the clicks
+  Item { id: place; width: card.width; height: card.height }
 
   Rectangle {
     id: card
     width: win.cardW
     height: win.head + win.bodyH
-    y: Math.round(win.top_ - (win.top_ + height) * (1 - win.reveal.progress))
+    opacity: win.reveal.progress
+    scale: Theme.grow + (1 - Theme.grow) * win.reveal.progress
     color: Theme.alpha(Theme.bg0, 0.97)
     border.width: 1
     border.color: Theme.bg2
@@ -229,8 +229,6 @@ PanelWindow {
       y: win.head
       width: win.listW
       height: win.bodyH
-      opacity: win.follow
-      transform: Translate { y: -Theme.rise * (1 - win.follow) }
       Repeater {
         model: win.most
         SearchRow {
@@ -269,8 +267,6 @@ PanelWindow {
       x: win.pad
       y: win.head
       columns: win.cols
-      opacity: win.follow
-      transform: Translate { y: -Theme.rise * (1 - win.follow) }
       Repeater {
         model: win.grid ? win.cols * win.gridRows : 0
         EmojiCell {
