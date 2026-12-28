@@ -34,6 +34,7 @@ packages=(
   cmake meson cpio pkgconf git          # hyprpm builds the plugins with these
   github-cli                            # gh auth login, then git can push
   brave-bin spotify-adblock
+  libatomic                             # Spotify needs it, but its package does not say so
   yazi
   libreoffice-fresh obs-studio
   stow nwg-look
