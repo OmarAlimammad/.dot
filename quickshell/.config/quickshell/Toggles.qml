@@ -1,5 +1,5 @@
 pragma Singleton
-// Toggles.qml — what the controls drawer shows: caffeine, night light,
+// Toggles.qml — the switches in the menu and the settings panel: caffeine, night light,
 // grayscale and the workspace layout. (Do not disturb lives in Notifs.qml;
 // only its on / off is kept here.)
 //

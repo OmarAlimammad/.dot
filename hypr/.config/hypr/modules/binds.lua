@@ -144,7 +144,7 @@ bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), "Move a window (drag)", { 
 bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), "Resize a window (drag)", { mouse = true })
 
 -- Screen zoom: the plugin catches SUPER + CTRL + wheel before these binds do
--- (zoom.lua). They're here so SUPER + / lists it.
+-- (zoom.lua). They're here so the menu's keybinds list them.
 if zoom_loaded() then
   bind(mainMod .. " + CTRL + mouse_up",   function() hl.plugin.macos_zoom.adjust("in") end,  "Zoom the screen in (scroll)")
   bind(mainMod .. " + CTRL + mouse_down", function() hl.plugin.macos_zoom.adjust("out") end, "Zoom the screen out (scroll)")

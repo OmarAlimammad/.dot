@@ -7,7 +7,7 @@
 --  │    aqua  #689d6a / #8ec07c   yellow #d79921 / #fabd2f     │
 --  │    orange #d65d0e / #fe8019  red #cc241d / #fb4934        │
 --  │                                                           │
---  │  SUPER + /  shows every keybind with a description.       │
+--  │  SUPER + D, "keys "  shows every keybind.                 │
 --  └───────────────────────────────────────────────────────────┘
 --
 --  Everything lives in modules/, loaded in this order.

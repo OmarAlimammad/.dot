@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Neovim (ghostty)
+Comment=Text files opened from other apps; not shown in the menu
+TryExec=nvim
+Exec=ghostty -e nvim %F
+Icon=nvim
+Terminal=false
+NoDisplay=true
+MimeType=text/plain;text/markdown;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/x-python;text/x-lua;application/json;application/x-shellscript;

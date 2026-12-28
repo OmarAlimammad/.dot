@@ -19,6 +19,7 @@ so editing a file here edits the live config.
 ├── fonts/      FiraCode Nerd Font italics                         → ~/.local/share/fonts
 ├── spotify/    Spotify's launch flags (native Wayland)            → ~/.config/spotify-flags.conf
 ├── brave/      Brave's app entry: Intel graphics only, no freezes → ~/.local/share/applications
+├── apps/       nvim in ghostty, as the app for text files          → ~/.local/share/applications
 ├── nvim/       neovim (not touched by the rice work)
 ├── system/     settings for /etc, copied by install.sh (not a stow package)
 └── install.sh  fresh-install script: packages, stow, services, Hyprland plugins
@@ -232,7 +233,7 @@ Do not disturb: right-click the notifications in the bar, or `SUPER + D` → Tog
 | `xdph.conf` | the screen sharing portal: which picker it asks with (quickshell's) |
 | `hyprlock.conf` | the fallback lock screen (clock, date, password box, keyboard layout) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10. Runs as a systemd service, so it comes back after a crash; after a change: `systemctl --user restart hypridle` |
-| `wallpaper.png` | the wallpaper: a crescent Earth on dark gray (autostart and the lock screen use it) |
+| `wallpaper.png` | the wallpaper: a ship under dark clouds (autostart and the lock screen use it) |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell's OSD); `osd.sh show` for the toggles |
 | `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
 | `scripts/sunset.sh` | night light: on / off, or `sunset.sh set <2000–6000>` for a level in K (remembered in `~/.local/state/night-light`) |
@@ -658,15 +659,13 @@ git clone https://github.com/OmarAlimammad/.dot ~/.dot && ~/.dot/install.sh
 Reboot when it's done. It installs the packages (and paru, from the AUR, if it's missing), removes kitty,
 dolphin, dunst and wofi (the Hyprland profile brings them) and mako, links every
 package with stow (anything already in the way is moved to `~/.dot-backup-<date>/`
-first), sets the GTK and Qt themes and fonts, makes zsh the login shell, copies
+first), sets the GTK and Qt themes and fonts, makes Brave the app for videos and
+music and nvim the one for text, makes zsh the login shell, copies
 `system/etc` to `/etc` (right Alt types c, the power button, iwd, SysRq off), enables iwd,
-Bluetooth, power profiles and keyd, and installs the Hyprland plugins with hyprpm:
+Bluetooth, power profiles, keyd and the weekly SSD trim, and installs the Hyprland plugins with hyprpm:
 the overview and the screen zoom.
 It's safe to run again: plugins that are already there are left as they are, and a plugin that
 fails to build doesn't stop the rest.
-
-Optional extras that the config will happily use:
-- `wl-clip-persist`: copied text survives closing the app you copied from
 
 ### Notes
 - The laptop has Intel + NVIDIA graphics. Hyprland runs on Intel, which the screen is

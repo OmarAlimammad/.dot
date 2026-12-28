@@ -29,7 +29,7 @@ packages=(
   python htop                           # the system panel
   python-gobject                        # joining a Wi-Fi network (wifi-connect.py)
   libnotify jq ffmpeg                   # ffmpeg: clipboard thumbnails, screenshot crops
-  wl-clipboard cliphist
+  wl-clipboard cliphist wl-clip-persist
   gpu-screen-recorder                   # screen recording (quickshell Record.qml)
   cmake meson cpio pkgconf git          # hyprpm builds the plugins with these
   github-cli                            # gh auth login, then git can push
@@ -65,7 +65,7 @@ done
 
 # ── dotfiles ─────────────────────────────────────────────────────────────────
 folded=(ghostty hypr nvim quickshell spotify tmux yazi zsh)  # whole folders become links
-files_only=(brave fonts gtk qt)      # only the files: these folders hold other things too
+files_only=(apps brave fonts gtk qt)      # only the files: these folders hold other things too
 
 backup="$HOME/.dot-backup-$(date +%Y%m%d-%H%M%S)"
 move_aside() {                       # move_aside <path under $HOME>
@@ -117,6 +117,14 @@ for f in assets gtk.css gtk-dark.css; do ln -sfn "$theme/$f" "$HOME/.config/gtk-
   gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 } || echo "gsettings failed (no D-Bus session?): run this script again from inside Hyprland"
 
+# What opens what (~/.config/mimeapps.list; not in the repo: programs rewrite it)
+xdg-mime default brave-browser.desktop \
+  video/{mp4,mpeg,ogg,quicktime,webm,x-matroska,x-msvideo} \
+  audio/{aac,flac,mp4,mpeg,ogg,wav,webm,x-wav}
+xdg-mime default nvim-ghostty.desktop \
+  text/{plain,markdown,x-csrc,x-chdr,x-c++src,x-c++hdr,x-python,x-lua} \
+  application/{json,x-shellscript}
+
 # zsh is the login shell (ghostty and tmux just start the login shell)
 if [ "$(getent passwd "$USER" | cut -d: -f7)" != /bin/zsh ]; then chsh -s /bin/zsh; fi
 
@@ -135,8 +143,8 @@ while IFS= read -r -d '' path; do
 done < <(find system/etc -type f -print0)
 
 # ── services ─────────────────────────────────────────────────────────────────
-# Wi-Fi (iwd), Bluetooth, power profiles and the key remap
-sudo systemctl enable --now iwd bluetooth power-profiles-daemon keyd
+# Wi-Fi (iwd), Bluetooth, power profiles, the key remap and the weekly SSD trim
+sudo systemctl enable --now iwd bluetooth power-profiles-daemon keyd fstrim.timer
 
 # ── Hyprland plugins ─────────────────────────────────────────────────────────
 # Built from source by hyprpm. It asks for sudo and to trust each repo; best

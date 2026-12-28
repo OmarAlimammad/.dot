@@ -8,6 +8,6 @@ show_symlink = true
 tab_size = 2
 
 [opener]
-play = [{ run = "mpv %s", orphan = true, for = "unix" }]
+play = [{ run = "xdg-open %s1", orphan = true, for = "unix" }] # the browser (install.sh)
 edit = [{ run = "nvim %s", block = true, for = "unix" }]
 open = [{ run = "xdg-open %s1", desc = "Open" }]
