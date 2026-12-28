@@ -203,7 +203,7 @@ New columns open 95% wide.
 | `Print` | screenshot: drag a region, click a window or the desktop → `~/Pictures/Screenshots` and the clipboard; draw on it or keep it on the clipboard only from the preview card |
 | `SHIFT + Print` | record the screen; the same keys stop it → `~/Videos/Recordings` |
 | volume, mic, brightness, media keys | change it and show an on-screen bar (they work on the lock screen too) |
-| `SUPER + S` | the settings panel: Wi-Fi, Bluetooth, sound, brightness, Spotify, and how warm the night light is (the switches, the power mode, screenshots and power off are in the menu, `SUPER + D`) |
+| `SUPER + S` | the settings panel: battery and power mode, Wi-Fi, Bluetooth, sound, brightness, Spotify, and how warm the night light is (the switches, screenshots and power off are in the menu, `SUPER + D`) |
 
 Do not disturb: right-click the notifications in the bar, or `SUPER + D` → Toggle.
 
@@ -283,13 +283,14 @@ panel is open, a click doesn't reach the neighbouring column's slice, so it neve
 With no panel open, clicking a slice still goes to that column.
 
 **Settings panel**: `SUPER + S`, or click the volume or the battery (`SettingsPanel.qml`): what you
-adjust or keep an eye on, in rows like the menu's. What you only switch or start (do not disturb,
-caffeine, grayscale, layout, the power mode, screenshot, record, lock, shut down …) is in the menu.
-- Wi-Fi and Bluetooth: click = the networks / devices, click the icon = on / off. Click a network
+adjust or keep an eye on. What you only switch or start (do not disturb,
+caffeine, grayscale, layout, screenshot, record, lock, shut down …) is in the menu.
+- the battery: how full, and how long it lasts or takes to charge; under it the power mode (`BatteryRow.qml`)
+- Wi-Fi and Bluetooth, two tiles (`LinkTile.qml`): click = the networks / devices, click the icon = on / off. Click a network
   to join it (a new one asks for its password; one that hides its name: "Hidden network…" at the
   bottom of the list), a device to connect or pair it; hover for
   disconnect / forget. `iwctl` and blueman are a button away.
-- On a cable the Wi-Fi row becomes Ethernet, with the link speed; click = the Wi-Fi
+- On a cable the Wi-Fi tile becomes Ethernet, with the link speed; click = the Wi-Fi
   networks, with Wi-Fi's on / off there.
 - sliders: volume (click its name = pick the output), microphone (its name = pick which one), brightness, and night light (6000 K,
   barely warm, to 2000 K; dragging it turns it on). Click an icon to mute, or to turn
@@ -297,8 +298,8 @@ caffeine, grayscale, layout, the power mode, screenshot, record, lock, shut down
 - Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
 
 **Keyboard**: ↑ ↓ (or `j` `k`, Tab) move (the highlight shows from the first arrow press). Enter
-opens a row's list, Space switches it on / off or mutes it. ← → (`h` `l`) change a slider; on the
-other rows → goes into the list and ← back out. Esc backs out of a password first, then closes.
+opens a row's list or picks a power mode, Space switches it on / off or mutes it. ← → (`h` `l`) change a
+slider or go along the modes and the tiles; in a list ← goes back out. Esc backs out of a password first, then closes.
 
 Click outside or press Esc to close. `qs ipc call settings toggle` (or
 `unfold wifi|bluetooth|output|input`) opens it from a keybind.

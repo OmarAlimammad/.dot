@@ -1,4 +1,4 @@
-// PanelRow.qml — a row of the settings panel, drawn like the menu's
+// PanelRow.qml — a row of the settings panel (Slider.qml), drawn like the menu's
 // (SearchRow.qml): a coloured icon, a name, a gray word on the right, and ›
 // when it opens a list under it (it turns down while that's open). A click on
 // the row opens the list; one on the icon switches the thing on / off, or

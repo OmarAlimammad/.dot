@@ -21,12 +21,13 @@ PanelRow {
   on: !muted
   iconActs: true
   note: label
+  implicitHeight: 38
   noteEdge: 32                         // the numbers stand under each other
 
   Item {
     id: bar
     x: 162
-    width: root.width - x - 88
+    width: root.width - x - 82
     height: parent.height
 
     Rectangle {

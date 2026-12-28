@@ -1,18 +1,19 @@
 // SettingsPanel.qml — what you adjust or keep an eye on, dropping down in the
-// top-right corner (state in Settings.qml). Rows like the menu's (PanelRow.qml,
-// Slider.qml); what you only switch or start is in the menu (Menus.qml).
+// top-right corner (state in Settings.qml). What you only switch or start is in
+// the menu (Menus.qml).
 //
-//   Wi-Fi › · Bluetooth ›                the networks / devices
+//   the battery, and the power modes     (BatteryRow.qml)
+//   Wi-Fi › | Bluetooth ›                the networks / devices (LinkTile.qml)
 //     (on a cable the first one is Ethernet, with the Wi-Fi networks in it)
 //   volume › (the outputs) · microphone › (the inputs) · brightness · night light
 //   Spotify: cover, track, controls, seek bar, cava bars behind (MediaCard.qml)
 //
-// A click on a row unfolds its list; one on its icon switches it on / off, or
+// A click on a tile or a row unfolds its list; one on its icon switches it on / off, or
 // mutes it. Click outside or press Esc to close.
 //
 // Keyboard: ↑ ↓ (or j k, Tab) move. Enter unfolds a row's list, Space switches
-// it on / off or mutes it. ← → (h l) change a slider; on the other rows → goes
-// into the list, and ← back out of it.
+// it on / off or mutes it. ← → (h l) change a slider, or go along the modes and
+// the tiles; in a list ← goes back out of it.
 
 import QtQuick
 import Quickshell
@@ -25,7 +26,7 @@ DropPanel {
   id: panel
 
   name: "settings"
-  cardWidth: 440                       // the menu's
+  cardWidth: 400
   cardHeight: col.implicitHeight + 2 * Theme.sp.sm
   onDismissed: Settings.open = false
 
@@ -149,13 +150,12 @@ DropPanel {
   // on (navId, navC); navId "" = not shown yet.
   readonly property var lists: ({ wifi: "wifi", bt: "bluetooth", vol: "output", mic: "input" })
   readonly property var navRows: {
-    const r = [{ id: "wifi", n: 1 }]
+    const r = [{ id: "mode", n: Menus.modes.length }, { id: "links", n: 2 }]      // links: Wi-Fi, Bluetooth
     if (Settings.section === "wifi") {
       r.push({ id: "wifibtn", n: wifiButtons.length })
       shownNets.forEach((x, i) => r.push({ id: "wifi:" + i, n: x.connected || x.known ? 2 : 1 }))
       if (wifiOn) r.push({ id: "hidden", n: 1 })
     }
-    r.push({ id: "bt", n: 1 })
     if (Settings.section === "bluetooth") {
       r.push({ id: "btbtn", n: btButtons.length })
       shownDevs.forEach((d, i) => r.push({ id: "bt:" + i, n: d.connected || d.paired ? 2 : 1 }))
@@ -180,11 +180,12 @@ DropPanel {
   function nf(id, c) { return navId === id && navC === (c ?? 0) }
 
   function moveRow(d) {
-    if (navId === "") { navId = navRows[d > 0 ? 0 : navRows.length - 1].id; navC = 0; return }
+    if (navId === "") { navId = navRows[d > 0 ? 0 : navRows.length - 1].id; navC = d > 0 ? Math.max(0, Menus.modes.findIndex(m => m.on)) : 0; return }
     let i = navRows.findIndex(r => r.id === navId)
     i = Math.max(0, Math.min(navRows.length - 1, (i < 0 ? 0 : i) + d))
     navId = navRows[i].id
-    navC = Math.min(navC, navRows[i].n - 1)
+    navC = navId === "mode" ? Math.max(0, Menus.modes.findIndex(m => m.on))
+         : navId === "links" ? (Settings.section === "bluetooth" ? 1 : 0) : Math.min(navC, navRows[i].n - 1)
   }
   function side(d) {
     const row = navRows.find(r => r.id === navId)
@@ -193,25 +194,27 @@ DropPanel {
     else if (row.id === "mic") setMic((sourceReady ? source.audio.volume : 0) + d * 0.05)
     else if (row.id === "bright") Settings.setBrightness(Settings.brightness + d * 5)
     else if (row.id === "night") Toggles.setNightWarmth(Toggles.nightWarmth + d * 0.05)
-    else if (lists[row.id]) {
-      if (d < 0) { if (Settings.section === lists[row.id]) Settings.section = "" }
-      else if (Settings.section === lists[row.id]) moveRow(1)
-      else Settings.section = lists[row.id]
-    }
-    else if (d < 0 && navC === 0 && row.id !== "media") {      // out of a list
-      navId = rowOf(Settings.section)
+    else if (d < 0 && navC === 0 && !["media", "mode", "links"].includes(row.id)) {      // out of a list
+      stand(Settings.section)
       Settings.section = ""
     }
     else navC = Math.max(0, Math.min(row.n - 1, navC + d))
   }
-  function fold(id) { if (navId !== "") { navId = id; navC = 0 } Settings.unfold(lists[id]) }      // a click on its row
-  function rowOf(section) { return Object.keys(lists).find(k => lists[k] === section) ?? "" }
+  function fold(id) { if (navId !== "") stand(lists[id]); Settings.unfold(lists[id]) }      // a click on its row
+  // the keyboard on the row (or the tile) a list belongs to
+  function stand(section) {
+    const id = Object.keys(lists).find(k => lists[k] === section) ?? ""
+    const tile = ["wifi", "bt"].indexOf(id)
+    navId = tile >= 0 ? "links" : id
+    navC = Math.max(0, tile)
+  }
   function activate(space) {
-    const id = navId, c = navC
+    const c = navC, id = navId === "links" ? ["wifi", "bt"][c] : navId
     const at = (list, prefix) => list[parseInt(id.slice(prefix.length))]
     const flip = { wifi: wifiToggle, bt: btToggle, vol: toggleMute, mic: toggleMic, night: () => Toggles.toggleNight() }[id]
     if (flip && (space || !lists[id])) flip()
     else if (lists[id]) Settings.unfold(lists[id])
+    else if (id === "mode") Menus.modes[c]?.act()
     else if (id === "wifibtn") wifiButtons[c].act()
     else if (id === "hidden") hiddenClick()
     else if (id === "btbtn") btButtons[c].act()
@@ -244,7 +247,7 @@ DropPanel {
     function onOpenChanged() { if (Settings.open) { Qt.callLater(panel.start); keys.forceActiveFocus() } }
   }
   // opened at one of its lists (from the menu): the keyboard is there already
-  function start() { navId = rowOf(Settings.section); navC = 0 }
+  function start() { stand(Settings.section) }
   Component.onCompleted: Qt.callLater(start)
 
   // ───────────────────────────────────────────────────────────────────────────
@@ -283,31 +286,62 @@ DropPanel {
         x: Theme.sp.sm
         y: Theme.sp.sm
         width: parent.width - 2 * Theme.sp.sm
+        spacing: Theme.sp.sm
+
+        // ── the battery and the power mode ────────────────────────────────
+        Section {
+          host: panel
+          order: 0
+          count: 4
+          width: parent.width
+          BatteryRow { focusIndex: panel.navId === "mode" ? panel.navC : -1 }
+        }
 
         // ── Wi-Fi · Bluetooth, and their lists ────────────────────────────
         Section {
           host: panel
-          order: 0
-          count: 3
+          order: 1
+          count: 4
           width: parent.width
-          PanelRow {
-            icon: panel.ethernet ? "\u{f0200}" : !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
-            hue: Theme.hue.wifi
-            on: panel.ethernet !== null || panel.wifiOn
-            title: panel.ethernet ? "Ethernet" : "Wi-Fi"
-            note: !Settings.wifiReady ? "checking…"
-                : panel.ethernet ? panel.linkSpeed(panel.ethernet.speed) || "connected"
-                : !panel.wifi.available ? "no Wi-Fi device"
-                : !panel.wifi.powered ? "off"
-                : Settings.busy !== "" ? "connecting…"
-                : panel.wifiNow ? panel.wifiNow.name
-                : panel.wifi.state === "connecting" ? "connecting…" : "not connected"
-            opens: true
-            unfolded: Settings.section === "wifi"
-            iconActs: panel.ethernet === null && panel.wifi.available      // no switching a cable off
-            selected: panel.nf("wifi")
-            onClicked: panel.fold("wifi")
-            onIconClicked: panel.wifiToggle()
+
+          Row {
+            width: parent.width
+            spacing: Theme.sp.xs
+            LinkTile {
+              width: (parent.width - parent.spacing) / 2
+              icon: panel.ethernet ? "\u{f0200}" : !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
+              hue: Theme.hue.wifi
+              on: panel.ethernet !== null || panel.wifiOn
+              title: panel.ethernet ? "Ethernet" : "Wi-Fi"
+              note: !Settings.wifiReady ? "checking…"
+                  : panel.ethernet ? panel.linkSpeed(panel.ethernet.speed) || "connected"
+                  : !panel.wifi.available ? "no Wi-Fi device"
+                  : !panel.wifi.powered ? "off"
+                  : Settings.busy !== "" ? "connecting…"
+                  : panel.wifiNow ? panel.wifiNow.name
+                  : panel.wifi.state === "connecting" ? "connecting…" : "not connected"
+              unfolded: Settings.section === "wifi"
+              iconActs: panel.ethernet === null && panel.wifi.available      // no switching a cable off
+              focused: panel.nf("links", 0)
+              onClicked: panel.fold("wifi")
+              onIconClicked: panel.wifiToggle()
+            }
+            LinkTile {
+              width: (parent.width - parent.spacing) / 2
+              icon: panel.btOn ? (panel.btConnected.length > 0 ? "\u{f00b1}" : "\u{f00af}") : "\u{f00b2}"
+              hue: Theme.hue.bluetooth
+              on: panel.btOn
+              title: "Bluetooth"
+              note: !panel.adapter ? "no adapter"
+                  : !panel.btOn ? "off"
+                  : panel.btConnected.length === 0 ? "on"
+                  : panel.btConnected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ")
+              unfolded: Settings.section === "bluetooth"
+              iconActs: panel.adapter !== null
+              focused: panel.nf("links", 1)
+              onClicked: panel.fold("bt")
+              onIconClicked: panel.btToggle()
+            }
           }
 
           // the Wi-Fi networks
@@ -445,23 +479,6 @@ DropPanel {
             }
           }
 
-          PanelRow {
-            icon: panel.btOn ? (panel.btConnected.length > 0 ? "\u{f00b1}" : "\u{f00af}") : "\u{f00b2}"
-            hue: Theme.hue.bluetooth
-            on: panel.btOn
-            title: "Bluetooth"
-            note: !panel.adapter ? "no adapter"
-                : !panel.btOn ? "off"
-                : panel.btConnected.length === 0 ? "on"
-                : panel.btConnected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ")
-            opens: true
-            unfolded: Settings.section === "bluetooth"
-            iconActs: panel.adapter !== null
-            selected: panel.nf("bt")
-            onClicked: panel.fold("bt")
-            onIconClicked: panel.btToggle()
-          }
-
           // the Bluetooth devices
           Fold {
             open: Settings.section === "bluetooth"
@@ -507,10 +524,9 @@ DropPanel {
         // ── sliders ────────────────────────────────────────────────────────
         Section {
           host: panel
-          order: 1
-          count: 3
+          order: 2
+          count: 4
           width: parent.width
-          PanelRule {}
           Slider {
             readonly property int pct: panel.sinkReady ? Math.round(panel.sink.audio.volume * 100) : 0
             icon: muted ? "\u{f075f}"
@@ -619,16 +635,14 @@ DropPanel {
         // ── Spotify ────────────────────────────────────────────────────────
         Section {
           host: panel
-          order: 2
-          count: 3
+          order: 3
+          count: 4
           width: parent.width
           visible: Media.active
-          PanelRule {}
           MediaCard {
             id: media
             width: parent.width
             bars: panel.bars
-            color: "transparent"
             focusIndex: panel.navId === "media" ? panel.navC : -1
           }
         }
