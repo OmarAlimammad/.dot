@@ -254,7 +254,7 @@ Singleton {
     const q = text.toLowerCase()
     const out = []
 
-    const web = q.match(/^(?:web|google)\s+(\S.*)$/)
+    const web = q.match(/^(?:web|brave)\s+(\S.*)$/)
     if (web) return [webRow(text.slice(text.length - web[1].length))]
 
     const sum = Calc.sum(q)
@@ -322,7 +322,7 @@ Singleton {
   }
   // in your browser, and you with it: it opens a tab wherever its window is
   function web(text) {
-    Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(text)])
+    Quickshell.execDetached(["xdg-open", "https://search.brave.com/search?q=" + encodeURIComponent(text)])
     toBrowser()
   }
   function toBrowser() {
