@@ -408,8 +408,7 @@ templates, caffeine, night light, the bar) is found here: `SUPER + D` and its na
 | Insert | emoji, templates |
 | Capture | screenshot, recording |
 | Timer | the timers, the stopwatch |
-| Toggle | night light, caffeine, do not disturb, bar, bar background, layout, grayscale |
-| Power mode | power saver, balanced, performance |
+| Toggle | night light, caffeine, do not disturb, bar, bar background, layout, grayscale, power mode (power saver, balanced, performance) |
 | Panels | settings, Wi-Fi, Bluetooth, sound, calendar, system, notifications |
 | Keybinds | every key; `Enter` does what it does |
 | Power | lock, suspend, log out, reboot, shut down |

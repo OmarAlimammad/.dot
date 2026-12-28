@@ -54,7 +54,7 @@ Singleton {
     { scope: "capture", title: "Capture", words: ["capture"], glyph: "\u{f0100}", home: true },
     { scope: "timer", title: "Timer", words: ["timer", "timers"], alias: ["countdown"], glyph: "\u{f051b}", home: true },
     { scope: "toggle", title: "Toggle", words: ["toggle"], glyph: "\u{f0521}", home: true },
-    { scope: "mode", title: "Power mode", words: ["mode"], glyph: "\u{f04c5}", home: true },
+    { scope: "mode", title: "Power mode", words: ["mode"], glyph: "\u{f04c5}", up: "toggle" },
     { scope: "panels", title: "Panels", words: ["panel", "panels"], glyph: "\u{f0493}", home: true },
     { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], glyph: "\u{f030c}", home: true },
     { scope: "power", title: "Power", words: [], word: "power", glyph: "\u{f0425}", home: true },
@@ -135,7 +135,10 @@ Singleton {
     enter(to, word, "", word !== "" ? 0 : Math.max(0, inside(to).findIndex(d => d.scope === was)))
     plain = word !== ""
   }
-  function inside(to) { return doors.filter(d => to === "" ? d.home : d.up === to) }
+  // what's in a list, the lists in it last
+  function inside(to) {
+    return to === "" ? doors.filter(d => d.home) : things.filter(t => t.of === to).concat(doors.filter(d => d.up === to))
+  }
   onQueryChanged: {
     confirming = ""
     if (scope === "emoji") emoji.search(query.trim())
@@ -212,9 +215,8 @@ Singleton {
               : scope === "clipboard" ? clip.items
               : scope === "templates" ? tpl.items
               : scope === "keybinds" ? binds.items
-              : scope === "insert" ? inside(scope)
               : scope === "timer" ? clocks
-              : things.filter(t => t.of === scope)
+              : inside(scope)
     if (q === "") return all.filter(it => !it.junk)
     // a time: that's a new one
     const timer = scope === "timer" ? timerFor(text) : null

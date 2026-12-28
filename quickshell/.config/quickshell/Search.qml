@@ -44,7 +44,7 @@ PanelWindow {
   readonly property int head: 56
   readonly property int pad: Theme.sp.sm
   readonly property int rowH: 42
-  readonly property int most: 11         // the menu itself has that many
+  readonly property int most: 10         // the menu itself has that many
   readonly property int listW: cardW - 2 * pad
   readonly property int cols: 9
   readonly property int cell: 47
