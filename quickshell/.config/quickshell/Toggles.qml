@@ -34,6 +34,7 @@ Singleton {
       id: persist
       property bool caffeine: false
       property bool dnd: false        // Notifs.qml's
+      property bool contestDnd: false // Contest.qml turned it on, and turns it off again
       property bool bar: true         // the menu hides / shows it
     }
   }
@@ -42,6 +43,8 @@ Singleton {
   readonly property bool caffeine: persist.caffeine
   readonly property bool dnd: persist.dnd
   function keepDnd(on) { persist.dnd = on }
+  readonly property bool contestDnd: persist.contestDnd
+  function keepContestDnd(on) { persist.contestDnd = on }
   property bool night: false
   property int nightLevel: 3500      // K, the level picked last (sunset.sh keeps it)
   property bool grayscale: false

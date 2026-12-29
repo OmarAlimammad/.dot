@@ -54,6 +54,7 @@ Singleton {
     { scope: "capture", title: "Capture", words: ["capture"], glyph: "\u{f0100}", home: true },
     { scope: "timer", title: "Timer", words: ["timer", "timers"], alias: ["countdown"], glyph: "\u{f051b}", home: true },
     { scope: "toggle", title: "Toggle", words: ["toggle"], glyph: "\u{f0521}", home: true },
+    { scope: "contest", title: "Contest", words: ["contest"], alias: ["contest mode", "block sites", "focus"], glyph: "\u{f0538}", up: "toggle" },
     { scope: "mode", title: "Power mode", words: ["mode"], glyph: "\u{f04c5}", up: "toggle" },
     { scope: "panels", title: "Panels", words: ["panel", "panels"], glyph: "\u{f0493}", home: true },
     { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], glyph: "\u{f030c}", home: true },
@@ -216,7 +217,9 @@ Singleton {
               : scope === "templates" ? tpl.items
               : scope === "keybinds" ? binds.items
               : scope === "timer" ? clocks
+              : scope === "contest" ? contests
               : inside(scope)
+    if (scope === "contest") return Contest.active || q === "" ? all : contestFor(Contest.parse(text))
     if (q === "") return all.filter(it => !it.junk)
     // a time: that's a new one
     const timer = scope === "timer" ? timerFor(text) : null
@@ -590,6 +593,29 @@ Singleton {
     return Math.max(0, clocks.findIndex(it => watch || (!t && Chrono.used) ? it.watch : it.timer && it.timer === t))
   }
   function showTimers(watch, id) { enter("timer", "", "", clockAt(watch, id)) }
+
+  // ── a contest (Contest.qml) ───────────────────────────────────────────────
+  // Enter twice: nothing ends it before its time.
+  function contestFor(min) {
+    if (min === 0) return []
+    if (min > Contest.longest)
+      return [{ title: "6 hours at most", glyph: "\u{f0538}", hue: "contest", note: "", of: "contest", act: () => true }]
+    const key = "contest:" + min, words = Chrono.words(min * 60000)
+    return [{
+      key: key, title: words, ask: words + ", no way out", glyph: "\u{f0538}", hue: "contest", note: "ends " + Contest.endsAt(min), of: "contest",
+      act: () => {
+        if (root.confirming !== key) { root.confirming = key; return true }
+        root.confirming = ""
+        Contest.start(min)
+        return false
+      },
+    }]
+  }
+  // (`open`: when they'd end is worked out again each time)
+  readonly property var contests: !open ? [] : Contest.active
+    ? [{ title: "Contest until " + Qt.formatTime(new Date(Contest.end), "HH:mm"), glyph: "\u{f0538}", hue: "contest", of: "contest", on: true,
+         live: () => Contest.shown, act: () => true }]
+    : [].concat(...[60, 120, 150, 300].map(m => root.contestFor(m)))
 
   // ── files and folders (scripts/files.sh) ──────────────────────────────────
   QtObject {

@@ -106,6 +106,7 @@ Singleton {
     readonly property color clock: theme.purple
     readonly property color timer: theme.orange
     readonly property color stopwatch: theme.blue
+    readonly property color contest: theme.yellow
     readonly property color columns: theme.fg0
     readonly property color volume: theme.yellow
     readonly property color mic: theme.aqua

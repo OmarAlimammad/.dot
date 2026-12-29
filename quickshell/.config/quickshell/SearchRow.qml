@@ -68,7 +68,7 @@ MouseArea {
     visible: row.emojis.length === 0
     anchors { left: mark.right; leftMargin: mark.visible ? 14 : 0; right: note.left; rightMargin: Theme.sp.md }
     anchors.verticalCenter: parent.verticalCenter
-    text: row.asking ? row.item.title + "? Enter again" : row.item?.title ?? ""
+    text: row.asking ? (row.item.ask ?? row.item.title) + "? Enter again" : row.item?.title ?? ""
     color: row.asking ? Theme.crit : row.selected ? Theme.textHi : Theme.textBody
     font.pixelSize: row.small ? Theme.textMd : 15
   }

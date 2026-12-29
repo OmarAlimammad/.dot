@@ -265,7 +265,7 @@ Each item keeps its own colour and brightens under the mouse. Text only: there a
   (`Columns.qml`, `Cols.qml`).
   A terminal goes by the program in it (from its title; tmux passes it on)
 - **Center**: the clock. While they're in use, the stopwatch
-  on its left and the next timer on its right (click = their row in the menu, right-click = pause; fainter while paused). Hover the clock = the full date
+  on its left, a contest and the next timer on its right (click = their row in the menu, right-click = pause; fainter while paused). Hover the clock = the full date
   and time with seconds, and the next event; click = the calendar.
 - **Right**: `rec` while the screen is recorded, in red, gray when paused (click = stop, right-click = pause,
   hover = how long), `2 new` (only with notifications; orange = do not disturb), the keyboard layout (click = switch),
@@ -394,6 +394,15 @@ Everything is quickshell now: the bar, OSD, notifications, the lock screen, the 
 rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 (tag `pre-cleanup` has them).
 
+**Contest mode**: `SUPER + D`, `contest 2h 30m` (or `2:30`, or `150` minutes; 6 hours at most), and Enter
+twice (`Contest.qml`, `ContestBar.qml`, and `contests` in `Menus.qml`):
+- until the time is up the whole computer only reaches Codeforces, QOJ and cp-algorithms. sudo and
+  every other way to admin rights are paused too, and do not disturb is on
+- **nothing ends it early**, a reboot doesn't either. Log in to the judges first, and finish what runs as root
+- what's left is next to the clock; hover it for when it ends
+- the part that blocks is a system service that isn't in this repo, so a fresh install doesn't
+  have it: the menu says so then
+
 ### The menu
 What has no key of its own (the calendar, timers, the system panel, the notification history, emoji,
 templates, caffeine, night light, the bar) is found here: `SUPER + D` and its name.
@@ -408,7 +417,7 @@ templates, caffeine, night light, the bar) is found here: `SUPER + D` and its na
 | Insert | emoji, templates |
 | Capture | screenshot, recording |
 | Timer | the timers, the stopwatch |
-| Toggle | night light, caffeine, do not disturb, bar, bar background, layout, grayscale, power mode (power saver, balanced, performance) |
+| Toggle | contest mode, night light, caffeine, do not disturb, bar, bar background, layout, grayscale, power mode (power saver, balanced, performance) |
 | Panels | settings, Wi-Fi, Bluetooth, sound, calendar, system, notifications |
 | Keybinds | every key; `Enter` does what it does |
 | Power | lock, suspend, log out, reboot, shut down |
@@ -531,7 +540,7 @@ Besides that, every feature has a hue of its own, for its number, icon, slider a
 | Hue | Features |
 |---|---|
 | purple | clock, night light, memory, the templates |
-| yellow | volume, caffeine, the clipboard |
+| yellow | volume, caffeine, the clipboard, contest mode |
 | blue | Bluetooth, the balanced profile, processor, the keybinds |
 | aqua | microphone, notifications, layout, apps |
 | orange | brightness, Spotify, do not disturb, the performance profile, temperature, the emoji |

@@ -169,8 +169,8 @@ ShellRoot {
     function toggle(): void { Chrono.toggle() }
     function start(text: string): bool { return Chrono.start(text) }
     function stop(): void { Chrono.stopRinging() }
-    // running or ringing: idle-sleep.sh waits with suspending
-    function busy(): bool { return Chrono.busy }
+    // running or ringing, or a contest: idle-sleep.sh waits with suspending
+    function busy(): bool { return Chrono.busy || Contest.active }
   }
 
   // screenshots: the frozen screen to pick from (one per monitor), then the

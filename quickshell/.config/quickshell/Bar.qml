@@ -1,7 +1,7 @@
 // Bar.qml — the top bar:
 //   left:   the workspaces, the window you're in
-//   center: the clock; on its left the stopwatch, on its right the timer, while
-//           they're in use
+//   center: the clock; on its left the stopwatch, on its right the contest and the
+//           timer, while they're in use
 //   right:  "rec" while the screen is recorded, new notifications, the keyboard layout, volume, battery
 //           (these two open the settings panel; Wi-Fi is in there)
 //
@@ -73,7 +73,8 @@ PanelWindow {
       id: clock
       anchors.horizontalCenter: parent.horizontalCenter
     }
-    ChronoBar { anchors { left: clock.right; leftMargin: Theme.sp.xs } }
+    ContestBar { id: contest; anchors { left: clock.right; leftMargin: width > 0 ? Theme.sp.xs : 0 } }
+    ChronoBar { anchors { left: contest.right; leftMargin: Theme.sp.xs } }
 
     Row {
       anchors.right: parent.right

@@ -254,6 +254,7 @@ PanelWindow {
         verticalAlignment: Text.AlignVCenter
         text: Menus.scope === "files" && Menus.query.trim().length < 4 ? "No file of yours so far: keep typing"
             : Menus.scope === "timer" ? "A time first: 10, 1:30, 20 pasta"
+            : Menus.scope === "contest" ? "How long: 2h 30m, 2:30 or 150, 6 hours at most"
             : Menus.query !== "" ? "Nothing found"
             : Menus.scope === "templates" ? "None yet: Ctrl + T on a text in the clipboard" : "Nothing here"
         width: win.listW - 2 * Theme.sp.md
