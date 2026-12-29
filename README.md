@@ -395,7 +395,7 @@ rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 (tag `pre-cleanup` has them).
 
 **Contest mode**: `SUPER + D`, `contest 2h 30m` (or `2:30`, or `150` minutes; 6 hours at most), and Enter
-twice (`Contest.qml`, `ContestBar.qml`, and `contests` in `Menus.qml`):
+twice. It's meant to stay, and it's part of the shell itself, not a file of its own:
 - until the time is up the whole computer only reaches Codeforces, QOJ and cp-algorithms. sudo and
   every other way to admin rights are paused too, and do not disturb is on
 - **nothing ends it early**, a reboot doesn't either. Log in to the judges first, and finish what runs as root

@@ -73,7 +73,7 @@ PanelWindow {
       id: clock
       anchors.horizontalCenter: parent.horizontalCenter
     }
-    ContestBar { id: contest; anchors { left: clock.right; leftMargin: width > 0 ? Theme.sp.xs : 0 } }
+    ChronoBar { id: contest; contest: true; anchors { left: clock.right; leftMargin: width > 0 ? Theme.sp.xs : 0 } }
     ChronoBar { anchors { left: contest.right; leftMargin: Theme.sp.xs } }
 
     Row {

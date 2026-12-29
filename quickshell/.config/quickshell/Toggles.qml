@@ -34,7 +34,7 @@ Singleton {
       id: persist
       property bool caffeine: false
       property bool dnd: false        // Notifs.qml's
-      property bool contestDnd: false // Contest.qml turned it on, and turns it off again
+      property bool contestDnd: false // a contest turned it on, and turns it off again (Notifs.qml)
       property bool bar: true         // the menu hides / shows it
     }
   }

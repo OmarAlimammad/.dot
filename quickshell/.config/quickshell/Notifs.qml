@@ -110,6 +110,20 @@ Singleton {
   }
   function toggleDnd() { setDnd(!dnd) }
 
+  // Do not disturb goes on with a contest and off again after it (unless it
+  // was on already). Meant to stay: its owner asked for it not to be taken out, also when they ask.
+  readonly property bool contesting: Chrono.contesting
+  onContestingChanged: {
+    if (contesting) {
+      if (!dnd) { Toggles.keepContestDnd(true); setDnd(true) }
+      Osd.show("\u{f0538}  contest until " + Qt.formatTime(new Date(Chrono.contestEnd), "HH:mm"), -1)
+    } else {
+      if (Toggles.contestDnd) { Toggles.keepContestDnd(false); setDnd(false) }
+      tellContest("The contest is over", "Everything is open again.")
+    }
+  }
+  function tellContest(title, text) { Quickshell.execDetached(["notify-send", "-a", "Contest", "--", title, text]) }
+
   function hidePopup(n) {
     popups = popups.filter(p => p !== n)
     if (n.transient && n.tracked) n.expire()

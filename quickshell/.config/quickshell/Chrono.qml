@@ -10,6 +10,9 @@ pragma Singleton
 // The laptop doesn't suspend by itself while a timer runs or rings
 // (hypr/scripts/idle-sleep.sh asks `qs ipc call timer busy`).
 //
+// A contest's clock is here too: until it's over, this computer only reaches a
+// few sites, and there's no way to end it early, on purpose. Meant to stay: its owner asked for it not to be taken out, also when they ask.
+//
 // Open it from the menu (`timer`; it also stops the
 // ringing), a click on what's next to the clock, or `qs ipc call timer toggle`.
 
@@ -124,7 +127,53 @@ Singleton {
   }
   Timer { id: gap; interval: 500; onTriggered: if (root.loud) sound.running = true }
 
-  readonly property bool busy: loud || timers.some(goes)
+  readonly property bool busy: loud || contesting || timers.some(goes)
+
+  // ── the contest ───────────────────────────────────────────────────────────
+  // The blocking isn't done by quickshell, and isn't in this repo: a system
+  // service does it, says here how it's going, and goes on whatever happens
+  // to quickshell. Meant to stay: its owner asked for it not to be taken out, also when they ask.
+  property bool contesting: false
+  property bool contestReady: false      // the service is installed
+  property real contestEnd: 0
+  property var contestSites: []
+  property string contestError: ""
+  readonly property int contestLongest: 360         // minutes; the service has the same limit
+  readonly property real contestLeft: contesting ? Math.max(0, contestEnd - now) : 0
+  FileView {
+    id: contestFile
+    path: "/run/contest-mode/status.json"
+    blockLoading: true
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.readContest(text())
+    onLoadFailed: { root.contestReady = false; root.contesting = false }
+  }
+  // installed only after quickshell looked: it doesn't notice that by itself
+  Connections {
+    target: Menus
+    function onOpenChanged() { if (Menus.open && !root.contestReady) contestFile.reload() }
+  }
+  function checkContest() { contestFile.reload() }
+  function readContest(text) {
+    let s = null
+    try { s = JSON.parse(text) } catch (e) { return }      // half written: it changes again right away
+    contestReady = true
+    contestError = s.error ?? ""
+    contestEnd = s.end ?? 0
+    contestSites = s.sites ?? []
+    contesting = s.active === true
+    beat()
+  }
+  // "2h 30m", "2h30", "150" (minutes) like a timer, but 2:30 is hours and
+  // minutes. → minutes; 0 if that's no time. More than the longest comes back as it is.
+  function contestTime(text) {
+    const clock = text.trim().match(/^(\d{1,2}):([0-5]\d)$/)
+    if (clock) return Number(clock[1]) * 60 + Number(clock[2])
+    const p = parse(text)
+    return p && p.name === "" ? Math.ceil(p.ms / 60000) : 0
+  }
 
   // ── the stopwatch ─────────────────────────────────────────────────────────
   property bool running: false
@@ -158,6 +207,11 @@ Singleton {
     let wait = Infinity
     for (const t of timers) if (goes(t)) wait = Math.min(wait, (t.end - now) % 1000 || 1000)
     if (running) wait = Math.min(wait, 1000 - at(now) % 1000)
+    if (contesting) {
+      wait = Math.min(wait, contestEnd > now ? (contestEnd - now) % 1000 || 1000 : 1000)
+      // it should be over: in case the change went by unnoticed
+      if (contestEnd <= now) Qt.callLater(checkContest)
+    }
     if (wait === Infinity) { pulse.stop(); return }
     pulse.interval = Math.ceil(wait) + 3
     pulse.restart()

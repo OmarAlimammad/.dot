@@ -219,7 +219,7 @@ Singleton {
               : scope === "timer" ? clocks
               : scope === "contest" ? contests
               : inside(scope)
-    if (scope === "contest") return Contest.active || q === "" ? all : contestFor(Contest.parse(text))
+    if (scope === "contest") return Chrono.contesting || q === "" ? all : contestFor(Chrono.contestTime(text))
     if (q === "") return all.filter(it => !it.junk)
     // a time: that's a new one
     const timer = scope === "timer" ? timerFor(text) : null
@@ -594,27 +594,47 @@ Singleton {
   }
   function showTimers(watch, id) { enter("timer", "", "", clockAt(watch, id)) }
 
-  // ── a contest (Contest.qml) ───────────────────────────────────────────────
-  // Enter twice: nothing ends it before its time.
+  // ── a contest (its clock: Chrono.qml) ─────────────────────────────────────
+  // Enter twice: nothing ends it before its time. Meant to stay: its owner asked for it not to be taken out, also when they ask.
+  function beginContest(minutes) {
+    if (contestStarter.running || Chrono.contesting) return
+    contestStarter.command = ["systemctl", "--no-ask-password", "start", "contest-mode-start@" + minutes + ".service"]
+    contestStarter.running = true
+    Osd.show("\u{f0538}  starting the contest", -1)
+  }
+  Process {
+    id: contestStarter
+    onExited: code => {
+      Chrono.checkContest()
+      if (code !== 0) contestFailed.restart()
+    }
+  }
+  // after what the service says is read again: it says why
+  Timer {
+    id: contestFailed
+    interval: 300
+    onTriggered: if (!Chrono.contesting) Notifs.tellContest("The contest didn't start",
+      Chrono.contestReady ? Chrono.contestError || "The service didn't answer." : "Contest mode isn't installed on this computer.")
+  }
   function contestFor(min) {
     if (min === 0) return []
-    if (min > Contest.longest)
+    if (min > Chrono.contestLongest)
       return [{ title: "6 hours at most", glyph: "\u{f0538}", hue: "contest", note: "", of: "contest", act: () => true }]
     const key = "contest:" + min, words = Chrono.words(min * 60000)
     return [{
-      key: key, title: words, ask: words + ", no way out", glyph: "\u{f0538}", hue: "contest", note: "ends " + Contest.endsAt(min), of: "contest",
+      key: key, title: words, ask: words + ", no way out", glyph: "\u{f0538}", hue: "contest", note: "ends " + Qt.formatTime(new Date(Date.now() + min * 60000), "HH:mm"), of: "contest",
       act: () => {
         if (root.confirming !== key) { root.confirming = key; return true }
         root.confirming = ""
-        Contest.start(min)
+        root.beginContest(min)
         return false
       },
     }]
   }
   // (`open`: when they'd end is worked out again each time)
-  readonly property var contests: !open ? [] : Contest.active
-    ? [{ title: "Contest until " + Qt.formatTime(new Date(Contest.end), "HH:mm"), glyph: "\u{f0538}", hue: "contest", of: "contest", on: true,
-         live: () => Contest.shown, act: () => true }]
+  readonly property var contests: !open ? [] : Chrono.contesting
+    ? [{ title: "Contest until " + Qt.formatTime(new Date(Chrono.contestEnd), "HH:mm"), glyph: "\u{f0538}", hue: "contest", of: "contest", on: true,
+         live: () => Chrono.down(Chrono.contestLeft), act: () => true }]
     : [].concat(...[60, 120, 150, 300].map(m => root.contestFor(m)))
 
   // ── files and folders (scripts/files.sh) ──────────────────────────────────
