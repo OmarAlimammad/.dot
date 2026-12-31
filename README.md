@@ -375,7 +375,8 @@ critical ones (low battery). `qs ipc call notifs panel` opens the panel from a k
 **Screenshots**: `Print` freezes the screen: drag a region, click a window (the aqua border
 glides to the one under the mouse) or click the desktop for the whole screen. A preview card
 slides in at the bottom right: click opens the shot, drag it into an app, draw on it (the
-pencil), or press the bin for clipboard only: the file goes, the picture stays copied.
+pencil), or press the bin for clipboard only: the file goes, the picture stays copied. It goes
+away by itself, but not while the pointer is on it: the × in its corner, or a right-click, closes it.
 
 **Drawing on a screenshot**: the pencil on the preview card. It saves a second file,
 `…-edited.png`; the first one stays (the bin removes both). Arrow `A`, box `R`, pen `P`, marker `H`,

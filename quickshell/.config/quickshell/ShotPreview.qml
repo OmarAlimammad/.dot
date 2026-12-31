@@ -1,7 +1,7 @@
 // ShotPreview.qml — the card after a screenshot (Shot.qml), bottom-right:
 //
 //   ┌──────────────────────────┐
-//   │        [the shot]        │   click = open it; drag it into an app
+//   │        [the shot]      󰅖 │   click = open it; drag it into an app
 //   │ 󰄀 Saved · 1280 × 720 󰏫󰆴 │   = drop the file there; 󰏫 = draw on it
 //   └──────────────────────────┘   (ShotEditor.qml), 󰆴 = clipboard only: the
 //                                  file goes, the picture stays copied
@@ -9,8 +9,8 @@
 // A finished recording (Record.qml) gets the same card, with its first frame
 // and its length, and no pencil.
 //
-// It slides in from the screen's edge (Reveal.qml) and goes away after 5 s (not while the pointer is on it); right-click
-// hides it at once.
+// It slides in from the screen's edge (Reveal.qml) and goes away after 5 s (not while the pointer is on it); 󰅖 or a
+// right-click hides it at once.
 
 import QtQuick
 import Quickshell
@@ -158,6 +158,14 @@ PanelWindow {
           }
         }
       }
+    }
+
+    // over the shot's corner, away from the bin: the file stays
+    Button {
+      anchors { top: parent.top; right: parent.right; margins: Theme.sp.md }
+      size: Theme.ctl.sm
+      icon: "\u{f0156}"
+      onClicked: Shot.previewing = false
     }
   }
 }
