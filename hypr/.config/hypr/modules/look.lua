@@ -28,11 +28,10 @@ hl.config({
   decoration = {
     rounding         = 0,
 
-    -- The focused window is solid, so what you read is never blurred
-    -- wallpaper; the others are a touch see-through. Ghostty draws its own
-    -- glass (ghostty config), video/images/games stay solid (windowrules.lua).
+    -- Windows are solid, focused or not. Only Ghostty is a touch see-through:
+    -- it draws its own glass (ghostty config).
     active_opacity     = 1,
-    inactive_opacity   = 0.94,
+    inactive_opacity   = 1,
     fullscreen_opacity = 1,
 
     -- Unfocused windows aren't darkened: the border shows the focus.

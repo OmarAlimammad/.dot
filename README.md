@@ -55,8 +55,8 @@ vertically** on top of each other:
 - The **focused column stays centered**, so you always see a strip of the window
   on each side and know what's next. (At the ends of the tape, the first/last
   window sits centered too and you see wallpaper on the empty side: that's the "end".)
-- The focused window has a gray (`#928374`) border; unfocused ones are dimmed a little
-  and slightly see-through.
+- The focused window has a gray (`#928374`) border. Unfocused ones look the same
+  otherwise: not dimmed, not see-through.
 
 ### The scratchpad
 The scratchpad is a normal workspace called `scratch` that sits **directly above
@@ -264,11 +264,9 @@ Do not disturb: right-click the notifications in the bar, or `SUPER + D` → Tog
 - File open/save dialogs float, centered.
 - Browser **picture-in-picture** floats in the bottom-right corner, pinned to every workspace.
 - While anything is **fullscreen**, the screen never locks or dims (watching videos). Maximized (`SUPER + F`) doesn't count.
-- The **focused window is solid**, so what you read is never on top of blurred
-  wallpaper; unfocused ones are 94% opaque, with the wallpaper blurred behind them.
-  Ghostty is frosted glass itself (`background-opacity` 0.92 / `background-blur` in
-  its config), so terminal text stays fully solid. Fullscreen, video players,
-  image viewers, games and PiP stay solid.
+- **Windows are solid**, focused or not, so what you read is never on top of blurred
+  wallpaper. Only Ghostty is frosted glass (`background-opacity` 0.92 /
+  `background-blur` in its config), and its text stays fully solid.
 - The OSD, panels and notifications are slightly see-through with **blur** behind them.
 
 ### The bar (quickshell)
@@ -596,7 +594,7 @@ If something's wrong, a red bar at the top shows the error and line number.
 | no strips of neighbours, just fit the window | `scrolling.focus_fit_method = 1` |
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
 | darken unfocused windows | `decoration.dim_inactive = true`, and `dim_strength` (0.04 is a little) |
-| more / less see-through windows | `decoration.active_opacity` (1) / `inactive_opacity` (0.94); `1` = solid |
+| more / less see-through windows | `decoration.active_opacity` / `inactive_opacity` (both 1 = solid) |
 | more / less see-through terminal | `background-opacity` in `ghostty/.config/ghostty/config` (0.92) |
 | stronger / softer frosted blur | `decoration.blur.size` (10) / `passes` (2) |
 | a different border | `general.col.active_border` |
