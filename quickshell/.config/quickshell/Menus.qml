@@ -66,9 +66,10 @@ Singleton {
   readonly property string placeholder: kind?.title ?? "Search"
   // each scope's own colour
   readonly property color hue: Theme.bright(Theme.hue[scope] ?? Theme.aqua)
-  // list | texts (a list of copied things: smaller letters, no icons) | grid
+  // list | texts (a list of copied things: smaller letters, no icons) | grid | form (a contest's)
   readonly property string shape: scope === "clipboard" || scope === "templates" ? "texts"
-                                : scope === "emoji" ? "grid" : "list"
+                                : scope === "emoji" ? "grid"
+                                : scope === "contest" && !Chrono.contesting ? "form" : "list"
 
   function toggle(name) {
     const to = name === "all" ? "" : name
@@ -84,6 +85,7 @@ Singleton {
     start = at ?? 0
     from = word ?? ""
     plain = false
+    if (to === "contest") contest.reset()
     scope = to
     query = text
     if (to === "emoji") { emoji.found = null; if (text.trim() !== "") emoji.search(text.trim()) }
@@ -219,7 +221,7 @@ Singleton {
               : scope === "timer" ? clocks
               : scope === "contest" ? contests
               : inside(scope)
-    if (scope === "contest") return Chrono.contesting || q === "" ? all : contestFor(Chrono.contestTime(text))
+    if (scope === "contest") return all
     if (q === "") return all.filter(it => !it.junk)
     // a time: that's a new one
     const timer = scope === "timer" ? timerFor(text) : null
@@ -595,18 +597,122 @@ Singleton {
   function showTimers(watch, id) { enter("timer", "", "", clockAt(watch, id)) }
 
   // ── a contest (its clock: Chrono.qml) ─────────────────────────────────────
-  // Enter twice: nothing ends it before its time. Meant to stay: its owner asked for it not to be taken out, also when they ask.
-  function beginContest(minutes) {
+  // A form (Search.qml draws it): when it starts, how long it is, where. Then
+  // Enter twice: nothing ends it before its time. A planned one can be changed
+  // until it starts. Meant to stay: its owner asked for it not to be taken out, also when they ask.
+  readonly property QtObject contest: QtObject {
+    id: contest
+    // as typed
+    property string from: ""
+    property string length: ""
+    property string place: ""
+    property real now: 0                 // moves while the form is there (Search.qml), not while it asks
+    property var old: null               // the planned one that's being changed
+    function fill(from, length, place, old) {
+      root.confirming = ""
+      now = Date.now()
+      this.old = old; this.from = from; this.length = length; this.place = place
+      siteCheck.done = ""
+      siteCheck.look()
+    }
+    function reset() { fill("", "2h 30m", "Codeforces", null) }
+    function change(p) {
+      if (p.at <= Date.now()) return
+      const h = Math.floor(p.min / 60), m = p.min % 60
+      fill(Qt.formatTime(new Date(p.at), "HH:mm"), [h ? h + "h" : "", m ? m + "m" : ""].join(" ").trim(), p.site, p)
+    }
+
+    // what it comes to
+    readonly property real at: Chrono.contestFrom(from, now)              // 0: right away, -1: no time
+    readonly property int min: Chrono.contestTime(length)
+    readonly property string site: Chrono.contestSite(place.trim())       // only this one, and cp-algorithms
+    readonly property bool fromOk: at >= 0
+    readonly property bool lengthOk: min > 0 && min <= Chrono.contestLongest
+    readonly property bool placeOk: site !== "" && !(siteCheck.done === site && siteCheck.wrong !== "")
+    readonly property bool looking: siteCheck.done !== site
+
+    readonly property string problem: !Chrono.contestReady ? "Contest mode isn't installed on this computer"
+      : !fromOk ? "Starts: a time like 18:35, or +20 for in 20 minutes"
+      : min === 0 ? "Length: like 2h 30m, 2:30 or 150"
+      : !lengthOk ? "Length: 6 hours at most"
+      : place.trim() === "" ? "Site: where is it? A judge's name, or an address"
+      : site === "" ? "Site: no judge called " + place.trim() + ", type its address"
+      : !placeOk ? "Site: " + siteCheck.wrong
+      : at > 0 && !old && Chrono.contestPlans.length >= Chrono.contestPlansMost ? Chrono.contestPlansMost + " are planned already"
+      : ""
+    readonly property bool ready: problem === "" && !looking
+    readonly property string until: Qt.formatTime(new Date((at > 0 ? at : now) + min * 60000), "HH:mm")
+    readonly property string summary: (at > 0 ? Chrono.contestSpan(at, min, now) : "until " + until) + " on " + site
+
+    readonly property string key: "contest:" + at + ":" + min + ":" + site
+    readonly property bool asking: root.confirming === key && problem === ""
+    onKeyChanged: if (root.scope === "contest") root.confirming = ""
+    function go() {
+      if (problem !== "") return
+      if (!asking) { root.confirming = key; return }
+      if (looking) return                // a moment, then Enter works
+      root.confirming = ""
+      if (at > 0 || old) {
+        // changed to "now": it's due, so it starts like any planned one
+        if (!Chrono.planContest(at || Date.now(), min, site, old)) Osd.show("\u{f0538}  too late, it's starting", -1)
+        else if (at > 0) Osd.show("\u{f0538}  contest " + Chrono.contestSpan(at, min, Date.now()), -1)
+      } else root.beginContest(min, site)
+      root.close()
+    }
+    onSiteChanged: siteCheck.ask()
+
+    // ← → on a line: what most contests are. [as shown, as typed]
+    readonly property var froms: {
+      const half = 1800000, first = Math.ceil((now + 300000) / half) * half
+      return [["Now", ""]].concat([0, 1, 2].map(i => Qt.formatTime(new Date(first + i * half), "HH:mm")).map(t => [t, t]))
+    }
+    readonly property var lengths: [["1 h", "1h"], ["2 h", "2h"], ["2:30", "2h 30m"], ["3 h", "3h"], ["5 h", "5h"]]
+    readonly property var places: ["Codeforces", "QOJ", "AtCoder", "CodeChef", "CSES"].map(j => [j, j])
+  }
+  // The service's own rules for a site, already in the form: a planned contest
+  // mustn't fail only when its time comes. (It only looks, it starts nothing.)
+  Process {
+    id: siteCheck
+    property string site: ""             // being looked at
+    property string done: ""             // looked at
+    property string wrong: ""            // … and what's wrong with it
+    function ask() { soon.restart() }    // once the typing stops
+    function look() {
+      if (running || contest.site === "" || done === contest.site) return
+      site = contest.site
+      running = true
+    }
+    command: ["python3", "-I", "-c",
+      "import runpy, sys\n" +
+      "try: runpy.run_path('/usr/local/lib/contest-mode/contest-mode.py')['contest_site'](sys.argv[1])\n" +
+      "except ValueError as e: print(e)", site]
+    stdout: StdioCollector { id: siteSays }
+    onExited: {
+      wrong = siteSays.text.trim()
+      done = site
+      if (contest.site !== site) ask()   // typed on meanwhile
+    }
+  }
+  Timer {
+    id: soon
+    interval: 300
+    onTriggered: siteCheck.look()
+  }
+
+  // by: "planned", its time came; "again", it didn't work before: quietly
+  function beginContest(minutes, site, by) {
     if (contestStarter.running || Chrono.contesting) return
-    contestStarter.command = ["systemctl", "--no-ask-password", "start", "contest-mode-start@" + minutes + ".service"]
+    contestStarter.by = by ?? ""
+    contestStarter.command = ["systemctl", "--no-ask-password", "start", "contest-mode-start@" + minutes + (site ? ":" + site : "") + ".service"]
     contestStarter.running = true
-    Osd.show("\u{f0538}  starting the contest", -1)
+    if (by !== "again") Osd.show("\u{f0538}  starting the contest", -1)
   }
   Process {
     id: contestStarter
+    property string by: ""
     onExited: code => {
       Chrono.checkContest()
-      if (code !== 0) contestFailed.restart()
+      if (code !== 0 && by !== "again") contestFailed.restart()
     }
   }
   // after what the service says is read again: it says why
@@ -614,28 +720,15 @@ Singleton {
     id: contestFailed
     interval: 300
     onTriggered: if (!Chrono.contesting) Notifs.tellContest("The contest didn't start",
-      Chrono.contestReady ? Chrono.contestError || "The service didn't answer." : "Contest mode isn't installed on this computer.")
+      (Chrono.contestReady ? Chrono.contestError || "The service didn't answer." : "Contest mode isn't installed on this computer.")
+      + (contestStarter.by === "planned" ? "\nIt goes on trying until it starts." : ""))
   }
-  function contestFor(min) {
-    if (min === 0) return []
-    if (min > Chrono.contestLongest)
-      return [{ title: "6 hours at most", glyph: "\u{f0538}", hue: "contest", note: "", of: "contest", act: () => true }]
-    const key = "contest:" + min, words = Chrono.words(min * 60000)
-    return [{
-      key: key, title: words, ask: words + ", no way out", glyph: "\u{f0538}", hue: "contest", note: "ends " + Qt.formatTime(new Date(Date.now() + min * 60000), "HH:mm"), of: "contest",
-      act: () => {
-        if (root.confirming !== key) { root.confirming = key; return true }
-        root.confirming = ""
-        root.beginContest(min)
-        return false
-      },
-    }]
-  }
-  // (`open`: when they'd end is worked out again each time)
-  readonly property var contests: !open ? [] : Chrono.contesting
-    ? [{ title: "Contest until " + Qt.formatTime(new Date(Chrono.contestEnd), "HH:mm"), glyph: "\u{f0538}", hue: "contest", of: "contest", on: true,
+  // while one is on: that one, and what's planned after it (else it's the form)
+  readonly property var contests: !open || !Chrono.contesting ? []
+    : [{ title: "Contest until " + Qt.formatTime(new Date(Chrono.contestEnd), "HH:mm"), glyph: "\u{f0538}", hue: "contest", of: "contest", on: true,
          live: () => Chrono.down(Chrono.contestLeft), act: () => true }]
-    : [].concat(...[60, 120, 150, 300].map(m => root.contestFor(m)))
+      .concat(Chrono.contestPlans.map(p => ({ title: Chrono.contestSpan(p.at, p.min, Date.now()), glyph: "\u{f0538}", hue: "contest", of: "contest",
+         note: p.site, act: () => true })))
 
   // ── files and folders (scripts/files.sh) ──────────────────────────────────
   QtObject {

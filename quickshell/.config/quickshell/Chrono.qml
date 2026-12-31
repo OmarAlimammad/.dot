@@ -174,6 +174,101 @@ Singleton {
     const p = parse(text)
     return p && p.name === "" ? Math.ceil(p.ms / 60000) : 0
   }
+  // Judges by their name. Any other contest site by its address; the service
+  // looks whether it's one it opens, and it can't be changed once it's on.
+  readonly property var judges: ({
+    atcoder: "atcoder.jp", codeforces: "codeforces.com", codechef: "codechef.com", cses: "cses.fi", qoj: "qoj.ac",
+    leetcode: "leetcode.com", kattis: "open.kattis.com", hackerrank: "hackerrank.com", hackerearth: "hackerearth.com",
+    spoj: "spoj.com", eolymp: "eolymp.com", toph: "toph.co", timus: "acm.timus.ru", dmoj: "dmoj.ca",
+    luogu: "luogu.com.cn", usaco: "usaco.org", vjudge: "vjudge.net", boj: "acmicpc.net", baekjoon: "acmicpc.net",
+    yandex: "contest.yandex.com", szkopul: "szkopul.edu.pl", beecrowd: "judge.beecrowd.com",
+  })
+  // "atcoder", "atc", "https://atcoder.jp/contests/abc300" → atcoder.jp; "" if it's no site
+  function contestSite(word) {
+    const w = word.toLowerCase().replace(/^https?:\/\//, "").replace(/[\/?#:].*$/, "").replace(/^www\./, "")
+    if (w.length <= 100 && /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(w)) return w
+    const name = w.length < 2 ? undefined : Object.keys(judges).find(k => k.startsWith(w))
+    return name ? judges[name] : ""
+  }
+  // When it starts: "" or "now" → 0, "18:35", "1835", "18" → the next time it's
+  // that late, "+20", "in 1h" → that long from now. -1: that's no time.
+  function contestFrom(text, now) {
+    const t = text.trim().toLowerCase()
+    if (t === "" || t === "now") return 0
+    const soon = t.match(/^(?:\+|in\s)\s*(\S.*)$/)
+    if (soon) {
+      const min = contestTime(soon[1])
+      return min > 0 ? Math.ceil(now / 60000 + min) * 60000 : -1
+    }
+    const m = t.match(/^(\d{1,2})(?:[:.]?([0-5]\d))?$/)
+    if (!m || Number(m[1]) > 23) return -1
+    const d = new Date(now)
+    d.setHours(Number(m[1]), Number(m[2] ?? 0), 0, 0)
+    if (d.getTime() <= now && now < d.getTime() + 60000) return 0      // this very minute
+    if (d.getTime() < now) d.setDate(d.getDate() + 1)
+    return d.getTime()
+  }
+
+  // Planned ones, the next first: { at, min, site }. They're kept over a reboot,
+  // and start by themselves: for what's left, if the laptop slept or was off
+  // then. They can be changed until their time comes, not after.
+  readonly property var contestPlans: planned.list ?? []
+  readonly property int contestPlansMost: 3
+  property real planAsked: 0             // when the service was last asked to start the one that's due
+  property real planTold: 0              // the one that was announced
+  FileView {
+    path: Quickshell.statePath("contest.json")
+    blockLoading: true
+    printErrors: false
+    onAdapterUpdated: writeAdapter()
+    onLoaded: Qt.callLater(root.beat)
+    JsonAdapter { id: planned; property var list: [] }
+  }
+  function planEnd(p) { return p.at + p.min * 60000 }
+  // `old`: the one it takes the place of. False: too late, that one's time has come.
+  function planContest(at, min, site, old) {
+    const list = contestPlans.slice()
+    if (old) {
+      const i = list.findIndex(p => p.at === old.at && p.min === old.min && p.site === old.site)
+      if (i < 0 || old.at <= Date.now()) return false
+      list.splice(i, 1)
+    }
+    if (at - Date.now() < 300000) planTold = at      // so soon: no need to announce it
+    planned.list = list.concat([{ at: at, min: min, site: site }]).sort((a, b) => a.at - b.at)
+    beat()
+    return true
+  }
+  // from the beat, every 20 s at least while there are any
+  function lookAtPlans() {
+    const t = Date.now()
+    const missed = contestPlans.filter(p => planEnd(p) <= t)
+    // a contest that's on until then: that's the one, or it's as good
+    const rest = contestPlans.filter(p => planEnd(p) > t && !(contesting && p.at <= t && planEnd(p) <= contestEnd + 60000))
+    if (rest.length < contestPlans.length) planned.list = rest
+    for (const p of missed) Notifs.tellContest("A planned contest was missed", contestSpan(p.at, p.min, t) + ": it couldn't start in that time.")
+
+    const next = rest[0]
+    if (!next || next.at > t) planAsked = 0
+    if (!next) return
+    if (next.at > t) {
+      if (next.at - t <= 300000 && planTold !== next.at) {
+        planTold = next.at
+        Notifs.tellContest("Contest at " + Qt.formatTime(new Date(next.at), "HH:mm"), "It starts by itself. Log in to the judge, and finish what runs as root.")
+      }
+    } else if (!contesting && t - planAsked > 19000) {
+      // it says no while something runs as root, or without a network: again until it works
+      Menus.beginContest(Math.ceil((planEnd(next) - t) / 60000), next.site, planAsked > 0 ? "again" : "planned")
+      planAsked = t
+    }
+  }
+  // "18:35 to 21:05", "tomorrow 10:00 to 15:00"
+  function contestSpan(at, min, now) {
+    const a = new Date(at), day = new Date(now)
+    const same = a.toDateString() === day.toDateString()
+    day.setDate(day.getDate() + 1)
+    return (same ? "" : a.toDateString() === day.toDateString() ? "tomorrow " : Qt.formatDate(a, "d MMM") + " ")
+         + Qt.formatTime(a, "HH:mm") + " to " + Qt.formatTime(new Date(at + min * 60000), "HH:mm")
+  }
 
   // ── the stopwatch ─────────────────────────────────────────────────────────
   property bool running: false
@@ -211,6 +306,12 @@ Singleton {
       wait = Math.min(wait, contestEnd > now ? (contestEnd - now) % 1000 || 1000 : 1000)
       // it should be over: in case the change went by unnoticed
       if (contestEnd <= now) Qt.callLater(checkContest)
+    }
+    if (contestPlans.length > 0) {
+      // (not one long wait: that would stand still while the laptop sleeps)
+      const to = contestPlans[0].at - now
+      wait = Math.min(wait, to > 0 ? to : 20000, 20000)
+      Qt.callLater(lookAtPlans)
     }
     if (wait === Infinity) { pulse.stop(); return }
     pulse.interval = Math.ceil(wait) + 3

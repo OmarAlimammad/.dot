@@ -394,10 +394,18 @@ Everything is quickshell now: the bar, OSD, notifications, the lock screen, the 
 rofi-emoji's list) and the settings panel. Waybar, mako and rofi were removed
 (tag `pre-cleanup` has them).
 
-**Contest mode**: `SUPER + D`, `contest 2h 30m` (or `2:30`, or `150` minutes; 6 hours at most), and Enter
-twice. It's meant to stay, and it's part of the shell itself, not a file of its own:
-- until the time is up the whole computer only reaches Codeforces, QOJ and cp-algorithms. sudo and
+**Contest mode**: `SUPER + D`, `contest` and a space: a form with when it starts, how long it is and the site.
+`↑` `↓`, `Tab` or `Enter` go from line to line, `←` `→` pick a usual value, typing replaces it; `Enter` twice on
+"Start now". It's meant to stay, and it's part of the shell itself, not a file of its own:
+- until the time is up the whole computer only reaches the contest's site and cp-algorithms. sudo and
   every other way to admin rights are paused too, and do not disturb is on
+- **starts**: now, `18:35` (the next time it's that late) or `+20` (minutes from now). A planned one is next to the
+  clock, says so 5 minutes before, and starts by itself, also after a reboot; if the laptop slept or was off then, for
+  what's left. Up to 3 can be planned; they're listed below the form, `Enter` on one changes it, until its time comes
+- **length**: `2h 30m`, `2:30` or `150` minutes, 6 hours at most
+- **site**: one judge, Codeforces unless you pick another: by name (`atcoder`), or an address like `some.site.com`. It
+  can't be changed once it's on. It has to answer over https; AI, search and social sites are refused (the form says so
+  right away)
 - **nothing ends it early**, a reboot doesn't either. Log in to the judges first, and finish what runs as root
 - what's left is next to the clock; hover it for when it ends
 - the part that blocks is a system service that isn't in this repo, so a fresh install doesn't
