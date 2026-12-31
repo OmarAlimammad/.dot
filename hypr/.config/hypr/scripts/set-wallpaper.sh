@@ -1,19 +1,26 @@
 #!/usr/bin/env bash
 # set-wallpaper /path/to/image — the desktop now, and every boot and lock after.
-# Saves it as ~/.config/hypr/wallpaper.png (autostart, hyprlock) and shows it
-# with awww (the quickshell lock reads it from there).
+# Shows it with awww and links ~/.config/hypr/wallpaper.png to it (autostart,
+# hyprlock, the quickshell lock), so the picture has to stay where it is.
+# A jpg, webp, … gets a png next to it, and that is the one linked.
 set -euo pipefail
 
 src=${1:?usage: set-wallpaper /path/to/image}
 [[ -f $src ]] || { echo "set-wallpaper: no such file: $src" >&2; exit 1; }
+src=$(realpath -- "$src")
 
-dest=~/.config/hypr/wallpaper.png
-tmp=$(mktemp --suffix=.png)
-if [[ ${src,,} == *.png ]]; then
-  cp "$src" "$tmp"
-else
-  ffmpeg -loglevel error -y -i "$src" -frames:v 1 "$tmp"   # jpg, webp, … → png
+if [[ ${src,,} != *.png ]]; then
+  png=${src%.*}.png
+  # one that is already there is used as it is, never written over
+  [[ -e $png ]] || ffmpeg -loglevel error -n -i "$src" -frames:v 1 "$png" </dev/null
+  src=$png
 fi
-mv "$tmp" "$dest"
 
-awww img "$dest" --transition-type=fade
+# if awww isn't running, the link is still set for the next boot
+shown=0
+awww img "$src" --transition-type=fade || shown=$?
+# relative, so it also works from another home directory
+ln -sfnr -- "$src" ~/.config/hypr/wallpaper.png
+# the lock screen and the overview keep the picture in memory: read the new one
+qs ipc call lock wallpaper >/dev/null 2>&1 || true
+exit "$shown"

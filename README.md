@@ -252,7 +252,7 @@ Do not disturb: right-click the notifications in the bar, or `SUPER + D` → Tog
 | `xdph.conf` | the screen sharing portal: which picker it asks with (quickshell's) |
 | `hyprlock.conf` | the fallback lock screen (clock, date, password box, keyboard layout) |
 | `hypridle.conf` | dim after 2 min, lock at 3, screen off at 3½, suspend at 10. Runs as a systemd service, so it comes back after a crash; after a change: `systemctl --user restart hypridle` |
-| `wallpaper.png` | the wallpaper: a ship under dark clouds (autostart and the lock screen use it) |
+| `wallpaper.png` | the wallpaper (autostart and the lock screen use it): a link to a picture in `~/Pictures/Wallpapers`, which is not in this repo; `set-wallpaper <image>` changes it |
 | `scripts/osd.sh` | volume / mic / brightness keys + the on-screen bar (quickshell's OSD); `osd.sh show` for the toggles |
 | `scripts/bar.sh` | restart quickshell (it reloads itself on save; this is for a crash or a new file) |
 | `scripts/sunset.sh` | night light: on / off, or `sunset.sh set <2000–6000>` for a level in K (remembered in `~/.local/state/night-light`) |

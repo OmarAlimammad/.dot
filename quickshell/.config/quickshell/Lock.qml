@@ -48,8 +48,8 @@ Singleton {
   // wallpaper you're trying out shows here too; the usual one otherwise.
   readonly property string defaultWallpaper: Quickshell.env("HOME") + "/.config/hypr/wallpaper.png"
   property string wallpaper: defaultWallpaper
-  // Mostly the same path with another picture in it (set-wallpaper.sh), so
-  // the file's date is part of the address: a new picture is a new address.
+  // The same path can get another picture in it, so the file's date is part
+  // of the address: a new picture is a new address.
   property string wallpaperDate: ""
   readonly property string wallpaperUrl: wallpaperDate === "" ? ""
     : "file://" + wallpaper.split("/").map(encodeURIComponent).join("/") + "?" + wallpaperDate
@@ -63,14 +63,9 @@ Singleton {
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
   }
-  // the file was replaced (set-wallpaper.sh): only watched, not read here
-  FileView {
-    path: root.defaultWallpaper
-    preload: false
-    watchChanges: true
-    printErrors: false
-    onFileChanged: readWallpaper.running = true
-  }
+  // also called by set-wallpaper.sh (shell.qml, lock wallpaper): a file watch
+  // doesn't notice when a link is pointed at another picture
+  function rereadWallpaper() { readWallpaper.running = true }
   Process {
     id: readWallpaper
     running: true

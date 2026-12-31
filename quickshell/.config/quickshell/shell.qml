@@ -293,7 +293,7 @@ ShellRoot {
     function set(on: bool): void { Toggles.setCaffeine(on) }
   }
 
-  // the lock screen (Lock.qml): lock / preview / locked / secure
+  // the lock screen (Lock.qml): lock / preview / locked / secure / wallpaper
   IpcHandler {
     target: "lock"
     function lock(): void { Lock.lock() }
@@ -302,6 +302,8 @@ ShellRoot {
     function locked(): string { return sessionLock.locked ? "true" : "false" }
     // locked, and the compositor says so too: what lock.sh waits for
     function secure(): string { return sessionLock.locked && sessionLock.secure ? "true" : "false" }
+    // another wallpaper (set-wallpaper.sh)
+    function wallpaper(): void { Lock.rereadWallpaper() }
   }
 
   // all / clipboard / files / apps / … (the scopes in Menus.qml)
