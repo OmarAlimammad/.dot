@@ -35,9 +35,8 @@ hl.config({
     inactive_opacity   = 0.94,
     fullscreen_opacity = 1,
 
-    -- Unfocused windows are darkened a little, so focus shows at a glance.
-    dim_inactive     = true,
-    dim_strength     = 0.04,
+    -- Unfocused windows aren't darkened: the border shows the focus.
+    dim_inactive     = false,
 
     shadow           = {
       enabled        = true,

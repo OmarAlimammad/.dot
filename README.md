@@ -595,7 +595,7 @@ If something's wrong, a red bar at the top shows the error and line number.
 | wider/narrower windows | `scrolling.column_width` and `explicit_column_widths` (both 0.95), (`SUPER + -` / `=` nudge one window) |
 | no strips of neighbours, just fit the window | `scrolling.focus_fit_method = 1` |
 | bigger / no gaps | `general.gaps_in` / `gaps_out` |
-| darken unfocused windows more / less | `decoration.dim_strength` (0.04); `dim_inactive = false` turns it off |
+| darken unfocused windows | `decoration.dim_inactive = true`, and `dim_strength` (0.04 is a little) |
 | more / less see-through windows | `decoration.active_opacity` (1) / `inactive_opacity` (0.94); `1` = solid |
 | more / less see-through terminal | `background-opacity` in `ghostty/.config/ghostty/config` (0.92) |
 | stronger / softer frosted blur | `decoration.blur.size` (10) / `passes` (2) |
