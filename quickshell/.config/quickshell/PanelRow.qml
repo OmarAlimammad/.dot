@@ -1,27 +1,27 @@
 // PanelRow.qml — a row of the settings panel (Slider.qml), drawn like the menu's
-// (SearchRow.qml): a coloured icon, a name, a gray word on the right, and ›
-// when it opens a list under it (it turns down while that's open). A click on
-// the row opens the list; one on the icon switches the thing on / off, or
-// mutes it. Slider.qml is this with a bar in it.
+// (SearchRow.qml): its name in its colour (gray while it's off), a word on the
+// right, and › when it opens a list under it (it turns down while that's open).
+// A click on the row opens the list; one on the word, or a right-click
+// anywhere, switches the thing on / off, or mutes it. Slider.qml is this with a
+// bar in it.
 
 import QtQuick
 
 Item {
   id: root
 
-  property string icon: ""
   property string title: ""
   property string note: ""
   property color hue: Theme.accentDim
-  property bool on: true               // off: the icon goes gray
+  property bool on: true               // off: the colour goes
   property bool opens: false           // has a list
   property bool unfolded: false
-  property bool iconActs: false        // clicking the icon does something
+  property bool switches: false        // can be switched on / off
   property bool selected: false        // the keyboard is on it
   property int noteEdge: opens ? 32 : Theme.sp.md      // between the word and the right edge
 
   signal clicked()
-  signal iconClicked()
+  signal switched()
 
   width: parent?.width ?? 0
   implicitHeight: 42
@@ -29,7 +29,7 @@ Item {
   Rectangle {
     anchors.fill: parent
     color: root.selected ? Theme.bg1
-         : root.opens && (mouse.containsMouse || iconMouse.containsMouse) ? Theme.alpha(Theme.bg1, 0.6)
+         : mouse.containsMouse || word.containsMouse ? Theme.alpha(Theme.bg1, 0.6)
          : Theme.alpha(Theme.bg1, 0)
     Behavior on color { CAnim {} }
   }
@@ -37,36 +37,22 @@ Item {
   MouseArea {
     id: mouse
     anchors.fill: parent
-    enabled: root.opens
+    enabled: root.opens || root.switches
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
     hoverEnabled: true
-    cursorShape: root.opens ? Qt.PointingHandCursor : Qt.ArrowCursor
-    onClicked: root.clicked()
-  }
-
-  Icon {
-    id: mark
-    anchors.verticalCenter: parent.verticalCenter
-    x: Theme.sp.md + Math.round((24 - width) / 2)
-    glyph: root.icon
-    size: 18
-    color: !root.on ? Theme.textOff : iconMouse.containsMouse ? Theme.textHi : Theme.bright(root.hue)
-  }
-  MouseArea {
-    id: iconMouse
-    width: 46
-    height: parent.height
-    enabled: root.iconActs
-    hoverEnabled: true
-    cursorShape: root.iconActs ? Qt.PointingHandCursor : Qt.ArrowCursor
-    onClicked: root.iconClicked()
+    cursorShape: Qt.PointingHandCursor
+    onClicked: e => {
+      if (root.switches && (e.button === Qt.RightButton || !root.opens)) root.switched()
+      else if (e.button === Qt.LeftButton) root.clicked()
+    }
   }
 
   Label {
     id: name
-    x: 50
+    x: Theme.sp.md
     anchors.verticalCenter: parent.verticalCenter
     text: root.title
-    color: root.selected ? Theme.textHi : Theme.textBody
+    color: !root.on ? Theme.textMid : Theme.bright(root.hue)
     font.pixelSize: 15
   }
 
@@ -76,8 +62,20 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     width: Math.min(implicitWidth, root.width - name.x - name.implicitWidth - root.noteEdge - Theme.sp.lg)
     text: root.note
-    color: Theme.textLow
+    color: word.containsMouse ? Theme.textHi : !root.on ? Theme.textLow : Theme.textBody
     font.pixelSize: Theme.textSm
+    Behavior on color { CAnim {} }
+  }
+  MouseArea {
+    id: word
+    anchors { right: parent.right; rightMargin: root.noteEdge - Theme.sp.xs }
+    width: 48                          // the longest one ("muted", "3400K") and a little
+    height: parent.height
+    enabled: root.switches
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    hoverEnabled: true
+    cursorShape: Qt.PointingHandCursor
+    onClicked: root.switched()
   }
 
   Label {

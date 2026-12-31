@@ -17,19 +17,12 @@ Column {
     width: parent.width
     height: Theme.ctl.lg
 
-    Icon {
-      anchors.verticalCenter: parent.verticalCenter
-      x: Theme.sp.md + Math.round((24 - width) / 2)
-      glyph: Power.icon
-      size: 22
-      color: Power.critical ? Theme.crit : Power.warning ? Theme.orangeB : Theme.bright(Theme.hue.battery)
-    }
     Label {
       id: charge
-      x: 50
+      x: Theme.sp.md
       anchors.verticalCenter: parent.verticalCenter
       text: Power.capacity + "%"
-      color: Power.critical ? Theme.crit : Theme.textHi
+      color: Power.critical ? Theme.crit : Power.warning ? Theme.orangeB : Theme.bright(Theme.hue.battery)
       font.pixelSize: 24
       font.bold: true
     }
@@ -56,9 +49,8 @@ Column {
         required property int index
         readonly property var mode: root.modes[index] ?? null
         width: Math.floor((root.width - (root.modes.length - 1) * Theme.sp.xs) / root.modes.length)
-        icon: mode?.glyph ?? ""
         text: mode?.key === "saver" ? "Saver" : mode?.title ?? ""
-        textColor: on ? Theme.bright(hue) : hovered ? Theme.textHi : Theme.textMid
+        textColor: on || hovered ? Theme.bright(hue) : Theme.textMid
         on: mode?.on ?? false
         hue: Theme.hue[mode?.key] ?? Theme.accentDim
         focused: index === root.focusIndex

@@ -8,7 +8,7 @@ Item {
 
   property bool open: false
   property string title: ""
-  property var buttons: []             // [{ icon, label, act }]
+  property var buttons: []             // [{ label, act }]
   property string error: ""
   property string empty: ""            // shown instead of the rows when set
   property bool keepRows: false        // … above them, rather
@@ -39,7 +39,7 @@ Item {
         width: parent.width
         height: Theme.ctl.md
         Label {
-          x: 50
+          x: Theme.sp.md
           anchors.verticalCenter: parent.verticalCenter
           text: root.title
           color: Theme.textLow
@@ -57,8 +57,6 @@ Item {
               required property int index
               size: Theme.ctl.sm
               padding: Theme.sp.sm
-              icon: modelData.icon ?? ""
-              iconSize: Theme.textMd
               text: modelData.label
               textSize: Theme.textXs
               bold: false
@@ -71,7 +69,7 @@ Item {
 
       Label {
         visible: root.error !== ""
-        x: 50
+        x: Theme.sp.md
         width: parent.width - x - Theme.sp.md
         bottomPadding: Theme.sp.xs
         text: root.error
@@ -82,7 +80,7 @@ Item {
 
       Label {
         visible: root.empty !== ""
-        x: 50
+        x: Theme.sp.md
         width: parent.width - x - Theme.sp.md
         topPadding: Theme.sp.xs
         bottomPadding: Theme.sp.sm

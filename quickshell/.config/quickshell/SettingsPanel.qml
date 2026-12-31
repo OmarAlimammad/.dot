@@ -8,8 +8,8 @@
 //   volume › (the outputs) · microphone › (the inputs) · brightness · night light
 //   Spotify: cover, track, controls, seek bar, cava bars behind (MediaCard.qml)
 //
-// A click on a tile or a row unfolds its list; one on its icon switches it on / off, or
-// mutes it. Click outside or press Esc to close.
+// A click on a tile or a row unfolds its list; a right-click switches it
+// on / off or mutes it, and so does a click on a slider's number. Click outside or press Esc to close.
 //
 // Keyboard: ↑ ↓ (or j k, Tab) move. Enter unfolds a row's list, Space switches
 // it on / off or mutes it. ← → (h l) change a slider, or go along the modes and
@@ -41,7 +41,6 @@ DropPanel {
   readonly property bool sourceReady: (source?.ready ?? false) && source.audio !== null
   // stays while the default moves from one microphone to another
   readonly property bool micShown: sourceReady || inputs.length > 0
-  function isBluetooth(n) { return (n?.properties["device.api"] ?? "") === "bluez5" }
 
   // ── Bluetooth ──────────────────────────────────────────────────────────────
   readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
@@ -56,16 +55,6 @@ DropPanel {
     return l
   }
   readonly property var btConnected: btDevices.filter(d => d.connected)
-  function btIcon(d) {
-    const i = d.icon ?? ""
-    return i.includes("headset") || i.includes("headphone") ? "\u{f02cb}"
-         : i.includes("audio") ? "\u{f04c3}"
-         : i.includes("mouse") ? "\u{f037d}"
-         : i.includes("keyboard") ? "\u{f030c}"
-         : i.includes("phone") ? "\u{f011c}"
-         : i.includes("computer") ? "\u{f0322}"
-         : "\u{f00af}"
-  }
   function stopBtScan() { if (adapter && adapter.discovering) adapter.discovering = false }
   Connections {
     target: Settings
@@ -81,10 +70,6 @@ DropPanel {
   readonly property var ethernet: wifi.ethernet ?? null
   function linkSpeed(mbit) {
     return mbit >= 1000 ? mbit / 1000 + " Gb/s" : mbit > 0 ? mbit + " Mb/s" : ""
-  }
-  function wifiIcon(signal) {
-    return signal >= 75 ? "\u{f0928}" : signal >= 50 ? "\u{f0925}"
-         : signal >= 25 ? "\u{f0922}" : "\u{f091f}"
   }
 
   // ── Spotify (MediaCard.qml) ────────────────────────────────────────────────
@@ -122,14 +107,14 @@ DropPanel {
   readonly property var wifiButtons: (wifi.available ? [
     { label: wifiOn ? "turn off" : "turn on", act: () => wifiToggle() },
   ] : []).concat([
-    { icon: "\u{f0450}", label: "scan", act: () => Settings.scanWifi() },
+    { label: "scan", act: () => Settings.scanWifi() },
     { label: "iwctl", act: () => { Settings.open = false
         Quickshell.execDetached(["ghostty", "--class=rice.floating", "-e", "iwctl"]) } },
   ])
   readonly property var btButtons: (adapter ? [
     { label: btOn ? "turn off" : "turn on", act: () => btToggle() },
   ] : []).concat([
-    { icon: adapter?.discovering ? "\u{f04db}" : "\u{f0450}", label: adapter?.discovering ? "stop" : "search",
+    { label: adapter?.discovering ? "stop" : "search",
       act: () => { if (adapter && btOn) adapter.discovering = !adapter.discovering } },
     { label: "blueman", act: () => { Settings.open = false; Quickshell.execDetached(["blueman-manager"]) } },
   ])
@@ -309,7 +294,6 @@ DropPanel {
             spacing: Theme.sp.xs
             LinkTile {
               width: (parent.width - parent.spacing) / 2
-              icon: panel.ethernet ? "\u{f0200}" : !panel.wifiOn ? "\u{f092e}" : panel.wifiNow ? panel.wifiIcon(panel.wifiNow.signal) : "\u{f092f}"
               hue: Theme.hue.wifi
               on: panel.ethernet !== null || panel.wifiOn
               title: panel.ethernet ? "Ethernet" : "Wi-Fi"
@@ -321,14 +305,13 @@ DropPanel {
                   : panel.wifiNow ? panel.wifiNow.name
                   : panel.wifi.state === "connecting" ? "connecting…" : "not connected"
               unfolded: Settings.section === "wifi"
-              iconActs: panel.ethernet === null && panel.wifi.available      // no switching a cable off
+              switches: panel.ethernet === null && panel.wifi.available      // no switching a cable off
               focused: panel.nf("links", 0)
               onClicked: panel.fold("wifi")
-              onIconClicked: panel.wifiToggle()
+              onSwitched: panel.wifiToggle()
             }
             LinkTile {
               width: (parent.width - parent.spacing) / 2
-              icon: panel.btOn ? (panel.btConnected.length > 0 ? "\u{f00b1}" : "\u{f00af}") : "\u{f00b2}"
               hue: Theme.hue.bluetooth
               on: panel.btOn
               title: "Bluetooth"
@@ -337,10 +320,10 @@ DropPanel {
                   : panel.btConnected.length === 0 ? "on"
                   : panel.btConnected.map(d => d.name + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ")
               unfolded: Settings.section === "bluetooth"
-              iconActs: panel.adapter !== null
+              switches: panel.adapter !== null
               focused: panel.nf("links", 1)
               onClicked: panel.fold("bt")
-              onIconClicked: panel.btToggle()
+              onSwitched: panel.btToggle()
             }
           }
 
@@ -373,15 +356,14 @@ DropPanel {
                   SettingsRow {
                     focused: panel.nf("wifi:" + netItem.index, 0)
                     actionFocused: panel.nf("wifi:" + netItem.index, 1)
-                    icon: panel.wifiIcon(netItem.modelData.signal)
                     title: netItem.modelData.name
+                    dim: netItem.modelData.signal < 25 && !netItem.modelData.connected      // too far away
                     active: netItem.modelData.connected
                     hue: Theme.hue.wifi
                     note: netItem.modelData.connected ? "connected"
                         : Settings.busy === netItem.modelData.name ? "connecting…"
                         : netItem.modelData.known ? "saved"
-                        : netItem.modelData.type === "open" ? "open" : ""
-                    noteIcon: note === "" ? "\u{f033e}" : ""
+                        : netItem.modelData.type === "open" ? "open" : ""      // the others ask for a password
                     action: netItem.modelData.connected ? "disconnect" : netItem.modelData.known ? "forget" : ""
                     onClicked: Settings.connect(netItem.modelData)
                     onActionClicked: panel.netAction(netItem.modelData)
@@ -392,7 +374,7 @@ DropPanel {
                     width: parent.width
                     height: Theme.ctl.lg
                     Rectangle {
-                      x: 50
+                      x: Theme.sp.md
                       width: parent.width - x - Theme.sp.md
                       height: Theme.ctl.md
                       radius: Theme.radius
@@ -434,7 +416,6 @@ DropPanel {
             SettingsRow {
               visible: panel.wifiOn
               focused: panel.nf("hidden", 0)
-              icon: "\u{f0209}"
               title: "Hidden network…"
               dim: !Settings.hiddenOpen
               note: Settings.hiddenBusy ? "connecting…" : ""
@@ -442,7 +423,7 @@ DropPanel {
             }
             Column {
               visible: panel.wifiOn && Settings.hiddenOpen
-              x: 50
+              x: Theme.sp.md
               width: parent.width - x - Theme.sp.md
               topPadding: Theme.sp.xs
               bottomPadding: Theme.sp.xs
@@ -501,7 +482,6 @@ DropPanel {
                   onHereChanged: if (here) devs.show(devItem)
                   focused: panel.nf("bt:" + index, 0)
                   actionFocused: panel.nf("bt:" + index, 1)
-                  icon: panel.btIcon(modelData)
                   title: modelData.name || modelData.address
                   active: modelData.connected
                   hue: Theme.hue.bluetooth
@@ -529,9 +509,6 @@ DropPanel {
           width: parent.width
           Slider {
             readonly property int pct: panel.sinkReady ? Math.round(panel.sink.audio.volume * 100) : 0
-            icon: muted ? "\u{f075f}"
-                : panel.isBluetooth(panel.sink) ? "\u{f02cb}"
-                : pct >= 60 ? "\u{f057e}" : pct >= 25 ? "\u{f0580}" : "\u{f057f}"
             value: pct / 100
             muted: panel.sinkReady && panel.sink.audio.muted
             title: "Volume"
@@ -540,7 +517,7 @@ DropPanel {
             unfolded: Settings.section === "output"
             selected: panel.nf("vol")
             onMoved: v => panel.setVolume(v)
-            onIconClicked: panel.toggleMute()
+            onSwitched: panel.toggleMute()
             onClicked: panel.fold("vol")
           }
 
@@ -557,11 +534,10 @@ DropPanel {
                 required property PwNode modelData
                 required property int index
                 focused: panel.nf("out:" + index)
-                icon: panel.isBluetooth(modelData) ? "\u{f02cb}" : "\u{f04c3}"
                 title: modelData.nickname || modelData.description || modelData.name
                 active: modelData === panel.sink
                 hue: Theme.hue.volume
-                noteIcon: active ? "\u{f012c}" : ""
+                note: active ? "in use" : ""
                 onClicked: Pipewire.preferredDefaultAudioSink = modelData
               }
             }
@@ -570,7 +546,6 @@ DropPanel {
           Slider {
             visible: panel.micShown
             readonly property bool off: panel.sourceReady && panel.source.audio.muted
-            icon: off ? "\u{f036d}" : "\u{f036c}"
             value: panel.sourceReady ? panel.source.audio.volume : 0
             muted: off
             title: "Microphone"
@@ -579,7 +554,7 @@ DropPanel {
             unfolded: Settings.section === "input"
             selected: panel.nf("mic")
             onMoved: v => panel.setMic(v)
-            onIconClicked: panel.toggleMic()
+            onSwitched: panel.toggleMic()
             onClicked: panel.fold("mic")
           }
 
@@ -596,11 +571,10 @@ DropPanel {
                 required property PwNode modelData
                 required property int index
                 focused: panel.nf("in:" + index)
-                icon: panel.isBluetooth(modelData) ? "\u{f02cb}" : "\u{f036c}"
                 title: modelData.nickname || modelData.description || modelData.name
                 active: modelData === panel.source
                 hue: Theme.hue.mic
-                noteIcon: active ? "\u{f012c}" : ""
+                note: active ? "in use" : ""
                 onClicked: Pipewire.preferredDefaultAudioSource = modelData
               }
             }
@@ -608,8 +582,7 @@ DropPanel {
 
           Slider {
             visible: Settings.brightness >= 0
-            icon: Settings.brightness >= 66 ? "\u{f00e0}" : Settings.brightness >= 33 ? "\u{f00df}" : "\u{f00de}"
-            iconActs: false
+            switches: false
             value: Settings.brightness / 100
             title: "Brightness"
             hue: Theme.hue.brightness
@@ -618,9 +591,8 @@ DropPanel {
             onDragged: down => Settings.dragging = down
           }
 
-          // night light: how warm; the icon turns it on / off
+          // night light: how warm; a click on its name or number turns it on / off
           Slider {
-            icon: "\u{f0594}"
             value: Toggles.nightWarmth
             muted: !Toggles.night
             label: Toggles.night ? Toggles.nightLevel + "K" : "off"
@@ -628,7 +600,7 @@ DropPanel {
             hue: Theme.hue.night
             selected: panel.nf("night")
             onMoved: v => Toggles.setNightWarmth(v)
-            onIconClicked: Toggles.toggleNight()
+            onSwitched: Toggles.toggleNight()
           }
         }
 

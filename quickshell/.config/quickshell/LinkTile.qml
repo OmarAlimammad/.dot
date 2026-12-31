@@ -1,68 +1,54 @@
-// LinkTile.qml — Wi-Fi or Bluetooth in the settings panel: a coloured icon, a
-// name and what it's connected to. A click opens its list under the tiles; one
-// on the icon switches it on / off.
+// LinkTile.qml — Wi-Fi or Bluetooth in the settings panel: its name, in its
+// colour while it's on, and what it's connected to. A click opens its list under
+// the tiles (with a button to turn it off); a right-click switches it on / off.
 
 import QtQuick
 
 Rectangle {
   id: root
 
-  property string icon: ""
   property string title: ""
   property string note: ""
   property color hue: Theme.accentDim
-  property bool on: true               // off: the icon goes gray
+  property bool on: true               // off: the colour goes
   property bool unfolded: false
-  property bool iconActs: false        // clicking the icon does something
+  property bool switches: false        // can be switched on / off
   property bool focused: false         // the keyboard is on it
 
   signal clicked()
-  signal iconClicked()
+  signal switched()
 
   implicitHeight: 56
   radius: Theme.radius
   color: mouse.pressed ? Theme.controlPressed
-       : unfolded || mouse.containsMouse || iconMouse.containsMouse ? Theme.controlHover : Theme.control
+       : unfolded || mouse.containsMouse ? Theme.controlHover : Theme.control
   Behavior on color { CAnim {} }
 
   MouseArea {
     id: mouse
     anchors.fill: parent
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    onClicked: root.clicked()
-  }
-
-  Icon {
-    anchors.verticalCenter: parent.verticalCenter
-    x: Theme.sp.md + Math.round((24 - width) / 2)
-    glyph: root.icon
-    size: Theme.iconLg
-    color: !root.on ? Theme.textOff : iconMouse.containsMouse ? Theme.textHi : Theme.bright(root.hue)
-  }
-  MouseArea {
-    id: iconMouse
-    width: 46
-    height: parent.height
-    enabled: root.iconActs
-    hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: root.iconClicked()
+    onClicked: e => {
+      if (e.button === Qt.LeftButton) root.clicked()
+      else if (root.switches) root.switched()
+    }
   }
 
   Column {
-    anchors { left: parent.left; leftMargin: 50; right: arrow.left; rightMargin: Theme.sp.sm; verticalCenter: parent.verticalCenter }
+    anchors { left: parent.left; leftMargin: Theme.sp.md; right: arrow.left; rightMargin: Theme.sp.sm; verticalCenter: parent.verticalCenter }
     spacing: Theme.sp.xxs
     Label {
       width: parent.width
       text: root.title
-      color: Theme.textHi
+      color: root.on ? Theme.bright(root.hue) : Theme.textMid
       font.bold: true
     }
     Label {
       width: parent.width
       text: root.note
-      color: Theme.textMid
+      color: root.on ? Theme.textBody : Theme.textLow
       font.pixelSize: Theme.textXs
     }
   }

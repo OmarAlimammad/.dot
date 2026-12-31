@@ -1,7 +1,7 @@
 // Slider.qml — a row of the settings panel with a bar in it that you click,
-// drag or scroll: the icon (click: mute, or whatever `iconClicked` does), the
-// name, the bar and the value. With `opens`, the name and the › unfold a list
-// (the outputs, the inputs).
+// drag or scroll: the name, the bar and the value (click: mute, or whatever
+// `switched` does). With `opens`, the name and the › unfold a list (the
+// outputs, the inputs).
 
 import QtQuick
 
@@ -19,14 +19,14 @@ PanelRow {
   readonly property bool hot: drag.containsMouse || drag.pressed
 
   on: !muted
-  iconActs: true
+  switches: true
   note: label
   implicitHeight: 38
   noteEdge: 32                         // the numbers stand under each other
 
   Item {
     id: bar
-    x: 162
+    x: 132
     width: root.width - x - 82
     height: parent.height
 
@@ -39,27 +39,14 @@ PanelRow {
       color: Theme.track
 
       Rectangle {
-        width: handle.x + handle.width / 2
+        width: root.shown * parent.width
         height: parent.height
         radius: Theme.radiusSm
         color: root.muted ? Theme.textOff : root.hot ? Theme.bright(root.hue) : root.hue
         Behavior on color { CAnim {} }
+        // follows the pointer directly, glides for everything else
+        Behavior on width { enabled: !drag.pressed; Anim { kind: "hover" } }
       }
-    }
-
-    Rectangle {
-      id: handle
-      x: root.shown * (bar.width - width)
-      anchors.verticalCenter: parent.verticalCenter
-      width: Theme.sp.xs + Theme.sp.xxs
-      height: Theme.sp.lg
-      radius: Theme.radiusSm
-      color: root.muted ? Theme.textOff : root.hot ? Theme.textHi : Theme.textBody
-      scale: drag.pressed ? 1.25 : root.hot ? 1.12 : 1
-      Behavior on scale { Anim { kind: "hover" } }
-      Behavior on color { CAnim {} }
-      // follows the pointer directly, glides for everything else
-      Behavior on x { enabled: !drag.pressed; Anim { kind: "hover" } }
     }
 
     MouseArea {

@@ -306,14 +306,15 @@ With no panel open, clicking a slice still goes to that column.
 adjust or keep an eye on. What you only switch or start (do not disturb,
 caffeine, grayscale, layout, screenshot, record, lock, shut down …) is in the menu.
 - the battery: how full, and how long it lasts or takes to charge; under it the power mode (`BatteryRow.qml`)
-- Wi-Fi and Bluetooth, two tiles (`LinkTile.qml`): click = the networks / devices, click the icon = on / off. Click a network
+- Wi-Fi and Bluetooth, two tiles (`LinkTile.qml`): click = the networks / devices, right-click = on / off. Click a network
   to join it (a new one asks for its password; one that hides its name: "Hidden network…" at the
   bottom of the list), a device to connect or pair it; hover for
   disconnect / forget. `iwctl` and blueman are a button away.
 - On a cable the Wi-Fi tile becomes Ethernet, with the link speed; click = the Wi-Fi
   networks, with Wi-Fi's on / off there.
+- colour means it's on: what's off or muted is gray
 - sliders: volume (click its name = pick the output), microphone (its name = pick which one), brightness, and night light (6000 K,
-  barely warm, to 2000 K; dragging it turns it on). Click an icon to mute, or to turn
+  barely warm, to 2000 K; dragging it turns it on). Click a number (or right-click the row) to mute, or to turn
   night light on / off; the wheel works on all of them
 - Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
 

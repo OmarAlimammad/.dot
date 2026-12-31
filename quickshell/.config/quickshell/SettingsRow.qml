@@ -1,16 +1,14 @@
 // SettingsRow.qml — a line in one of the settings panel's unfolded lists (Wi-Fi
-// networks, Bluetooth devices, audio outputs and inputs): icon, name, a grey note on the
-// right, and on hover an optional small action button ("forget", …).
+// networks, Bluetooth devices, audio outputs and inputs): name, a grey note on the right,
+// and on hover an optional small action button ("forget", …).
 
 import QtQuick
 
 Item {
   id: root
 
-  property string icon: ""
   property string title: ""
   property string note: ""
-  property string noteIcon: ""         // a glyph instead of the note
   property bool active: false          // the connected one / the default output
   property color hue: Theme.accentDim
   property string action: ""           // the hover button's word
@@ -44,17 +42,9 @@ Item {
     onClicked: root.clicked()
   }
 
-  Icon {
-    id: iconText
-    x: Theme.sp.md + Math.round((24 - width) / 2)      // under the row's own icon
-    anchors.verticalCenter: parent.verticalCenter
-    glyph: root.icon
-    color: root.active ? Theme.bright(root.hue) : Theme.textMid
-  }
-
   Label {
     anchors.left: parent.left
-    anchors.leftMargin: 50
+    anchors.leftMargin: Theme.sp.md
     anchors.right: right.left
     anchors.rightMargin: Theme.sp.sm
     anchors.verticalCenter: parent.verticalCenter
@@ -68,7 +58,7 @@ Item {
     anchors.right: parent.right
     anchors.rightMargin: Theme.sp.md
     height: parent.height
-    width: root.showAction ? act.width : root.noteIcon !== "" ? noteGlyph.width : noteText.implicitWidth
+    width: root.showAction ? act.width : noteText.implicitWidth
 
     Label {
       id: noteText
@@ -77,17 +67,8 @@ Item {
       text: root.note
       color: root.active ? Theme.bright(root.hue) : Theme.textLow
       font.pixelSize: Theme.textSm
-      opacity: root.showAction || root.noteIcon !== "" ? 0 : 1
+      opacity: root.showAction ? 0 : 1
       Behavior on opacity { Anim { kind: "hover" } }
-    }
-    Icon {
-      id: noteGlyph
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      visible: root.noteIcon !== "" && !root.showAction
-      glyph: root.noteIcon
-      size: Theme.fontSize
-      color: root.active ? Theme.bright(root.hue) : Theme.textLow
     }
     Button {
       id: act
