@@ -80,19 +80,17 @@ Item {
     blurEnabled: true
     blurMax: 64
     // in: from sharp to frosted; out (unlocking): back to sharp
-    blur: root.up ? 1 : 0
-    saturation: root.up ? -0.15 : 0
+    blur: root.up ? 0.32 : 0           // you can still tell which painting it is
     // a slight zoom hides the blur's soft edges
-    scale: root.up ? 1.06 : 1
+    scale: root.up ? 1.02 : 1
     Behavior on blur { Anim { kind: "slow" } }
-    Behavior on saturation { Anim { kind: "slow" } }
     Behavior on scale { Anim { kind: "slow" } }
   }
 
   Rectangle {
     anchors.fill: parent
     color: Theme.bg0h
-    opacity: root.up ? 0.5 : 0
+    opacity: root.up ? 0.3 : 0
     Behavior on opacity { Anim { kind: "slow" } }
   }
 
@@ -141,7 +139,7 @@ Item {
       Label {
         anchors.horizontalCenter: parent.horizontalCenter
         text: Qt.formatDate(clock.date, "dddd, d MMMM")
-        color: Theme.textMid
+        color: Theme.textBody
         font.pixelSize: Math.round(22 * root.scale_)
         font.letterSpacing: 1
       }
