@@ -77,9 +77,7 @@ Item {
   // the tooltip (Tips.qml, TipLayer.qml)
   readonly property bool hasTip: root.text !== ""
   readonly property Component tipComponent: null
-  readonly property string tipIcon: "\u{f05b2}"
   readonly property string tipTitle: count > 1 ? count + " windows" : text
-  readonly property color tipHue: Theme.hue.columns
   readonly property var tipLines: (column?.wins ?? []).map(w => (count > 1 ? w.name + ": " : "") + w.title)
   readonly property real tipMeter: -1
   readonly property var tipRows: []

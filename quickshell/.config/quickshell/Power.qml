@@ -21,11 +21,6 @@ Singleton {
   readonly property bool warning: present && !plugged && capacity <= 30
   readonly property bool critical: present && !plugged && capacity <= 15
 
-  // 󰁺 … 󰁹 in tens, 󰂄 while charging
-  readonly property string icon: charging ? "\u{f0084}"
-    : capacity >= 95 ? "\u{f0079}"
-    : String.fromCodePoint(0xf007a + Math.max(0, Math.min(8, Math.floor(capacity / 10) - 1)))
-
   function duration(seconds) {
     const h = Math.floor(seconds / 3600), m = Math.round(seconds % 3600 / 60)
     return h > 0 ? `${h} h ${m} min` : `${m} min`

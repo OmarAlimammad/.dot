@@ -104,7 +104,6 @@ PanelWindow {
   Component {
     id: plain
     Tip {
-      icon: win.module?.tipIcon ?? ""
       title: win.module?.tipTitle ?? ""
       hue: win.module?.tipHue ?? Theme.textMid
       lines: win.module?.tipLines ?? []

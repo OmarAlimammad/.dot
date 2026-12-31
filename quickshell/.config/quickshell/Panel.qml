@@ -110,12 +110,6 @@ DropPanel {
             Anim {}
           }
         }
-        Icon {
-          anchors.horizontalCenter: parent.horizontalCenter
-          glyph: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
-          size: Theme.display
-          color: Theme.bg3
-        }
         Label {
           anchors.horizontalCenter: parent.horizontalCenter
           text: Notifs.dnd ? "Nothing here, and quiet is on" : "All caught up"

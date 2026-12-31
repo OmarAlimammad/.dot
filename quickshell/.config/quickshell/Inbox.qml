@@ -26,7 +26,6 @@ Item {
     text: root.last + " new"
     color: Notifs.dnd ? Theme.bright(Theme.hue.dnd) : Theme.hue.notifs
 
-    tipIcon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}"
     tipTitle: root.last === 1 ? "1 notification" : root.last + " notifications"
     tipLines: {
       const l = Notifs.history.slice(0, 3).map(n => (n.appName ? n.appName + ": " : "") + n.summary)

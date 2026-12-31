@@ -43,11 +43,11 @@ case "${1:-}" in
     if running; then
       pkill -x hyprsunset
       wait_until eval '! running'
-      "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0599  night light off'
+      "$HOME/.config/hypr/scripts/osd.sh" show 'night light off'
     else
       k=$(level)
       start "$k"
-      "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0594  night light on · '"${k}K"
+      "$HOME/.config/hypr/scripts/osd.sh" show "night light on · ${k}K"
     fi
     refresh ;;
   *) echo "sunset.sh [set <K> | level]" >&2; exit 2 ;;

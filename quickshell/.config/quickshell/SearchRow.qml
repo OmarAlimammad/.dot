@@ -1,6 +1,7 @@
-// SearchRow.qml — one row of the menu (Search.qml): its icon, what it is, and a
-// gray word on the right (where it is, on / off, its keys) or an arrow, if it
-// opens a list. A timer has its time there, and a × to remove it.
+// SearchRow.qml — one row of the menu (Search.qml): what it is, and a gray word
+// on the right (where it is, on / off, its keys) or an arrow, if it opens a
+// list. A timer has its time there, and a × to remove it. Only apps and windows
+// have a picture; in a list with one, all the names stand to the right of it.
 // Emoji come several to a line. In the clipboard a picture or a colour comes
 // before the text, and nothing after it.
 
@@ -12,6 +13,7 @@ MouseArea {
   property var item: null
   property bool selected: false
   property bool small: false            // the clipboard's and the templates' list
+  property bool pictured: false         // there's an app or a window in the list
   property int pick: 0                  // which emoji
   property int number: 0                // Ctrl is held: Ctrl + this opens it
   signal hovered(point scenePos)
@@ -35,9 +37,10 @@ MouseArea {
 
   Item {
     id: mark
-    visible: !row.small || !!row.item?.picture || !!row.item?.swatch
+    readonly property bool there: row.small ? !!row.item?.picture || !!row.item?.swatch : row.pictured
+    visible: there
     x: Theme.sp.md
-    width: !visible ? 0 : row.small && row.item.picture ? 56 : row.small ? 16 : 24
+    width: !there ? 0 : !row.small ? 24 : row.item.picture ? 56 : 16
     height: row.small && row.item?.swatch ? 16 : row.small ? 32 : 24
     anchors.verticalCenter: parent.verticalCenter
     Rectangle {
@@ -54,28 +57,20 @@ MouseArea {
       asynchronous: row.small
       fillMode: row.small ? Image.PreserveAspectCrop : Image.PreserveAspectFit
     }
-    Icon {
-      anchors.centerIn: parent
-      visible: !row.small && !row.item?.image
-      glyph: row.item?.glyph ?? ""
-      size: 18
-      color: row.hue
-      animateColor: false
-    }
   }
 
   Label {
     visible: row.emojis.length === 0
-    anchors { left: mark.right; leftMargin: mark.visible ? 14 : 0; right: note.left; rightMargin: Theme.sp.md }
+    anchors { left: mark.right; leftMargin: mark.there ? 14 : 0; right: note.left; rightMargin: Theme.sp.md }
     anchors.verticalCenter: parent.verticalCenter
-    text: row.asking ? (row.item.ask ?? row.item.title) + "? Enter again" : row.item?.title ?? ""
+    text: row.asking ? (row.item.ask ?? row.item.title) + "? Enter again" : (row.item?.title ?? "") + (row.item?.folder ? "/" : "")
     color: row.asking ? Theme.crit : row.selected ? Theme.textHi : Theme.textBody
     font.pixelSize: row.small ? Theme.textMd : 15
   }
 
   Row {
     visible: row.emojis.length > 0
-    anchors { left: mark.right; leftMargin: Theme.sp.sm }
+    anchors { left: mark.right; leftMargin: (mark.there ? 14 : 0) - 9 }      // the emoji under the names
     height: parent.height
     Repeater {
       model: row.emojis

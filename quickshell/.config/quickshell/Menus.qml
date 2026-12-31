@@ -20,7 +20,7 @@ pragma Singleton
 // shell.qml (faster: binds.lua uses those). Each item: { title, act } and
 //   id       what it's remembered by (launch counts, what you chose)
 //   search   more text it's found by; alias: other names, as good as the title
-//   image or glyph, hue; note: the gray words on the right
+//   image    an app's; hue: its colour while it's on; note: the gray words on the right
 //   of       the list it's in (Tab goes there); door: it opens one
 //   act()    returns true to stay open; fresh(): the same for Ctrl + Enter
 //   live()   instead of the note: a time, ticking
@@ -45,24 +45,23 @@ Singleton {
   // home: a row of the menu, in this order; up: the list it's in otherwise
   // words: typed with a space after it, it goes there ("power " doesn't: "power mode", "power off")
   readonly property var kinds: [
-    { scope: "apps", title: "Apps", words: ["app", "apps"], glyph: "\u{f003b}", home: true },
-    { scope: "files", title: "Files", words: ["file", "files"], glyph: "\u{f0214}", home: true },
-    { scope: "clipboard", title: "Clipboard", words: ["clip", "clipboard"], glyph: "\u{f0147}", home: true },
-    { scope: "insert", title: "Insert", words: ["insert"], glyph: "\u{f0785}", home: true },
-    { scope: "emoji", title: "Emoji", words: ["emoji"], glyph: "\u{f0785}", up: "insert" },
-    { scope: "templates", title: "Templates", words: ["temp", "templates"], glyph: "\u{f0169}", up: "insert" },
-    { scope: "capture", title: "Capture", words: ["capture"], glyph: "\u{f0100}", home: true },
-    { scope: "timer", title: "Timer", words: ["timer", "timers"], alias: ["countdown"], glyph: "\u{f051b}", home: true },
-    { scope: "toggle", title: "Toggle", words: ["toggle"], glyph: "\u{f0521}", home: true },
-    { scope: "contest", title: "Contest", words: ["contest"], alias: ["contest mode", "block sites", "focus"], glyph: "\u{f0538}", up: "toggle" },
-    { scope: "mode", title: "Power mode", words: ["mode"], glyph: "\u{f04c5}", up: "toggle" },
-    { scope: "panels", title: "Panels", words: ["panel", "panels"], glyph: "\u{f0493}", home: true },
-    { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], glyph: "\u{f030c}", home: true },
-    { scope: "power", title: "Power", words: [], word: "power", glyph: "\u{f0425}", home: true },
-    { scope: "windows", title: "Windows", words: ["win", "windows"], glyph: "\u{f05af}" },
+    { scope: "apps", title: "Apps", words: ["app", "apps"], home: true },
+    { scope: "files", title: "Files", words: ["file", "files"], home: true },
+    { scope: "clipboard", title: "Clipboard", words: ["clip", "clipboard"], home: true },
+    { scope: "insert", title: "Insert", words: ["insert"], home: true },
+    { scope: "emoji", title: "Emoji", words: ["emoji"], up: "insert" },
+    { scope: "templates", title: "Templates", words: ["temp", "templates"], up: "insert" },
+    { scope: "capture", title: "Capture", words: ["capture"], home: true },
+    { scope: "timer", title: "Timer", words: ["timer", "timers"], alias: ["countdown"], home: true },
+    { scope: "toggle", title: "Toggle", words: ["toggle"], home: true },
+    { scope: "contest", title: "Contest", words: ["contest"], alias: ["contest mode", "block sites", "focus"], up: "toggle" },
+    { scope: "mode", title: "Power mode", words: ["mode"], up: "toggle" },
+    { scope: "panels", title: "Panels", words: ["panel", "panels"], home: true },
+    { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], home: true },
+    { scope: "power", title: "Power", words: [], word: "power", home: true },
+    { scope: "windows", title: "Windows", words: ["win", "windows"] },
   ]
   readonly property var kind: kinds.find(k => k.scope === scope) ?? null
-  readonly property string glyph: kind?.glyph ?? "\u{f0349}"
   readonly property string placeholder: kind?.title ?? "Search"
   // each scope's own colour
   readonly property color hue: Theme.bright(Theme.hue[scope] ?? Theme.aqua)
@@ -237,7 +236,7 @@ Singleton {
   }
 
   readonly property var doors: kinds.map(k => ({
-    title: k.title, glyph: k.glyph, hue: k.scope, words: k.words, word: k.word, alias: k.alias, note: "", rank: 5,      // something to do comes before a list
+    title: k.title, hue: k.scope, words: k.words, word: k.word, alias: k.alias, note: "", rank: 5,      // something to do comes before a list
     door: true, scope: k.scope, home: k.home === true, up: k.up ?? "",
     act: () => { root.enter(k.scope, "", "", k.scope === "mode" ? Math.max(0, root.modes.findIndex(m => m.on)) : k.scope === "timer" ? root.clockAt(false) : 0); return true },
   }))
@@ -251,7 +250,7 @@ Singleton {
   // window commands: the binds that are one key, from these groups
   readonly property var commands: binds.items.filter(b => b.run && ["Windows", "Workspaces", "Move window"].includes(b.group)).map(b => ({
     title: b.group === "Move window" ? "Move window " + b.title.toLowerCase() : b.title, alias: ["window " + b.title.toLowerCase()],
-    id: "key:" + b.group + " " + b.title, glyph: "\u{f05b2}", hue: "keybinds", note: b.note, of: "keybinds", rank: 4,
+    id: "key:" + b.group + " " + b.title, hue: "keybinds", note: b.note, of: "keybinds", rank: 4,
     act: b.act,
   }))
 
@@ -266,7 +265,7 @@ Singleton {
 
     const sum = Calc.sum(q)
     if (sum !== null) out.push({
-      title: Calc.shown(sum), glyph: "\u{f00ec}", hue: "clipboard", note: "copy",
+      title: Calc.shown(sum), hue: "clipboard", note: "copy",
       act: () => { root.copied(Calc.number(sum)); return false },
     })
     // "10m tea" is a timer for sure; "7 zip" may be something else: further down
@@ -292,7 +291,7 @@ Singleton {
                                          s: "file:" + x.f.path === mine ? 200 : x.s === 1 && (x.f.folder || x.own) ? 90 : x.s === 2 && x.own ? 79 : [108, 78, 58, 50, 45, 40][x.s] })
       for (const it of tpl.items) {
         const s = scoreTitle(it, q)
-        if (s >= 60) hits.push({ it: { title: it.title, glyph: "\u{f0169}", hue: "templates", note: "", of: "templates", rank: 5, act: it.act },
+        if (s >= 60) hits.push({ it: { title: it.title, hue: "templates", note: "", of: "templates", rank: 5, act: it.act },
                                  i: hits.length, u: 0, s: s - 25 })
       }
     }
@@ -315,17 +314,17 @@ Singleton {
     for (const x of hits.slice(0, guessing ? 4 : 6)) out.push(placed(x.it))
 
     const faces = named || (hits.length === 0 && q.length > 1) ? emoji.quick(q) : []
-    if (faces.length > 0) out.push({ title: "Emoji", emojis: faces, glyph: "\u{f0785}", hue: "emoji", of: "emoji", act: () => false })
+    if (faces.length > 0) out.push({ title: "Emoji", emojis: faces, hue: "emoji", of: "emoji", act: () => false })
     if (timer && !sure) out.push(timer)
     if ((guessing || hits.length === 0) && sum === null && !(timer && sure)) out.push(webRow(text))
     return out
   }
   function webRow(text) {
-    return { title: "Search the web for “" + text + "”", glyph: "\u{f059f}", note: "", act: () => { root.web(text); return false } }
+    return { title: "Search the web for “" + text + "”", note: "", act: () => { root.web(text); return false } }
   }
   function copied(text) {
     Quickshell.execDetached(["wl-copy", "--", text])
-    Osd.show("\u{f0147}  " + text + " copied", -1)
+    Osd.show(text + " copied", -1)
   }
   // in your browser, and you with it: it opens a tab wherever its window is
   function web(text) {
@@ -422,7 +421,7 @@ Singleton {
   // changed: a new list builds the rows again, and titles change all the time.
   property var wins: []                  // { address, title, name, icon, ws, wsName, here }
   readonly property var windows: wins.filter(w => !w.here).map(w => ({
-    title: w.title, search: w.name, image: w.icon, glyph: "\u{f05af}", hue: "apps", rank: 3, of: "windows", address: w.address,
+    title: w.title, search: w.name, image: w.icon, hue: "apps", rank: 3, of: "windows", address: w.address,
     note: root.place(w),
     act: () => { root.jump(w); return false },
   }))
@@ -439,7 +438,7 @@ Singleton {
       const app = e?.name ?? w.class
       return {
         address: w.address, name: name || w.class.toLowerCase(), here: w.address === here,
-        // "Fenwick tree - Brave": the icon says Brave already
+        // "Fenwick tree - Brave": the picture says Brave already
         title: (title.endsWith(" - " + app) ? title.slice(0, -3 - app.length) : title) || app,
         icon: Quickshell.iconPath(e?.icon ?? w.class, "application-x-executable"),
         ws: w.workspace.id, wsName: w.workspace.name,
@@ -470,59 +469,59 @@ Singleton {
   Timer { running: root.confirming !== ""; interval: 4000; onTriggered: root.confirming = "" }
 
   // the menu goes first: some of them look at what's open
-  function thing(id, title, glyph, hue, alias, run, more) {
+  function thing(id, title, hue, alias, run, more) {
     return Object.assign({
-      id: "do:" + id, key: id, title: title, glyph: glyph, hue: hue, alias: alias, rank: 2, of: "panels",
+      id: "do:" + id, key: id, title: title, hue: hue, alias: alias, rank: 2, of: "panels",
       uses: saved.launches["do:" + id] ?? 0,
       act: () => { root.close(); root.later = () => root.count("do:" + id); run(); return false },
     }, more ?? {})
   }
-  function flip(id, title, glyph, hue, alias, on, run) {
-    return thing(id, title, glyph, hue, alias, run, { on: on, note: on ? "on" : "off", of: "toggle" })
+  function flip(id, title, hue, alias, on, run) {
+    return thing(id, title, hue, alias, run, { on: on, note: on ? "on" : "off", of: "toggle" })
   }
   // the power mode (power-profiles-daemon); its list starts on the one that's on
   readonly property var modes: [
-    { p: PowerProfile.PowerSaver, id: "saver", title: "Power saver", glyph: "\u{f032a}", alias: ["saver", "battery saver"] },
-    { p: PowerProfile.Balanced, id: "balanced", title: "Balanced", glyph: "\u{f05d1}", alias: ["power balanced"] },
+    { p: PowerProfile.PowerSaver, id: "saver", title: "Power saver", alias: ["saver", "battery saver"] },
+    { p: PowerProfile.Balanced, id: "balanced", title: "Balanced", alias: ["power balanced"] },
   ].concat(PowerProfiles.hasPerformanceProfile
-    ? [{ p: PowerProfile.Performance, id: "performance", title: "Performance", glyph: "\u{f04c5}", alias: ["power performance"] }] : [])
+    ? [{ p: PowerProfile.Performance, id: "performance", title: "Performance", alias: ["power performance"] }] : [])
    .map(m => {
      const on = PowerProfiles.profile === m.p
-     return thing(m.id, m.title, m.glyph, m.id, m.alias, () => { PowerProfiles.profile = m.p }, { on: on, note: on ? "on" : "", of: "mode" })
+     return thing(m.id, m.title, m.id, m.alias, () => { PowerProfiles.profile = m.p }, { on: on, note: on ? "on" : "", of: "mode" })
    })
   readonly property var things: {
-    const panel = (id, title, glyph, hue, alias, run, keys) => thing(id, title, glyph, hue, alias, run, { note: keys ?? "" })
+    const panel = (id, title, hue, alias, run, keys) => thing(id, title, hue, alias, run, { note: keys ?? "" })
     return [
-      panel("settings", "Settings", "\u{f0493}", "keybinds", ["control panel", "preferences"], () => Settings.toggle(), "SUPER S"),
-      panel("wifi", "Wi-Fi", "\u{f05a9}", "wifi", ["wifi", "internet", "network"], () => Settings.toggle("wifi")),
-      panel("bluetooth", "Bluetooth", "\u{f00af}", "bluetooth", ["headphones"], () => Settings.toggle("bluetooth")),
-      panel("output", "Sound output", "\u{f04c3}", "volume", ["audio output", "speakers", "headphones", "volume"], () => Settings.toggle("output")),
-      panel("input", "Microphone", "\u{f036c}", "mic", ["mic", "sound input", "audio input"], () => Settings.toggle("input")),
-      panel("calendar", "Calendar", "\u{f00ed}", "clock", ["events", "reminders", "date"], () => Cal.toggle(false)),
-      panel("system", "System", "\u{f04c5}", "cpu", ["processor", "cpu", "memory", "ram", "temperature", "disk", "updates", "task manager"], () => Sys.toggle()),
-      panel("notifs", "Notifications", "\u{f009a}", "notifs", ["history"], () => { Notifs.panelOpen = true }),
+      panel("settings", "Settings", "keybinds", ["control panel", "preferences"], () => Settings.toggle(), "SUPER S"),
+      panel("wifi", "Wi-Fi", "wifi", ["wifi", "internet", "network"], () => Settings.toggle("wifi")),
+      panel("bluetooth", "Bluetooth", "bluetooth", ["headphones"], () => Settings.toggle("bluetooth")),
+      panel("output", "Sound output", "volume", ["audio output", "speakers", "headphones", "volume"], () => Settings.toggle("output")),
+      panel("input", "Microphone", "mic", ["mic", "sound input", "audio input"], () => Settings.toggle("input")),
+      panel("calendar", "Calendar", "clock", ["events", "reminders", "date"], () => Cal.toggle(false)),
+      panel("system", "System", "cpu", ["processor", "cpu", "memory", "ram", "temperature", "disk", "updates", "task manager"], () => Sys.toggle()),
+      panel("notifs", "Notifications", "notifs", ["history"], () => { Notifs.panelOpen = true }),
 
-      flip("night", "Night light", "\u{f0594}", "night", ["blue light"], Toggles.night, () => Toggles.toggleNight()),
-      flip("caffeine", "Caffeine", "\u{f0176}", "caffeine", ["stay awake", "keep awake"], Toggles.caffeine, () => Toggles.toggleCaffeine()),
-      flip("dnd", "Do not disturb", "\u{f009b}", "dnd", ["dnd", "silent", "mute notifications"], Notifs.dnd, () => Notifs.toggleDnd()),
-      flip("bar", "Bar", "\u{f035c}", "layout", ["show bar", "hide bar", "top bar"], Toggles.bar, () => Toggles.toggleBar()),
-      flip("barbg", "Bar background", "\u{f0266}", "layout", ["transparent bar", "opaque bar", "solid bar"], Theme.barSolid, () => Theme.toggleBarSolid()),
-      thing("layout", "Layout", "\u{f056c}", "layout", ["scrolling", "dwindle", "tiling"], () => Toggles.toggleLayout(), { note: Toggles.layout, of: "toggle" }),
-      flip("gray", "Grayscale", "\u{f0301}", "grayscale", ["greyscale", "black and white"], Toggles.grayscale, () => Toggles.toggleGrayscale()),
+      flip("night", "Night light", "night", ["blue light"], Toggles.night, () => Toggles.toggleNight()),
+      flip("caffeine", "Caffeine", "caffeine", ["stay awake", "keep awake"], Toggles.caffeine, () => Toggles.toggleCaffeine()),
+      flip("dnd", "Do not disturb", "dnd", ["dnd", "silent", "mute notifications"], Notifs.dnd, () => Notifs.toggleDnd()),
+      flip("bar", "Bar", "layout", ["show bar", "hide bar", "top bar"], Toggles.bar, () => Toggles.toggleBar()),
+      flip("barbg", "Bar background", "layout", ["transparent bar", "opaque bar", "solid bar"], Theme.barSolid, () => Theme.toggleBarSolid()),
+      thing("layout", "Layout", "layout", ["scrolling", "dwindle", "tiling"], () => Toggles.toggleLayout(), { note: Toggles.layout, of: "toggle" }),
+      flip("gray", "Grayscale", "grayscale", ["greyscale", "black and white"], Toggles.grayscale, () => Toggles.toggleGrayscale()),
 
-      thing("shot", "Screenshot", "\u{f0100}", "apps", ["capture", "print screen"], () => Shot.take(false, true), { note: "Print", of: "capture" }),
-      thing("record", Record.running ? "Stop recording" : "Record the screen", "\u{f044a}", "record", ["recording", "screen recorder", "video"],
+      thing("shot", "Screenshot", "apps", ["capture", "print screen"], () => Shot.take(false, true), { note: "Print", of: "capture" }),
+      thing("record", Record.running ? "Stop recording" : "Record the screen", "record", ["recording", "screen recorder", "video"],
             () => { if (Record.running) Record.stop(); else Shot.take(true, true) }, { note: "SHIFT Print", of: "capture" }),
     ].concat(clocks.filter(it => it.found).map(it => it.timer || Chrono.used
       // one that's going: to its row, not paused right away
       ? Object.assign({}, it, { title: it.timer ? it.title : "Stopwatch", act: () => { root.showTimers(!it.timer, it.timer); return true } })
       : it)).concat(Chrono.ringing ? [
       // "timer" finds this first while one rings
-      thing("ring", "Stop the timer", "\u{f051f}", "timer", ["timer", "ringing", "alarm"], () => Chrono.stopRinging(), { uses: 1e6, word: "timer", of: "timer" }),
+      thing("ring", "Stop the timer", "timer", ["timer", "ringing", "alarm"], () => Chrono.stopRinging(), { uses: 1e6, word: "timer", of: "timer" }),
     ] : []).concat(Settings.powerItems.map(p => {
       const names = { lock: ["lock screen"], suspend: ["sleep"], logout: ["logout", "sign out", "exit"],
                       reboot: ["restart"], shutdown: ["shutdown", "power off", "poweroff", "turn off"] }[p.key]
-      const it = thing(p.key, p.title, p.icon, "power", names, () => Settings.power(p.cmd),
+      const it = thing(p.key, p.title, "power", names, () => Settings.power(p.cmd),
                        { note: p.key === "lock" ? "SUPER Esc" : "", of: "power" })
       if (!p.confirm) return it
       const run = it.act
@@ -544,20 +543,20 @@ Singleton {
   // every second.
   function begin(ms, name) {
     Chrono.add(ms, name)
-    Osd.show("\u{f051b}  " + Chrono.words(ms) + (name ? " · " + name : ""), -1)
+    Osd.show(Chrono.words(ms) + (name ? " · " + name : ""), -1)
     return false
   }
   // "10m tea": the row that starts it; null if there's no time in it
   function timerFor(text) {
     const p = Chrono.parse(text)
     return p && {
-      title: "Timer, " + Chrono.words(p.ms) + (p.name ? ": " + p.name : ""), glyph: "\u{f051b}", hue: "timer", note: "start", of: "timer",
+      title: "Timer, " + Chrono.words(p.ms) + (p.name ? ": " + p.name : ""), hue: "timer", note: "start", of: "timer",
       act: () => root.begin(p.ms, p.name),
     }
   }
   readonly property var clocks: {
     const out = Chrono.timers.map(t => ({
-      title: t.name || Chrono.words(t.total), glyph: "\u{f051b}", hue: "timer", of: "timer", rank: 1, found: true, timer: t.id,
+      title: t.name || Chrono.words(t.total), hue: "timer", of: "timer", rank: 1, found: true, timer: t.id,
       on: Chrono.goes(t), late: t.done > 0,
       live: () => {
         const x = Chrono.find(t.id)
@@ -568,24 +567,24 @@ Singleton {
       more: () => Chrono.more(t.id, t.done ? 300000 : 60000),
     }))
     for (const min of [5, 10, 25])
-      out.push({ title: min + " min", glyph: "\u{f051b}", hue: "timer", note: "start", of: "timer", act: () => root.begin(min * 60000, "") })
+      out.push({ title: min + " min", hue: "timer", note: "start", of: "timer", act: () => root.begin(min * 60000, "") })
 
-    const watch = { glyph: "\u{f13ab}", hue: "stopwatch", of: "timer", rank: 2 }
+    const watch = { hue: "stopwatch", of: "timer", rank: 2 }
     if (!Chrono.used)
-      return out.concat([thing("stopwatch", "Start stopwatch", watch.glyph, watch.hue, [], () => Chrono.startStop(), { of: "timer", found: true, watch: true })])
+      return out.concat([thing("stopwatch", "Start stopwatch", watch.hue, [], () => Chrono.startStop(), { of: "timer", found: true, watch: true })])
     const exact = ms => Chrono.up(ms) + Chrono.hundredths(ms)
     out.push(Object.assign({}, watch, {
       title: Chrono.running ? "Pause stopwatch" : "Resume stopwatch", found: true, watch: true, on: Chrono.running,
       live: () => Chrono.running ? Chrono.up(Chrono.elapsed) : exact(Chrono.held),
       act: () => { Chrono.startStop(); return true },
     }))
-    if (Chrono.running) out.push(Object.assign({}, watch, { title: "Lap", glyph: "\u{f023b}", note: "", act: () => { Chrono.lap(); return true } }))
-    out.push(Object.assign({}, watch, { title: "Reset stopwatch", glyph: "\u{f0450}", note: "", act: () => { Chrono.reset(); return true } }))
+    if (Chrono.running) out.push(Object.assign({}, watch, { title: "Lap", note: "", act: () => { Chrono.lap(); return true } }))
+    out.push(Object.assign({}, watch, { title: "Reset stopwatch", note: "", act: () => { Chrono.reset(); return true } }))
     // the laps, newest first: how long it took, and what the stopwatch said
     const took = Chrono.laps.map((x, i) => x - (i > 0 ? Chrono.laps[i - 1] : 0))
     const best = took.length > 1 ? Math.min(...took) : -1
     for (let i = took.length - 1; i >= 0; i--)
-      out.push({ title: "Lap " + (i + 1), glyph: "", of: "timer", hue: took[i] === best ? "saver" : "stopwatch", on: took[i] === best,
+      out.push({ title: "Lap " + (i + 1), of: "timer", hue: took[i] === best ? "saver" : "stopwatch", on: took[i] === best,
                  note: exact(took[i]) + "   " + exact(Chrono.laps[i]), act: () => true })
     return out
   }
@@ -654,8 +653,8 @@ Singleton {
       root.confirming = ""
       if (at > 0 || old) {
         // changed to "now": it's due, so it starts like any planned one
-        if (!Chrono.planContest(at || Date.now(), min, site, old)) Osd.show("\u{f0538}  too late, it's starting", -1)
-        else if (at > 0) Osd.show("\u{f0538}  contest " + Chrono.contestSpan(at, min, Date.now()), -1)
+        if (!Chrono.planContest(at || Date.now(), min, site, old)) Osd.show("too late, it's starting", -1)
+        else if (at > 0) Osd.show("contest " + Chrono.contestSpan(at, min, Date.now()), -1)
       } else root.beginContest(min, site)
       root.close()
     }
@@ -705,7 +704,7 @@ Singleton {
     contestStarter.by = by ?? ""
     contestStarter.command = ["systemctl", "--no-ask-password", "start", "contest-mode-start@" + minutes + (site ? ":" + site : "") + ".service"]
     contestStarter.running = true
-    if (by !== "again") Osd.show("\u{f0538}  starting the contest", -1)
+    if (by !== "again") Osd.show("starting the contest", -1)
   }
   Process {
     id: contestStarter
@@ -725,9 +724,9 @@ Singleton {
   }
   // while one is on: that one, and what's planned after it (else it's the form)
   readonly property var contests: !open || !Chrono.contesting ? []
-    : [{ title: "Contest until " + Qt.formatTime(new Date(Chrono.contestEnd), "HH:mm"), glyph: "\u{f0538}", hue: "contest", of: "contest", on: true,
+    : [{ title: "Contest until " + Qt.formatTime(new Date(Chrono.contestEnd), "HH:mm"), hue: "contest", of: "contest", on: true,
          live: () => Chrono.down(Chrono.contestLeft), act: () => true }]
-      .concat(Chrono.contestPlans.map(p => ({ title: Chrono.contestSpan(p.at, p.min, Date.now()), glyph: "\u{f0538}", hue: "contest", of: "contest",
+      .concat(Chrono.contestPlans.map(p => ({ title: Chrono.contestSpan(p.at, p.min, Date.now()), hue: "contest", of: "contest",
          note: p.site, act: () => true })))
 
   // ── files and folders (scripts/files.sh) ──────────────────────────────────
@@ -788,18 +787,11 @@ Singleton {
     }
     readonly property var noise: /(^|\/)(trash|generated|dist|build|target|vendor|coverage)\//
 
-    readonly property var kinds: [
-      [/\.(png|jpe?g|webp|gif|bmp|svg|ico|heic|avif)$/, "\u{f021f}"], [/\.pdf$/, "\u{f0226}"],
-      [/\.(mp4|mkv|webm|mov|avi)$/, "\u{f022b}"], [/\.(mp3|ogg|flac|wav|m4a|opus)$/, "\u{f0223}"],
-      [/\.(zip|tar|gz|xz|zst|7z|rar)$/, "\u{f05c4}"],
-      [/\.(c|cc|cpp|h|hpp|py|js|mjs|ts|tsx|jsx|mts|json|html|css|sh|lua|rs|go|java|sql|qml|toml|ya?ml)$/, "\u{f022e}"],
-      [/\.(docx?|odt|rtf|txt|md)$/, "\u{f0219}"],
-    ]
     function row(f) {
       return {
         id: "file:" + f.path, of: "files", title: f.path.split("/").pop(), path: f.path,
         note: f.dir.length < 24 ? f.dir : "…/" + f.dir.split("/").pop(), hue: "files",
-        glyph: f.folder ? "\u{f024b}" : (files.kinds.find(k => k[0].test(f.name)) ?? [0, "\u{f0214}"])[1],
+        folder: f.folder,
         act: () => { root.later = () => root.count("file:" + f.path); files.run("open", f.path); return false },
         fresh: () => { files.run("show", f.path); return false },
       }
@@ -812,7 +804,7 @@ Singleton {
     // in the browser: you go there with it
     property Process opener: Process {
       stdout: StdioCollector { onStreamFinished: if (text.trim() === "browser") root.toBrowser() }
-      onExited: code => { if (code === 1) Osd.show("\u{f0214}  It isn't there any more", -1) }
+      onExited: code => { if (code === 1) Osd.show("It isn't there any more", -1) }
     }
 
     property Process list: Process {
@@ -916,7 +908,7 @@ Singleton {
     // a clipboard entry (cliphist id) becomes a template
     function add(id) {
       after = out => {
-        Osd.show("\u{f0169}  " + (out.trim() === "exists" ? "Already a template" : "Moved to templates"), -1)
+        Osd.show(out.trim() === "exists" ? "Already a template" : "Moved to templates", -1)
         clip.reload()
       }
       op.command = [script, "add", id]
@@ -957,7 +949,7 @@ Singleton {
               search: body,
               act: () => {
                 Quickshell.execDetached([tpl.script, "copy", file])
-                Osd.show("\u{f0169}  Template copied", -1)
+                Osd.show("Template copied", -1)
                 return false
               },
               remove: () => tpl.remove(file),          // Del
@@ -1206,7 +1198,7 @@ Singleton {
               for (const id of ids) left.delete(id.toLowerCase())
               const one = mine.length === 1 && !/mouse/.test(mine[0].key) ? mine[0].description : ""
               out.push({ title, note: (g.mods + " " + keys).trim(), group: g.name, run: one !== "",
-                         glyph: "\u{f030c}", hue: "keybinds", of: "keybinds",
+                         hue: "keybinds", of: "keybinds",
                          // the full descriptions and "super + shift h" find it too
                          search: [g.name, g.mods, keys].concat(mine.map(b => b.description),
                                  mine.map(b => binds.keysOf(b).join(" + "))).join(" "),
@@ -1214,7 +1206,7 @@ Singleton {
             }
           for (const b of left.values())
             out.push({ title: b.description, note: binds.keysOf(b).join(" "), group: "Other",
-                       glyph: "\u{f030c}", hue: "keybinds", of: "keybinds",
+                       hue: "keybinds", of: "keybinds",
                        search: binds.keysOf(b).join(" + "), act: () => false })
           binds.items = out
         }

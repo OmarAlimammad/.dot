@@ -312,7 +312,7 @@ caffeine, grayscale, layout, screenshot, record, lock, shut down …) is in the 
   disconnect / forget. `iwctl` and blueman are a button away.
 - On a cable the Wi-Fi tile becomes Ethernet, with the link speed; click = the Wi-Fi
   networks, with Wi-Fi's on / off there.
-- colour means it's on: what's off or muted is gray
+- a tile's name and a slider's bar have their colour while they're on, and are gray when off or muted
 - sliders: volume (click its name = pick the output), microphone (its name = pick which one), brightness, and night light (6000 K,
   barely warm, to 2000 K; dragging it turns it on). Click a number (or right-click the row) to mute, or to turn
   night light on / off; the wheel works on all of them
@@ -562,7 +562,7 @@ What the colours mean, so new things fit in:
 - **yellow**: a warning (a low battery), and the prompt's Arch logo
 - **green**: it worked (unlocked, a screenshot saved)
 
-Besides that, every feature has a hue of its own, for its number, icon, slider and tile
+Besides that, every feature has a hue of its own, for its number, slider and tile
 (`hue` in `Theme.qml`):
 
 | Hue | Features |
@@ -574,6 +574,10 @@ Besides that, every feature has a hue of its own, for its number, icon, slider a
 | orange | brightness, Spotify, do not disturb, the performance profile, temperature, the emoji |
 | green | battery, Wi-Fi, the power saver profile, disk |
 | red | shutting down, recording |
+
+**Icons** only where they're the only label (the × and the arrows, the player, the drawing tools, the
+pop-up of the volume and brightness keys) or a picture you look for (apps and windows, a notification's
+sender). Never next to a word that says the same.
 
 The dark shade is the resting one, the bright shade is for hover and "on". Cards are `#282828`
 at 92% with blur behind them and a quiet `#3c3836` edge; what sits on a card steps up one

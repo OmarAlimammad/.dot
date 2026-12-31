@@ -184,13 +184,6 @@ Item {
         border.color: state_
         Behavior on border.color { CAnim {} }
 
-        Icon {
-          x: Theme.sp.lg
-          anchors.verticalCenter: parent.verticalCenter
-          glyph: Lock.unlocking ? "\u{f0fc6}" : "\u{f033e}"          // 󰿆 / 󰌾
-          color: field.idle ? Theme.textMid : field.state_
-        }
-
         // one square per character, popping in as you type
         Row {
           id: dots
@@ -298,32 +291,22 @@ Item {
       anchors.bottom: parent.bottom
       anchors.margins: Theme.sp.xl
       height: Theme.ctl.lg
-      spacing: Theme.sp.lg
+      spacing: Theme.sp.xl
 
       Repeater {
         model: [
-          { show: Power.present, icon: Power.icon, text: Power.capacity + "%",
-            color: Power.critical ? Theme.crit : Power.warning ? Theme.warn : Theme.bright(Theme.hue.battery) },
-          { show: Notifs.history.length > 0, icon: Notifs.dnd ? "\u{f009b}" : "\u{f009a}", text: String(Notifs.history.length),
-            color: Theme.bright(Notifs.dnd ? Theme.hue.dnd : Theme.hue.notifs) },
-          { show: true, icon: "\u{f033e}", text: "since " + Qt.formatTime(Lock.since, "HH:mm"),
-            color: Theme.textLow },
+          { show: Power.present, text: "battery " + Power.capacity + "%" + (Power.charging ? ", charging" : ""),
+            color: Power.critical ? Theme.crit : Power.warning ? Theme.warn : Theme.textMid },
+          { show: Notifs.history.length > 0, color: Theme.textMid,
+            text: Notifs.history.length + (Notifs.history.length === 1 ? " notification" : " notifications") + (Notifs.dnd ? ", quiet" : "") },
+          { show: true, text: "locked since " + Qt.formatTime(Lock.since, "HH:mm"), color: Theme.textMid },
         ]
-        Row {
+        Label {
           required property var modelData
           visible: modelData.show
-          height: parent.height
-          spacing: Theme.sp.sm
-          Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            glyph: parent.modelData.icon
-            color: parent.modelData.color
-          }
-          Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: parent.modelData.text
-            color: Theme.textMid
-          }
+          anchors.verticalCenter: parent.verticalCenter
+          text: modelData.text
+          color: modelData.color
         }
       }
     }

@@ -16,24 +16,8 @@ Card {
   implicitHeight: 64
   border.color: Theme.hue.timer
 
-  Icon {
-    id: glass
-    x: Theme.sp.lg
-    anchors.verticalCenter: parent.verticalCenter
-    glyph: "\u{f051f}"
-    size: Theme.display
-    color: Theme.bright(Theme.hue.timer)
-    SequentialAnimation on opacity {
-      running: Chrono.loud && root.visible && Theme.motion > 0
-      loops: Animation.Infinite
-      NumberAnimation { to: 0.3; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
-      NumberAnimation { to: 1; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
-      onRunningChanged: if (!running) glass.opacity = 1
-    }
-  }
-
   Column {
-    anchors { left: glass.right; leftMargin: Theme.sp.md; right: buttons.left; rightMargin: Theme.sp.sm
+    anchors { left: parent.left; leftMargin: Theme.sp.lg; right: buttons.left; rightMargin: Theme.sp.sm
               verticalCenter: parent.verticalCenter }
     spacing: Theme.sp.xxs
     Label {

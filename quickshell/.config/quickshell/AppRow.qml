@@ -1,11 +1,9 @@
-// AppRow.qml — an app in the system panel: its icon and name, how much of the
+// AppRow.qml — an app in the system panel: its name, how much of the
 // processor and the memory it takes (the sorted one in its colour, and as a
 // bar behind the row). On hover × closes it: asks first, and offers to force
 // it when it doesn't go by itself.
 
 import QtQuick
-import Quickshell
-import Quickshell.Widgets
 
 Item {
   id: root
@@ -25,7 +23,6 @@ Item {
   signal force()
 
   readonly property var entry: Sys.entry(app.name)
-  readonly property string picture: entry ? Quickshell.iconPath(entry.icon, true) : ""
 
   implicitHeight: Theme.ctl.md
 
@@ -46,26 +43,8 @@ Item {
     }
   }
 
-  Item {
-    id: icon
-    x: Theme.sp.md
-    anchors.verticalCenter: parent.verticalCenter
-    width: Theme.iconSm
-    height: Theme.iconSm
-    IconImage {
-      anchors.fill: parent
-      visible: root.picture !== ""
-      source: root.picture
-    }
-    Icon {
-      anchors.fill: parent
-      visible: root.picture === ""
-      glyph: "\u{f0614}"
-      color: Theme.textLow
-    }
-  }
   Label {
-    anchors { left: icon.right; leftMargin: Theme.sp.md; right: side.left; rightMargin: Theme.sp.sm; verticalCenter: parent.verticalCenter }
+    anchors { left: parent.left; leftMargin: Theme.sp.md; right: side.left; rightMargin: Theme.sp.sm; verticalCenter: parent.verticalCenter }
     text: root.entry?.name || root.app.name
     color: root.closing ? Theme.textLow : Theme.textBody
   }

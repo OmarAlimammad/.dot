@@ -194,11 +194,6 @@ PanelWindow {
       id: sounds
       anchors.centerIn: parent
       spacing: Theme.sp.sm
-      Icon {
-        anchors.verticalCenter: parent.verticalCenter
-        glyph: Shot.toShare ? "\u{f1483}" : "\u{f044a}"
-        color: Shot.toShare ? Theme.accent : Theme.bright(Theme.hue.record)
-      }
       Label {
         anchors.verticalCenter: parent.verticalCenter
         text: Shot.toShare ? "Pick the part to share" : "Pick what to record"
@@ -208,16 +203,14 @@ PanelWindow {
       }
       Button {
         visible: Shot.toRecord
-        icon: Record.sound ? "\u{f057e}" : "\u{f0581}"
-        text: "Sound  S"
+        text: (Record.sound ? "Sound on " : "Sound off") + "  S"
         on: Record.sound
         hue: Theme.hue.volume
         onClicked: Record.toggleSound()
       }
       Button {
         visible: Shot.toRecord
-        icon: Record.mic ? "\u{f036c}" : "\u{f036d}"
-        text: "Mic  M"
+        text: (Record.mic ? "Mic on " : "Mic off") + "  M"
         on: Record.mic
         hue: Theme.hue.mic
         onClicked: Record.toggleMic()

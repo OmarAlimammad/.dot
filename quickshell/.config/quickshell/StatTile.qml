@@ -6,7 +6,6 @@ import QtQuick
 Rectangle {
   id: root
 
-  property string icon: ""
   property string title: ""
   property string value: ""
   property string note: ""
@@ -25,26 +24,18 @@ Rectangle {
        : mouse.pressed ? Theme.controlPressed : mouse.containsMouse ? Theme.controlHover : Theme.control
   Behavior on color { CAnim {} }
 
-  Row {
+  Label {
+    id: name
     x: Theme.sp.md
     y: Theme.sp.md - Theme.sp.xxs
-    spacing: Theme.sp.sm
-    Icon {
-      anchors.verticalCenter: parent.verticalCenter
-      glyph: root.icon
-      color: Theme.bright(root.hue)
-    }
-    Label {
-      anchors.verticalCenter: parent.verticalCenter
-      text: root.title
-      color: root.on ? Theme.textBody : Theme.textMid
-      font.pixelSize: Theme.textSm
-    }
+    text: root.title
+    color: root.on ? Theme.textBody : Theme.textMid
+    font.pixelSize: Theme.textSm
   }
   Label {
     id: number
     x: Theme.sp.md
-    y: Theme.sp.md + Theme.iconSm + Theme.sp.xs
+    y: name.y + name.height + Theme.sp.xs
     text: root.value
     color: root.valueColor
     font.pixelSize: Theme.textLg

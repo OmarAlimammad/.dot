@@ -20,7 +20,6 @@ Module {
 
   onClicked: Cal.toggle(false)
 
-  tipIcon: "\u{f0954}"
   tipTitle: Qt.formatDateTime(seconds.date, "dd-MMM-yyyy dddd HH:mm:ss")
   tipLines: Cal.nextUp !== "" ? [Cal.nextUp] : []
 }

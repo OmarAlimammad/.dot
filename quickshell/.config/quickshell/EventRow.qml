@@ -62,14 +62,14 @@ Item {
     width: root.asking ? answers.width : acts ? buttons.width : note.width
     height: Theme.ctl.sm
 
-    Row {
+    Label {
       id: note
       visible: root.repeats && !side.acts
       anchors { right: parent.right; verticalCenter: parent.verticalCenter }
       rightPadding: Theme.sp.sm
-      spacing: Theme.sp.xs
-      Icon { glyph: "\u{f0456}"; size: Theme.textSm; color: Theme.textLow; anchors.verticalCenter: parent.verticalCenter }
-      Label { text: root.event.repeat; color: Theme.textLow; font.pixelSize: Theme.textXs; anchors.verticalCenter: parent.verticalCenter }
+      text: root.event.repeat
+      color: Theme.textLow
+      font.pixelSize: Theme.textXs
     }
     Row {
       id: buttons

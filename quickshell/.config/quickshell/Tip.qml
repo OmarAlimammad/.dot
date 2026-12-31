@@ -1,7 +1,7 @@
 // Tip.qml — what's inside a tooltip card (the card itself: TipLayer.qml):
 //
-//   󰕾  Speakers                  icon (in the module's hue) + title
-//   ▬▬▬▬▬▬▬▬▬▬▬───────           meter (optional, 0 … 1)
+//   Speakers                     title
+//   ▬▬▬▬▬▬▬▬▬▬▬───────           meter (optional, 0 … 1), in the module's hue
 //   Output    Built-in Audio     rows: label / value
 //
 // or plain lines. Anything put inside it goes under them.
@@ -12,7 +12,6 @@ import QtQuick
 Column {
   id: tip
 
-  property string icon: ""
   property string title: ""
   property color hue: Theme.textMid
   property var lines: []
@@ -24,23 +23,13 @@ Column {
 
   spacing: Theme.sp.sm
 
-  Row {
+  Label {
     visible: tip.title !== ""
-    spacing: Theme.sp.sm
-    Icon {
-      visible: tip.icon !== ""
-      anchors.verticalCenter: parent.verticalCenter
-      glyph: tip.icon
-      color: tip.hue
-    }
-    Label {
-      anchors.verticalCenter: parent.verticalCenter
-      width: Math.min(implicitWidth, tip.maxText)
-      text: tip.title
-      color: Theme.textHi
-      font.pixelSize: Theme.fontSize
-      font.bold: true
-    }
+    width: Math.min(implicitWidth, tip.maxText)
+    text: tip.title
+    color: Theme.textHi
+    font.pixelSize: Theme.fontSize
+    font.bold: true
   }
 
   Column {

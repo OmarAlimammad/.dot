@@ -15,7 +15,6 @@ Module {
   reserve: "us"
   color: Theme.blueB
   hoverColor: Theme.textBody
-  tipIcon: "\u{f030c}"
   tipTitle: full || "Keyboard"
   onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
 

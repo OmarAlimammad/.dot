@@ -35,6 +35,7 @@ PanelWindow {
 
   readonly property string shape: Menus.shape
   readonly property bool texts: shape === "texts"      // the clipboard, the templates
+  readonly property bool pictured: !texts && items.some(it => !!it.image)
   readonly property bool grid: shape === "grid"
   readonly property bool form: shape === "form"        // a contest: when, how long, where
   readonly property var items: Menus.items
@@ -157,18 +158,18 @@ PanelWindow {
     }
 
     // ── the line ──
-    Icon {
-      id: glass
-      x: 20
+    // which list it is, once what's typed covers the name
+    Label {
+      id: where
+      anchors { right: parent.right; rightMargin: 20 }
       y: Math.round((win.head - height) / 2)
-      glyph: Menus.glyph
-      size: 18
-      color: Menus.scope === "" ? Theme.textMid : Menus.hue
-      animateColor: false
+      text: input.text !== "" && Menus.scope !== "" ? Menus.placeholder : ""
+      color: Theme.textLow
+      font.pixelSize: Theme.textSm
     }
     TextInput {
       id: input
-      anchors { left: glass.right; leftMargin: 20; right: parent.right; rightMargin: 20 }
+      anchors { left: parent.left; leftMargin: 20; right: where.left; rightMargin: where.text !== "" ? Theme.sp.md : 0 }
       y: Math.round((win.head - height) / 2)
       color: Theme.textHi
       selectionColor: Theme.controlPressed
@@ -188,7 +189,7 @@ PanelWindow {
         return text !== "" && t.toLowerCase().startsWith(text.toLowerCase()) ? t.slice(text.length) : ""
       }
       Label {
-        x: input.text === "" ? Theme.sp.sm : input.contentWidth + Theme.line
+        x: input.text === "" ? (win.form ? 0 : Theme.sp.sm) : input.contentWidth + Theme.line
         text: input.text === "" ? Menus.placeholder : input.rest
         visible: x + 20 < input.width
         width: input.width - x
@@ -247,6 +248,7 @@ PanelWindow {
           width: win.listW
           height: win.rowH
           small: win.texts
+          pictured: win.pictured
           item: win.grid || index >= win.most ? null : win.items[at] ?? null
           selected: at === win.current
           pick: win.pick
@@ -423,16 +425,8 @@ PanelWindow {
           anchors.fill: parent
           color: start.asking ? Theme.alpha(Theme.crit, 0.18) : start.pressed ? Theme.bg2 : start.on || start.containsMouse ? Theme.bg1 : Theme.alpha(Theme.bg1, 0.4)
         }
-        Icon {
-          x: Theme.sp.md + 3
-          anchors.verticalCenter: parent.verticalCenter
-          glyph: "\u{f0538}"
-          size: 18
-          color: start.asking ? Theme.crit : lined.contest.ready ? Menus.hue : Theme.textOff
-          animateColor: false
-        }
         Column {
-          x: 50
+          x: Theme.sp.md
           width: parent.width - x - Theme.sp.md
           anchors.verticalCenter: parent.verticalCenter
           spacing: Theme.sp.xxs

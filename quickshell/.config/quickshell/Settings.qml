@@ -26,11 +26,11 @@ Singleton {
 
   // ── power: the menu shows these (Menus.qml), and asks before all but Lock ─
   readonly property var powerItems: [
-    { key: "lock", icon: "\u{f033e}", title: "Lock", cmd: "~/.config/hypr/scripts/lock.sh", confirm: false },
-    { key: "suspend", icon: "\u{f04b2}", title: "Suspend", cmd: "systemctl suspend", confirm: true },
-    { key: "logout", icon: "\u{f0343}", title: "Log out", cmd: 'loginctl terminate-user "$USER"', confirm: true },
-    { key: "reboot", icon: "\u{f0709}", title: "Reboot", cmd: "systemctl reboot", confirm: true },
-    { key: "shutdown", icon: "\u{f0425}", title: "Shut down", cmd: "systemctl poweroff", confirm: true },
+    { key: "lock", title: "Lock", cmd: "~/.config/hypr/scripts/lock.sh", confirm: false },
+    { key: "suspend", title: "Suspend", cmd: "systemctl suspend", confirm: true },
+    { key: "logout", title: "Log out", cmd: 'loginctl terminate-user "$USER"', confirm: true },
+    { key: "reboot", title: "Reboot", cmd: "systemctl reboot", confirm: true },
+    { key: "shutdown", title: "Shut down", cmd: "systemctl poweroff", confirm: true },
   ]
   function power(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
 

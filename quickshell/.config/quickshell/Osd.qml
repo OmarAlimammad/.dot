@@ -21,21 +21,17 @@ Singleton {
   property int value: -1
   property bool shown: false
 
-  // "<icon>  <text>": the scripts send both in one string
+  // "<icon>  <text>": the scripts send both in one string. The icon says which
+  // level it is; without one the words do, and it isn't shown (OsdCard.qml)
   readonly property bool split: /^[\uDB80-\uDBFF][\uDC00-\uDFFF]\s/.test(text)
   readonly property string glyph: split ? text.slice(0, 2) : ""
   readonly property string words: split ? text.slice(2).trim() : text
 
-  // the feature's own colour, from its icon
+  // the level's own colour, from its icon
   readonly property color hue: {
     const c = split ? text.codePointAt(0) : 0
     if ([0xf057e, 0xf057f, 0xf0580, 0xf075f].includes(c)) return value === 0 ? Theme.textMid : Theme.hue.volume
-    if (c === 0xf036c) return Theme.hue.mic
-    if (c === 0xf036d) return Theme.textMid
     if (c === 0xf00e0) return Theme.hue.brightness
-    if (c === 0xf0176) return Theme.hue.caffeine
-    if (c === 0xf009b) return Theme.hue.dnd
-    if (c === 0xf0594) return Theme.hue.night
     return Theme.accentDim
   }
 

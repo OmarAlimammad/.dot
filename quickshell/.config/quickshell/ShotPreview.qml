@@ -116,7 +116,7 @@ PanelWindow {
         }
       }
 
-      // 󰄀 Saved · 1280 × 720                    󰆴
+      // Copied & saved  1280 × 720              󰆴
       Item {
         width: win.thumbW
         height: Theme.ctl.sm
@@ -124,15 +124,10 @@ PanelWindow {
         Row {
           anchors.verticalCenter: parent.verticalCenter
           spacing: Theme.sp.sm
-          Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            glyph: Shot.video ? "\u{f0567}" : "\u{f0100}"
-            color: Theme.ok
-          }
           Label {
             anchors.verticalCenter: parent.verticalCenter
             text: "Copied & saved"
-            color: Theme.textHi
+            color: Theme.ok
             font.pixelSize: Theme.textSm
             font.bold: true
           }

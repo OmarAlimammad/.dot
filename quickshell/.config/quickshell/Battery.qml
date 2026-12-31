@@ -37,7 +37,6 @@ Module {
        : Theme.hue.battery
   hoverColor: critical || warning ? color : Theme.bright(Theme.hue.battery)
 
-  tipIcon: Power.icon
   tipHue: critical ? Theme.crit : warning ? Theme.orangeB : Theme.bright(Theme.hue.battery)
   tipTitle: "Battery · " + capacity + "%"
   tipMeter: capacity / 100

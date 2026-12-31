@@ -51,7 +51,7 @@ Singleton {
 
   function setCaffeine(on) {
     persist.caffeine = on
-    Osd.show(on ? "\u{f0176}  caffeine on" : "\u{f0176}  caffeine off", -1)
+    Osd.show(on ? "caffeine on" : "caffeine off", -1)
   }
   function toggleCaffeine() { setCaffeine(!persist.caffeine) }
 

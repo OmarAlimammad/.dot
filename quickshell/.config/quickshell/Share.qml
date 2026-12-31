@@ -37,9 +37,9 @@ Singleton {
   property var windows: []
   property var workspaces: []
   readonly property var tabs: [
-    { id: "screens", label: "Screen", icon: "\u{f0379}", items: screens },
-    { id: "windows", label: "Windows", icon: "\u{f05af}", items: windows },
-    { id: "workspaces", label: "Workspaces", icon: "\u{f0570}", items: workspaces },
+    { id: "screens", label: "Screen", items: screens },
+    { id: "windows", label: "Windows", items: windows },
+    { id: "workspaces", label: "Workspaces", items: workspaces },
   ].filter(t => t.items.length > 0)
   readonly property var items: tabs.find(t => t.id === tab)?.items ?? []
 
@@ -107,7 +107,7 @@ Singleton {
     screens = outs.map(o => {
       const m = r.monitors.find(m => m.name === o.name)
       return {
-        kind: "screen", icon: "\u{f0379}",
+        kind: "screen",
         title: several ? o.name : "Entire screen",
         sub: m ? (several ? m.model + "  ·  " : "") + m.width + " × " + m.height : o.name,
         image: "file://" + from + "/" + o.name + ".ppm",
@@ -142,7 +142,7 @@ Singleton {
                ?? r.monitors.find(m => m.activeWorkspace.name === w.name) ?? r.monitors[0]
       const swap = mon.transform % 2 === 1
       return {
-        kind: "workspace", icon: "\u{f0570}", title: place(w.name),
+        kind: "workspace", title: place(w.name),
         sub: (on.length === 0 ? "empty" : on.length === 1 ? "1 window" : on.length + " windows")
            + (r.monitors.some(m => m.activeWorkspace.name === w.name) ? "  ·  on screen" : ""),
         // the monitor's logical size, and the windows on it, the lowest first

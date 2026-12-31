@@ -5,7 +5,7 @@
 // Started by Hyprland (autostart.lua); restart: ~/.config/hypr/scripts/bar.sh
 //
 // IPC (qs ipc call …):
-//   osd popup "<icon>  <text>" <n>  show the OSD (n = 0-100, -1 for no bar)
+//   osd popup "<icon>  <text>" <n>  show the OSD (n = 0-100; -1 = no bar and no icon)
 //   notifs dnd / toggleDnd / setDnd <true|false> / panel / clear / dismiss / restore
 //   menu toggle <all|apps|clipboard|templates|emoji|keybinds> / close
 //   bar refresh / toggle / background   recheck the toggles; show / hide the bar; its background on / off

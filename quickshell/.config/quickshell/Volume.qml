@@ -25,9 +25,6 @@ Module {
   color: muted ? Theme.textOff : Theme.hue.volume
   hoverColor: muted ? Theme.textMid : Theme.bright(Theme.hue.volume)
 
-  tipIcon: muted ? "\u{f075f}"
-         : bluetooth ? "\u{f02cb}"
-         : volume >= 60 ? "\u{f057e}" : volume >= 25 ? "\u{f0580}" : "\u{f057f}"
   tipHue: muted ? Theme.textMid : Theme.bright(Theme.hue.volume)
   tipTitle: sink?.nickname || sink?.description || "Audio"
   tipMeter: muted ? 0 : volume / 100

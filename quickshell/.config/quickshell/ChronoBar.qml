@@ -36,8 +36,6 @@ Item {
     color: root.still ? Theme.alpha(hue, 0.7) : root.t?.done && !root.stopwatch && !root.contest ? Theme.crit : Theme.bright(hue)
     hoverColor: root.still ? Theme.bright(hue) : Theme.textBody
 
-    tipIcon: root.contest ? "\u{f0538}" : root.stopwatch ? "\u{f051b}" : "\u{f051f}"
-    tipHue: Theme.bright(hue)
     tipTitle: root.plan ? "Contest planned" : root.contest ? "Contest" : root.stopwatch ? "Stopwatch" : Chrono.timers.length > 1 ? "Timers" : "Timer"
     tipLines: root.plan ? ["starts by itself"] : root.contest ? ["ends at " + Qt.formatTime(new Date(Chrono.contestEnd), "HH:mm")]
       : root.stopwatch && Chrono.laps.length === 0 ? [root.still ? "paused" : "running"] : []

@@ -150,27 +150,21 @@ MouseArea {
 
     Item {
       id: sigil
+      visible: root.item.kind === "window"      // its app's
       x: Theme.sp.md
       width: Theme.iconLg
       height: parent.height
       Image {
-        visible: root.item.kind === "window"
         anchors.centerIn: parent
         width: Theme.iconLg
         height: Theme.iconLg
         sourceSize: Qt.size(2 * width, 2 * height)
-        source: visible ? root.item.image : ""
+        source: sigil.visible ? root.item.image : ""
         asynchronous: true
-      }
-      Icon {
-        visible: root.item.kind !== "window"
-        anchors.centerIn: parent
-        glyph: root.item.icon ?? ""
-        color: root.selected ? Theme.accent : Theme.textMid
       }
     }
     Column {
-      anchors { left: sigil.right; leftMargin: Theme.sp.sm; right: parent.right; rightMargin: Theme.sp.md }
+      anchors { left: sigil.visible ? sigil.right : parent.left; leftMargin: sigil.visible ? Theme.sp.sm : Theme.sp.md; right: parent.right; rightMargin: Theme.sp.md }
       anchors.verticalCenter: parent.verticalCenter
       Label {
         width: parent.width

@@ -1,8 +1,8 @@
 // OsdCard.qml — what the on-screen display shows (Osd.qml's text and value),
 // on the desktop and on the lock screen:
 //
-//   󰕾  ▬▬▬▬▬▬▬▬▬───────  45%      with a value
-//   󰅶  caffeine on                without
+//   󰕾  ▬▬▬▬▬▬▬▬▬───────  45%      with a value: the icon says of what
+//   caffeine on                   without
 
 import QtQuick
 
@@ -29,7 +29,7 @@ Card {
     spacing: Theme.sp.md
 
     Icon {
-      visible: Osd.glyph !== ""
+      visible: root.level && Osd.glyph !== ""
       anchors.verticalCenter: parent.verticalCenter
       glyph: Osd.glyph
       size: Theme.iconLg

@@ -206,38 +206,28 @@ DropPanel {
             width: parent.width
             height: Theme.ctl.lg
 
-            Row {
+            Column {
               anchors.verticalCenter: parent.verticalCenter
-              spacing: Theme.sp.md
-              Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                glyph: "\u{f00ed}"
-                size: Theme.display
-                color: Theme.bright(Theme.hue.clock)
+              spacing: Theme.sp.xxs
+              Label {
+                text: (Cal.yearView ? "" : Qt.locale().standaloneMonthName(Cal.month) + " ") + Cal.year
+                color: Theme.textHi
+                font.pixelSize: Theme.textLg
+                font.bold: true
               }
-              Column {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.sp.xxs
-                Label {
-                  text: (Cal.yearView ? "" : Qt.locale().standaloneMonthName(Cal.month) + " ") + Cal.year
-                  color: Theme.textHi
-                  font.pixelSize: Theme.textLg
-                  font.bold: true
+              Label {
+                readonly property int count: {
+                  if (Cal.yearView) return 0
+                  let n = 0
+                  for (let d = 1; d <= C.daysIn(Cal.year, Cal.month); d++)
+                    n += Cal.on(C.key(new Date(Cal.year, Cal.month, d))).length
+                  return n
                 }
-                Label {
-                  readonly property int count: {
-                    if (Cal.yearView) return 0
-                    let n = 0
-                    for (let d = 1; d <= C.daysIn(Cal.year, Cal.month); d++)
-                      n += Cal.on(C.key(new Date(Cal.year, Cal.month, d))).length
-                    return n
-                  }
-                  text: panel.hoverDay !== "" ? Qt.formatDate(C.date(panel.hoverDay), "ddd d MMM") + " · " + Cal.away(panel.hoverDay)
-                      : Cal.yearView ? (Cal.year === parseInt(Cal.today) ? "this year" : Math.abs(Cal.year - parseInt(Cal.today)) + (Math.abs(Cal.year - parseInt(Cal.today)) === 1 ? " year" : " years") + (Cal.year > parseInt(Cal.today) ? " ahead" : " ago"))
-                      : count === 0 ? "no events" : count === 1 ? "1 event" : count + " events"
-                  color: Theme.textLow
-                  font.pixelSize: Theme.textSm
-                }
+                text: panel.hoverDay !== "" ? Qt.formatDate(C.date(panel.hoverDay), "ddd d MMM") + " · " + Cal.away(panel.hoverDay)
+                    : Cal.yearView ? (Cal.year === parseInt(Cal.today) ? "this year" : Math.abs(Cal.year - parseInt(Cal.today)) + (Math.abs(Cal.year - parseInt(Cal.today)) === 1 ? " year" : " years") + (Cal.year > parseInt(Cal.today) ? " ahead" : " ago"))
+                    : count === 0 ? "no events" : count === 1 ? "1 event" : count + " events"
+                color: Theme.textLow
+                font.pixelSize: Theme.textSm
               }
             }
 

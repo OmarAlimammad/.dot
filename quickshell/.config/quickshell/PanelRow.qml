@@ -1,9 +1,8 @@
 // PanelRow.qml — a row of the settings panel (Slider.qml), drawn like the menu's
-// (SearchRow.qml): its name in its colour (gray while it's off), a word on the
-// right, and › when it opens a list under it (it turns down while that's open).
-// A click on the row opens the list; one on the word, or a right-click
-// anywhere, switches the thing on / off, or mutes it. Slider.qml is this with a
-// bar in it.
+// (SearchRow.qml): a name, a word on the right (gray while it's off), and ›
+// when it opens a list under it (it turns down while that's open). A click on
+// the row opens the list; one on the word, or a right-click anywhere, switches
+// the thing on / off, or mutes it. Slider.qml is this with a bar in it.
 
 import QtQuick
 
@@ -13,7 +12,7 @@ Item {
   property string title: ""
   property string note: ""
   property color hue: Theme.accentDim
-  property bool on: true               // off: the colour goes
+  property bool on: true               // off: the word goes gray
   property bool opens: false           // has a list
   property bool unfolded: false
   property bool switches: false        // can be switched on / off
@@ -52,7 +51,7 @@ Item {
     x: Theme.sp.md
     anchors.verticalCenter: parent.verticalCenter
     text: root.title
-    color: !root.on ? Theme.textMid : Theme.bright(root.hue)
+    color: root.selected ? Theme.textHi : Theme.textBody
     font.pixelSize: 15
   }
 

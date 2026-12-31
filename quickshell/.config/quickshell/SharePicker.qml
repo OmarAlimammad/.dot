@@ -112,15 +112,9 @@ DropPanel {
     height: Theme.ctl.lg + Theme.sp.sm
     color: Theme.control
 
-    Icon {
-      id: headIcon
+    Label {
       x: Theme.sp.lg
       anchors.verticalCenter: parent.verticalCenter
-      glyph: "\u{f1483}"
-      color: Theme.accent
-    }
-    Label {
-      anchors { left: headIcon.right; leftMargin: Theme.sp.md; verticalCenter: parent.verticalCenter }
       text: "What do you want to share?"
       color: Theme.textHi
       font.pixelSize: Theme.fontSize
@@ -133,7 +127,6 @@ DropPanel {
         model: Share.tabs
         Button {
           required property var modelData
-          icon: modelData.icon
           text: modelData.label
           raised: true
           ghost: true

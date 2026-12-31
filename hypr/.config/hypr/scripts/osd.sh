@@ -5,7 +5,8 @@
 # usage: osd.sh volume up|down|mute
 #        osd.sh mic mute
 #        osd.sh brightness up|down
-#        osd.sh show <text> [percent]     just show something (the toggle scripts)
+#        osd.sh show <text> [percent]     just show something (the toggle scripts); an icon and
+#                                         two spaces before the text only show with a percent
 
 SINK=@DEFAULT_AUDIO_SINK@
 SOURCE=@DEFAULT_AUDIO_SOURCE@
@@ -46,7 +47,7 @@ case "$1" in
     ;;
   mic)
     read -r _ state < <(read_volume "$SOURCE")
-    if [ "$state" = muted ]; then show $'\U000f036d  mic muted'; else show $'\U000f036c  mic on'; fi
+    if [ "$state" = muted ]; then show 'mic muted'; else show 'mic on'; fi
     ;;
   brightness)
     pct=$(brightnessctl -m | awk -F, '{ gsub("%", "", $4); print $4 }')

@@ -119,37 +119,25 @@ DropPanel {
           Item {
             width: parent.width
             height: Theme.ctl.lg
-            Row {
+            Column {
               anchors.verticalCenter: parent.verticalCenter
-              spacing: Theme.sp.md
-              Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                glyph: "\u{f08c7}"
-                size: Theme.display
-                color: Theme.bright(Theme.hue.cpu)
+              spacing: Theme.sp.xxs
+              Label {
+                text: "System"
+                color: Theme.textHi
+                font.pixelSize: Theme.textLg
+                font.bold: true
               }
-              Column {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.sp.xxs
-                Label {
-                  text: "System"
-                  color: Theme.textHi
-                  font.pixelSize: Theme.textLg
-                  font.bold: true
-                }
-                Label {
-                  text: panel.now ? "up " + Sys.duration(panel.now.uptime) : "…"
-                  color: Theme.textLow
-                  font.pixelSize: Theme.textSm
-                }
+              Label {
+                text: panel.now ? "up " + Sys.duration(panel.now.uptime) : "…"
+                color: Theme.textLow
+                font.pixelSize: Theme.textSm
               }
             }
             Button {
               id: updates
               readonly property bool some: Sys.updates > 0
               anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-              icon: "\u{f03d5}"
-              iconColor: some ? Theme.accent : Theme.textMid
               text: Sys.updates < 0 ? (Sys.checking ? "checking…" : "updates?")
                   : some ? Sys.updates + (Sys.updates === 1 ? " update" : " updates") : "up to date"
               textColor: some ? Theme.textBody : Theme.textLow
@@ -175,7 +163,6 @@ DropPanel {
             readonly property real cell: (width - spacing) / 2
             StatTile {
               width: tiles.cell
-              icon: "\u{f0ee0}"
               title: "Processor"
               hue: Theme.hue.cpu
               value: panel.now ? Math.round(panel.now.cpu) + "%" : "–"
@@ -189,7 +176,6 @@ DropPanel {
             StatTile {
               readonly property real share: panel.now ? panel.now.mem.used / panel.now.mem.total : 0
               width: tiles.cell
-              icon: "\u{f035b}"
               title: "Memory"
               hue: Theme.hue.memory
               value: panel.now ? Math.round(share * 100) + "%" : "–"
@@ -205,7 +191,6 @@ DropPanel {
               readonly property int temp: panel.now?.temp ?? 0
               visible: !panel.now || panel.now.temp !== null
               width: tiles.cell
-              icon: "\u{f050f}"
               title: "Temperature"
               hue: Theme.hue.temperature
               value: panel.now ? temp + "°" : "–"
@@ -216,7 +201,6 @@ DropPanel {
             StatTile {
               readonly property real share: panel.now ? 1 - panel.now.disk.free / panel.now.disk.total : 0
               width: tiles.cell
-              icon: "\u{f02ca}"
               title: "Disk"
               hue: Theme.hue.disk
               value: panel.now ? Math.round(share * 100) + "%" : "–"
@@ -234,15 +218,9 @@ DropPanel {
             height: Theme.ctl.md
             radius: Theme.radius
             color: Theme.control
-            Icon {
-              id: card
+            Label {
               x: Theme.sp.md
               anchors.verticalCenter: parent.verticalCenter
-              glyph: "\u{f08ae}"
-              color: parent.gpu?.awake ? Theme.warn : Theme.textMid
-            }
-            Label {
-              anchors { left: card.right; leftMargin: Theme.sp.sm; verticalCenter: parent.verticalCenter }
               text: "NVIDIA"
               color: Theme.textMid
               font.pixelSize: Theme.textSm
@@ -253,7 +231,7 @@ DropPanel {
               text: !gpu?.awake ? "asleep"
                   : gpu.load === undefined ? "awake"
                   : "awake · " + gpu.load + "% · " + gpu.temp + "° · " + Sys.size(gpu.mem)
-              color: gpu?.awake ? Theme.textBody : Theme.textLow
+              color: gpu?.awake ? Theme.warn : Theme.textLow
               font.pixelSize: Theme.textSm
             }
           }

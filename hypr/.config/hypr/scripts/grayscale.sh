@@ -7,10 +7,10 @@ CURRENT_SHADER=$(hyprctl getoption decoration:screen_shader | grep 'str:' | awk 
 
 if [ -n "$CURRENT_SHADER" ] && [ "$CURRENT_SHADER" != "[[EMPTY]]" ]; then
     hyprctl eval 'hl.config({ decoration = { screen_shader = "" } })'
-    "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0301  grayscale off'
+    "$HOME/.config/hypr/scripts/osd.sh" show 'grayscale off'
 else
     hyprctl eval "hl.config({ decoration = { screen_shader = \"$SHADER_PATH\" } })"
-    "$HOME/.config/hypr/scripts/osd.sh" show $'\U000f0301  grayscale on'
+    "$HOME/.config/hypr/scripts/osd.sh" show 'grayscale on'
 fi
 
 # Tell quickshell (the settings panel)

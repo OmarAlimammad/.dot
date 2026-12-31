@@ -20,7 +20,6 @@ Item {
     text: Record.stopping ? "saving" : "rec"
     color: Record.paused || Record.stopping ? Theme.textMid : Theme.crit
 
-    tipIcon: Record.paused ? "\u{f03e4}" : "\u{f044a}"
     tipTitle: Record.stopping ? "Saving" : Record.paused ? "Recording paused" : "Recording"
     tipRows: {
       const i = Record.info

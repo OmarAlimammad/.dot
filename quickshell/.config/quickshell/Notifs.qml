@@ -106,7 +106,7 @@ Singleton {
   function setDnd(on) {
     Toggles.keepDnd(on)
     if (on) popups = popups.filter(n => n.urgency === NotificationUrgency.Critical)
-    Osd.show(on ? "\u{f009b}  do not disturb" : "\u{f009a}  notifications on", -1)
+    Osd.show(on ? "do not disturb" : "notifications on", -1)
   }
   function toggleDnd() { setDnd(!dnd) }
 
@@ -116,7 +116,7 @@ Singleton {
   onContestingChanged: {
     if (contesting) {
       if (!dnd) { Toggles.keepContestDnd(true); setDnd(true) }
-      Osd.show("\u{f0538}  contest until " + Qt.formatTime(new Date(Chrono.contestEnd), "HH:mm"), -1)
+      Osd.show("contest until " + Qt.formatTime(new Date(Chrono.contestEnd), "HH:mm"), -1)
     } else {
       if (Toggles.contestDnd) { Toggles.keepContestDnd(false); setDnd(false) }
       tellContest("The contest is over", "Everything is open again.")

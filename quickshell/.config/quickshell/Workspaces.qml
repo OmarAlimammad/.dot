@@ -76,9 +76,7 @@ Item {
         Behavior on color { CAnim {} }
       }
 
-      tipIcon: "\u{f0570}"
       tipTitle: "Workspace " + modelData
-      tipHue: urgent ? Theme.crit : Theme.accent
       tipLines: {
         if (windows.length === 0) return ["Empty"]
         const l = windows.slice(0, root.maxLines).map(w => w.title || w.lastIpcObject?.class || "window")

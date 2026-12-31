@@ -1,6 +1,6 @@
 // NotifCard.qml — one notification, as a popup or a row in the history panel:
 //
-//   [icon]  Summary in bold      Brave · 2m      app, when; × on hover
+//   [image] Summary in bold      Brave · 2m      app, when; × on hover
 //           Body text, links work, two lines …   all of it on hover
 //           ▬▬▬▬▬▬▬▬▬▬──────                     progress (the "value" hint)
 //           Open   Mark read                     actions (no inline reply)
@@ -54,7 +54,8 @@ Rectangle {
                                     || resolve(notif?.desktopEntry)
 
   readonly property int pad: popup ? Theme.sp.md : Theme.sp.sm
-  readonly property int side: Theme.ctl.md        // the picture
+  readonly property bool pictured: picture !== "" && image.status !== Image.Error
+  readonly property int side: pictured ? Theme.ctl.md : 0
   // only a title: it sits in the middle, next to the picture
   readonly property bool lone: !bodyBox.visible && !meter.visible && !actions.visible
 
@@ -85,12 +86,13 @@ Rectangle {
     }
   }
 
-  // the picture, or a bell: the text starts at the same place on every card
+  // the picture; without one the text starts at the edge
   Item {
     x: Theme.sp.md
     y: card.pad
-    width: card.side
-    height: card.side
+    width: Theme.ctl.md
+    height: Theme.ctl.md
+    visible: card.pictured
     opacity: card.low ? 0.6 : 1
     Image {
       id: image
@@ -100,18 +102,11 @@ Rectangle {
       fillMode: Image.PreserveAspectCrop
       asynchronous: true
     }
-    Icon {
-      visible: card.picture === "" || image.status === Image.Error
-      anchors.centerIn: parent
-      glyph: "\u{f009a}"
-      size: Theme.iconLg
-      color: card.critical ? Theme.crit : Theme.textLow
-    }
   }
 
   Column {
     id: content
-    x: Theme.sp.md + card.side + Theme.sp.md
+    x: Theme.sp.md + (card.pictured ? card.side + Theme.sp.md : 0)
     y: card.pad
     width: card.width - x - Theme.sp.md
     spacing: Theme.sp.xxs

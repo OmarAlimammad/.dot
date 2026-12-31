@@ -25,7 +25,7 @@ Item {
       if (name === "" || name === root.current) return
       const first = root.current === ""
       root.current = name
-      if (!first) Osd.show("\u{f030c}  " + name, -1)
+      if (!first) Osd.show(name, -1)
     }
   }
 

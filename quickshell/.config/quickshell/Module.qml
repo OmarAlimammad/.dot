@@ -24,8 +24,7 @@ Item {
 
   // The tooltip. Nothing set = none.
   property string tipTitle: ""
-  property string tipIcon: ""
-  property color tipHue: hoverColor
+  property color tipHue: hoverColor        // its meter's
   property var tipLines: []
   property real tipMeter: -1
   property var tipRows: []

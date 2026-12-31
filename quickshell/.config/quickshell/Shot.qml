@@ -268,7 +268,7 @@ Singleton {
   }
   function remove() {
     Quickshell.execDetached(video ? [Record.script, "clip", file] : [script, "delete"].concat(files))
-    Osd.show("\u{f014c}  only on the clipboard now", -1)
+    Osd.show("only on the clipboard now", -1)
     previewing = false
   }
 }
