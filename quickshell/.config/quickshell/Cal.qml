@@ -48,6 +48,9 @@ Singleton {
     open = true
   }
 
+  // on that day (from the menu)
+  function show(k) { yearView = false; pick(k); open = true }
+
   // one panel at a time
   onOpenChanged: if (open) { Settings.open = false; Notifs.panelOpen = false; Sys.open = false; Menus.close() }
   readonly property bool others: Settings.open || Notifs.panelOpen || Menus.open || Share.open || Sys.open
@@ -146,6 +149,10 @@ Singleton {
 
   // ── words ─────────────────────────────────────────────────────────────────
   function away(k) { return C.days(today, k) }
+  // "Fri 8 Jan, 15:00"; with the year when it isn't this one
+  function when(k, time) {
+    return Qt.formatDate(C.date(k), k.slice(0, 4) === today.slice(0, 4) ? "ddd d MMM" : "ddd d MMM yyyy") + (time ? ", " + time : "")
+  }
   // the clock's tooltip: the next event within a week
   readonly property string nextUp: {
     const n = C.next(events, now, 7)

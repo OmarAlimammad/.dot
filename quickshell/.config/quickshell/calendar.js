@@ -89,6 +89,47 @@ function parseInput(s) {
   return { time: pad(h) + ":" + pad(min), text: text ?? "" }
 }
 
+// The same after a day, as typed in the menu: "fri 15:00 dentist", "24 dec",
+// "every mon gym". A short day name counts once there's a space after it
+// ("mon" may become "monitor"). Without a year it's the next one; "fri" on a
+// Friday is in a week. { day, time, text, repeat }, or null: no day in it.
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+function parseDay(s, today) {
+  const t = s.replace(/\s+/g, " ").replace(/^ /, "")
+  const from = date(today)
+  let m, day = "", rest = "", repeat = "once"
+  if ((m = /^(\d{4}-\d\d-\d\d)(?: (.*))?$/.exec(t))) {
+    if (valid(m[1])) { day = m[1]; rest = m[2] }
+  } else if ((m = /^(today|tomorrow)(?: (.*))?$/i.exec(t))) {
+    day = addDays(today, m[1].toLowerCase() === "today" ? 0 : 1); rest = m[2]
+  } else if ((m = /^(?:(\d{1,2}) ([a-z]{3,})|([a-z]{3,}) (\d{1,2}))(?: (\d{4}))?(?: (.*))?$/i.exec(t))
+             && MONTHS.some(x => x.startsWith((m[2] ?? m[3]).toLowerCase()))) {
+    const mon = MONTHS.findIndex(x => x.startsWith((m[2] ?? m[3]).toLowerCase())), d = +(m[1] ?? m[4])
+    const first = m[5] ? +m[5] : from.getFullYear()
+    // (29 February: up to eight years off)
+    for (let y = first; y <= (m[5] ? first : first + 8) && day === ""; y++) {
+      const k = String(y).padStart(4, "0") + "-" + pad(mon + 1) + "-" + pad(d)
+      if (valid(k) && (m[5] || k >= today)) day = k
+    }
+    rest = m[6]
+  } else if ((m = /^(every )?([a-z]{3,})( .*)?$/i.exec(t))) {
+    const w = m[2].toLowerCase(), i = WEEKDAYS.findIndex(x => x.startsWith(w))
+    if (i < 0 || (m[3] === undefined && w !== WEEKDAYS[i])) return null
+    day = addDays(today, (i - from.getDay() + 6) % 7 + 1); rest = m[3]
+    if (m[1]) repeat = "weekly"
+  }
+  if (day === "") return null
+  const i = parseInput(rest ?? "")
+  return { day: day, time: i.time, text: i.text, repeat: repeat }
+}
+// when an event comes next, today included; one that's over: when it was; "" = never again
+function upcoming(e, today) {
+  if (e.repeat === "once") return e.date
+  for (let i = 0, k = e.date > today ? e.date : today; i < 800; i++, k = addDays(k, 1)) if (occurs(e, k)) return k
+  return ""
+}
+
 // ── words ─────────────────────────────────────────────────────────────────
 function days(today, k) {
   const n = between(today, k)

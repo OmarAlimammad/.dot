@@ -8,6 +8,8 @@ pragma Singleton
 //               starts timers ("10m tea"). The web when nothing else fits, or
 //               "web …".
 //   timer       the timers and the stopwatch (state: Chrono.qml)
+//   a day       with a name it's a new event ("fri 15:00 dentist"), without
+//               one it opens the calendar there
 //
 // `scope`: the list you're in ("" = the menu itself). Its row leads there, a
 // kind's word and a space ("file ", "clip ", "win " …) does too, and so does
@@ -23,6 +25,7 @@ pragma Singleton
 //   image    an app's; hue: its colour while it's on; note: the gray words on the right
 //   of       the list it's in (Tab goes there); door: it opens one
 //   act()    returns true to stay open; fresh(): the same for Ctrl + Enter
+//   peek     what the half on the right shows of it (PreviewPart.qml)
 //   live()   instead of the note: a time, ticking
 
 import QtQuick
@@ -32,6 +35,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.UPower
 import "calc.js" as Calc
 import "near.js" as Near
+import "calendar.js" as C
 
 Singleton {
   id: root
@@ -48,16 +52,15 @@ Singleton {
     { scope: "apps", title: "Apps", words: ["app", "apps"], home: true },
     { scope: "files", title: "Files", words: ["file", "files"], home: true },
     { scope: "clipboard", title: "Clipboard", words: ["clip", "clipboard"], home: true },
-    { scope: "insert", title: "Insert", words: ["insert"], home: true },
-    { scope: "emoji", title: "Emoji", words: ["emoji"], up: "insert" },
-    { scope: "templates", title: "Templates", words: ["temp", "templates"], up: "insert" },
+    { scope: "emoji", title: "Emoji", words: ["emoji"], home: true },
+    { scope: "templates", title: "Templates", words: ["temp", "templates"], home: true },
     { scope: "capture", title: "Capture", words: ["capture"], home: true },
     { scope: "timer", title: "Timer", words: ["timer", "timers"], alias: ["countdown"], home: true },
     { scope: "toggle", title: "Toggle", words: ["toggle"], home: true },
     { scope: "contest", title: "Contest", words: ["contest"], alias: ["contest mode", "block sites", "focus"], up: "toggle" },
     { scope: "mode", title: "Power mode", words: ["mode"], up: "toggle" },
     { scope: "panels", title: "Panels", words: ["panel", "panels"], home: true },
-    { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], home: true },
+    { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], up: "panels" },
     { scope: "power", title: "Power", words: [], word: "power", home: true },
     { scope: "windows", title: "Windows", words: ["win", "windows"] },
   ]
@@ -96,6 +99,34 @@ Singleton {
     if (to === "" || to === "keybinds") binds.reload()
   }
   function close() { open = false }
+
+  // ── events, from the line (Cal.qml; the calendar itself: CalendarPanel.qml) ─
+  // what's typed, if it starts with a day
+  readonly property var typed: scope === "" ? C.parseDay(query, Cal.today) : null
+  // the row for it: Enter adds the event, or goes to the day if it has no name yet
+  function dayRow(t) {
+    const when = t.repeat === "weekly" ? "every " + Qt.formatDate(C.date(t.day), "ddd") + (t.time ? ", " + t.time : "") : Cal.when(t.day, t.time)
+    if (t.text === "") {
+      const n = Cal.on(t.day).length
+      return { title: when, hue: "clock", note: t.time ? "and what it is" : n === 0 ? "no events" : n === 1 ? "1 event" : n + " events",
+               act: () => { root.close(); Cal.show(t.day); return false } }
+    }
+    return {
+      title: "Add “" + t.text + "”", hue: "clock", note: when,
+      act: () => {
+        const ok = Cal.add(t.day, (t.time ? t.time + " " : "") + t.text, t.repeat)
+        Osd.show(ok ? t.text + " · " + when : "the calendar can't be written", -1)
+        return !ok
+      },
+    }
+  }
+  // your events, by name: Enter goes to the day. What's ahead first, then the latest that's over.
+  readonly property var events: Cal.events.map(e => ({ e: e, day: C.upcoming(e, Cal.today) })).filter(x => x.day !== "")
+    .sort((a, b) => {
+      const pa = a.day < Cal.today, pb = b.day < Cal.today
+      return pa !== pb ? (pa ? 1 : -1) : (a.day < b.day ? -1 : a.day > b.day ? 1 : 0) * (pa ? -1 : 1)
+    })
+    .map(x => ({ title: x.e.text, hue: "clock", note: Cal.when(x.day, x.e.time), rank: 4, act: () => { root.close(); Cal.show(x.day); return false } }))
   // it's off the screen: let go of the list
   function gone() {
     if (open) return
@@ -263,13 +294,15 @@ Singleton {
     const web = q.match(/^(?:web|brave)\s+(\S.*)$/)
     if (web) return [webRow(text.slice(text.length - web[1].length))]
 
-    const sum = Calc.sum(q)
+    const day = typed
+    if (day) out.push(dayRow(day))
+    const sum = day ? null : Calc.sum(q)
     if (sum !== null) out.push({
       title: Calc.shown(sum), hue: "clipboard", note: "copy",
       act: () => { root.copied(Calc.number(sum)); return false },
     })
     // "10m tea" is a timer for sure; "7 zip" may be something else: further down
-    const timer = sum === null ? timerFor(text) : null
+    const timer = sum === null && !day ? timerFor(text) : null
     const sure = /^\d+([.,]\d+)?$|^\d+:|^\d+([.,]\d+)?\s*(h|m|s|hours?|hrs?|minutes?|mins?|seconds?|secs?)(?![a-z])/.test(q)
     if (timer && sure) out.push(timer)
 
@@ -289,9 +322,12 @@ Singleton {
       const first = found.filter((x, i) => i < 3 || "file:" + x.f.path === mine)
       for (const x of first) hits.push({ it: files.row(x.f), i: hits.length, u: x.u,
                                          s: "file:" + x.f.path === mine ? 200 : x.s === 1 && (x.f.folder || x.own) ? 90 : x.s === 2 && x.own ? 79 : [108, 78, 58, 50, 45, 40][x.s] })
+      // (just under an app that fits as well; three, or a repeated name fills the list)
+      for (const x of events.map(it => ({ it, s: scoreTitle(it, q) })).filter(x => x.s >= 80).slice(0, 3))
+        hits.push({ it: x.it, i: hits.length, u: 0, s: x.s - 5 })
       for (const it of tpl.items) {
         const s = scoreTitle(it, q)
-        if (s >= 60) hits.push({ it: { title: it.title, hue: "templates", note: "", of: "templates", rank: 5, act: it.act },
+        if (s >= 60) hits.push({ it: { title: it.title, hue: "templates", note: "", of: "templates", rank: 5, peek: it.peek, act: it.act },
                                  i: hits.length, u: 0, s: s - 25 })
       }
     }
@@ -302,7 +338,7 @@ Singleton {
 
     // A line of emoji: for the name of one, or when there's nothing else
     const named = q.length > 1 && emoji.named(q)
-    const guessing = hits.length === 0 && !named && sum === null && !(timer && sure)
+    const guessing = hits.length === 0 && !named && !day && sum === null && !(timer && sure)
     if (guessing) {
       // (not the windows: their titles are long, something always fits)
       hits = pool.filter(x => !x.it.address && x.s > 0)
@@ -313,7 +349,7 @@ Singleton {
                      || (a.s === 100 ? a.it.title.length - b.it.title.length : 0) || a.i - b.i)
     for (const x of hits.slice(0, guessing ? 4 : 6)) out.push(placed(x.it))
 
-    const faces = named || (hits.length === 0 && q.length > 1) ? emoji.quick(q) : []
+    const faces = named || (hits.length === 0 && !day && q.length > 1) ? emoji.quick(q) : []
     if (faces.length > 0) out.push({ title: "Emoji", emojis: faces, hue: "emoji", of: "emoji", act: () => false })
     if (timer && !sure) out.push(timer)
     if ((guessing || hits.length === 0) && sum === null && !(timer && sure)) out.push(webRow(text))
@@ -792,6 +828,7 @@ Singleton {
         id: "file:" + f.path, of: "files", title: f.path.split("/").pop(), path: f.path,
         note: f.dir.length < 24 ? f.dir : "…/" + f.dir.split("/").pop(), hue: "files",
         folder: f.folder,
+        peek: { kind: "file", key: "file:" + f.path, path: Quickshell.env("HOME") + "/" + f.path, dir: f.dir },
         act: () => { root.later = () => root.count("file:" + f.path); files.run("open", f.path); return false },
         fresh: () => { files.run("show", f.path); return false },
       }
@@ -860,6 +897,9 @@ Singleton {
               clip: true,
               thumb: img ? "file://" + clip.thumbs + "/" + id + ".png" : "",
               title: title,
+              peek: colour ? { kind: "colour", key: "colour:" + title, colour: title }
+                  : !img && title.startsWith("[[ binary data") ? null
+                  : { kind: "clip", key: "clip:" + id + ":" + title, id: id, picture: !!img },
               // a copied file (a recording, from a file manager) stays one
               act: () => {
                 root.run(`cliphist decode ${id} | wl-copy` + (preview.startsWith("file://") ? " --type text/uri-list" : ""))
@@ -947,6 +987,7 @@ Singleton {
               body: body,
               detail: n + (n === 1 ? " line" : " lines"),
               search: body,
+              peek: { kind: "text", key: "template:" + file, code: true, text: body.replace(/\t/g, "    ").replace(/\s+$/, "") },
               act: () => {
                 Quickshell.execDetached([tpl.script, "copy", file])
                 Osd.show("Template copied", -1)

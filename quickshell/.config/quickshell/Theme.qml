@@ -138,7 +138,6 @@ Singleton {
     readonly property color keybinds: theme.blue
     readonly property color files: theme.green
     readonly property color windows: theme.aqua
-    readonly property color insert: theme.orange
     readonly property color capture: theme.red
     readonly property color toggle: theme.purple
     readonly property color mode: theme.green

@@ -1,5 +1,7 @@
 // Search.qml — the menu, in the middle of the screen (what's in it: Menus.qml). A
-// few rows, each opens a list; or type, that searches everything in them.
+// few rows, each opens a list; or type, that searches everything in them. When
+// the selected row is something to look at, a second half on the right shows it
+// (PreviewPart.qml).
 //
 //   ↑ ↓             move (also Ctrl + J / K, Ctrl + P / N, PgUp / PgDn)
 //   → / Enter       open the list; Enter / click: do it
@@ -9,6 +11,7 @@
 //   Ctrl + 1 … 9    that row
 //   ← →             along a line of emoji, and in their grid
 //   Tab             only this kind of thing, for what's typed
+//   Ctrl + D / U    more of a long preview, and back up
 //   Esc             clears the line, then closes; a click outside closes
 //   Ctrl + T        clipboard: move the text to the templates
 //   Del             templates, timers: delete the selected one
@@ -19,8 +22,9 @@
 // planned ones are below: Enter changes one, Esc leaves it as it was.
 //
 // It fades in where it is, growing a little, and can be typed into from the
-// first moment: the window is always loaded, only hidden (shell.qml). The whole
-// menu is centred; a shorter list ends higher, so the line you type in never moves. Inside, nothing glides. The rows are a fixed set, filled with
+// first moment: the window is always loaded, only hidden (shell.qml). The left
+// half is centred, and a shorter list ends higher, so the line you type in never
+// moves, with the right half or without. Inside, nothing glides. The rows are a fixed set, filled with
 // the results from `first` on, so typing never builds anything.
 
 import QtQuick
@@ -46,7 +50,14 @@ PanelWindow {
   property bool numbers: false          // Ctrl is held
 
   // ── sizes ──
-  readonly property int cardW: 440       // everywhere: going in and out must not make it jump
+  // everywhere the same: going in and out must not make it jump
+  readonly property int cardW: 440       // the left half: the line and the list
+  readonly property int sideW: 400       // the right half
+  // The lists of things to look at always have it, so it doesn't come and go
+  // from row to row; a search only while its row has something to show.
+  readonly property bool viewing: ["files", "clipboard", "templates"].includes(Menus.scope)
+  readonly property bool wide: viewing && items.length > 0 || preview.shown
+  readonly property int cardH: head + Math.max(most * rowH, gridRows * cell) + pad
   readonly property int head: 56
   readonly property int pad: Theme.sp.sm
   readonly property int rowH: 42
@@ -65,8 +76,8 @@ PanelWindow {
   screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
   readonly property bool fullscreen: Fullscreen.on(screen?.name ?? "")
   // no anchors: the compositor centres it
-  implicitWidth: cardW
-  implicitHeight: head + Math.max(most * rowH, gridRows * cell) + pad      // one size: only the card grows
+  implicitWidth: cardW + 2 * sideW       // as much room on the left: that keeps the left half in the middle
+  implicitHeight: cardH
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: fullscreen ? WlrLayer.Overlay : WlrLayer.Top      // over a fullscreen window too
   WlrLayershell.namespace: "quickshell-search"
@@ -131,12 +142,13 @@ PanelWindow {
   FirstFrame { reveal: win.reveal }
 
   // where the card is, whatever size it's drawn at on its way in: takes the clicks
-  Item { id: place; width: card.width; height: card.height }
+  Item { id: place; x: win.sideW; width: card.width; height: card.height }
 
   Rectangle {
     id: card
-    width: win.cardW
-    height: win.head + win.bodyH
+    x: win.sideW
+    width: win.cardW + (win.wide ? win.sideW : 0)
+    height: win.wide ? win.cardH : win.head + win.bodyH
     opacity: win.reveal.progress
     scale: Theme.grow + (1 - Theme.grow) * win.reveal.progress
     color: Theme.alpha(Theme.bg0, 0.97)
@@ -161,7 +173,7 @@ PanelWindow {
     // which list it is, once what's typed covers the name
     Label {
       id: where
-      anchors { right: parent.right; rightMargin: 20 }
+      anchors { right: parent.left; rightMargin: 20 - win.cardW }
       y: Math.round((win.head - height) / 2)
       text: input.text !== "" && Menus.scope !== "" ? Menus.placeholder : ""
       color: Theme.textLow
@@ -215,6 +227,7 @@ PanelWindow {
         else if (k === Qt.Key_Up || (ctrl && (k === Qt.Key_K || k === Qt.Key_P))) win.down(-1)
         else if (k === Qt.Key_PageDown) win.down(win.fits - 1)
         else if (k === Qt.Key_PageUp) win.down(1 - win.fits)
+        else if (ctrl && (k === Qt.Key_D || k === Qt.Key_U) && preview.shown) preview.scroll(k === Qt.Key_D ? 1 : -1)
         else if (k === Qt.Key_Tab) { if (!again) Menus.narrow(win.on) }
         else if (k === Qt.Key_Backtab) { if (!again) Menus.back() }
         // holding it down empties the line, but doesn't leave the scope
@@ -510,6 +523,28 @@ PanelWindow {
           onChosen: { win.current = at; win.choose(at, false) }
         }
       }
+    }
+
+    // ── the right half ──
+    Rectangle {
+      visible: win.wide
+      x: win.cardW
+      y: 1
+      width: win.sideW - 1               // inside the card's edge
+      height: parent.height - 2
+      color: Theme.well
+    }
+    PreviewPart {
+      id: preview
+      x: win.cardW
+      y: 1
+      width: win.sideW - 1
+      height: parent.height - 2
+      steady: win.viewing
+      item: !Menus.open && !win.reveal.alive ? null : win.on
+      hints: !item ? [] : item.path ? [["Enter", "open"], ["Ctrl Enter", "its folder"]]
+           : item.keep ? [["Enter", "copy"], ["Ctrl T", "keep as a template"]]
+           : Menus.scope === "templates" ? [["Enter", "copy"], ["Del", "delete"]] : [["Enter", "copy"]]
     }
   }
 }

@@ -324,6 +324,9 @@ Click outside or press Esc to close. `qs ipc call settings toggle` (or
 `unfold wifi|bluetooth|output|input`) opens it from a keybind.
 
 **Calendar**: `SUPER + D`, `calendar`, or click the clock (`CalendarPanel.qml`, `Cal.qml`):
+- from the menu, without opening it: a day and a name is a new event, and `Enter` adds it: `fri 15:00 dentist`,
+  `24 dec presents`, `tomorrow 9:30 call`, `every tue 18:00 gym` (every week). A short day name counts once there's a
+  space after it. A day alone opens the calendar there, and so does an event's name
 - a dot per event on each day; click a day for its events. Wheel = month, right-click = the
   whole year (click a month to open it), middle-click = today
 - the `+` next to the chosen day adds one: type `15:00 dentist` and Enter (no time = all day), once or
@@ -440,12 +443,12 @@ templates, caffeine, night light, the bar) is found here: `SUPER + D` and its na
 | Apps | the ones you use most first |
 | Files | the ones you opened last first |
 | Clipboard | the history |
-| Insert | emoji, templates |
+| Emoji | a grid, the ones you used last first |
+| Templates | pieces of code you kept (`Ctrl + T` in the clipboard) |
 | Capture | screenshot, recording |
 | Timer | the timers, the stopwatch |
 | Toggle | contest mode, night light, caffeine, do not disturb, bar, bar background, layout, grayscale, power mode (power saver, balanced, performance) |
-| Panels | settings, Wi-Fi, Bluetooth, sound, calendar, system, notifications |
-| Keybinds | every key; `Enter` does what it does |
+| Panels | settings, Wi-Fi, Bluetooth, sound, calendar, system, notifications, and the keybinds: every key, `Enter` does what it does |
 | Power | lock, suspend, log out, reboot, shut down |
 
 Or just type: that searches everything in all of them, the best match on top, six at most, with the
@@ -463,8 +466,14 @@ list it's from on the right:
   aren't searched unless you opened them, `node_modules` never (`scripts/files.sh`)
 - **templates** by their title, and a line of **emoji** (`← →` picks one) for the name of one (`heart`)
   or when nothing else fits
+- **events** by their name, and a day (`fri 15:00 dentist`) to add one: see Calendar
 - **sums** (`12*37`, `2^20`; `Enter` copies) and **timers** (`10m tea`)
 - the **web**, when nothing else fits, or `web …`
+
+When there's something to see of the selected row, a second half on the right shows it (`PreviewPart.qml`,
+`scripts/preview.sh`; in a search a moment after you stop typing): a picture, a frame of a video, a PDF's first page, the start of a text, what's in a folder, all of a
+copied text, or a template (coloured as in nvim: `code.js`). The keys that work on it are below it. Windows have none: asking
+Hyprland for the picture of one that has just closed takes the whole shell down.
 
 It learns: what you chose for `br` comes first for `br` from then on.
 
@@ -478,6 +487,7 @@ When nothing fits it guesses (`near.js`), with the web below: letters left out (
 | `→` | open the list; while typing: take the gray rest of the name |
 | `Ctrl + 1 … 9` | open that one (hold `Ctrl` to see the numbers) |
 | `Tab` | only this kind of thing, for what's typed |
+| `Ctrl + D / U` | more of a long preview, and back up |
 | `←` or `Backspace` on an empty line, `Shift + Tab` | back |
 | `Esc` | clear the line, then close |
 
