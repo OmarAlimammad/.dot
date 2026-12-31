@@ -111,7 +111,7 @@ QtObject {
     const q = query.trim().toLowerCase()
     if (q === "") return []
     const all = recent.map((a, i) => {
-      const l = label(a), name = l.name + " " + (Sys.entry(byAddress[a].class)?.name ?? "").toLowerCase()
+      const l = label(a), name = l.name + " " + (Sys.entry(byAddress[a]?.class ?? "")?.name ?? "").toLowerCase()
       return { a: a, i: i, name: name, text: name + " " + l.title.toLowerCase() }
     })
     const starts = (text, word) => text.startsWith(word) || new RegExp("[^a-z0-9]" + word.replace(/[^a-z0-9]/g, "\\$&")).test(text)
