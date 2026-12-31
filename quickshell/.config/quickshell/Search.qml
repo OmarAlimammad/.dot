@@ -55,7 +55,7 @@ PanelWindow {
   readonly property int sideW: 400       // the right half
   // The lists of things to look at always have it, so it doesn't come and go
   // from row to row; a search only while its row has something to show.
-  readonly property bool viewing: ["files", "clipboard", "templates"].includes(Menus.scope)
+  readonly property bool viewing: ["files", "clipboard", "templates", "wallpaper"].includes(Menus.scope)
   readonly property bool wide: viewing && items.length > 0 || preview.shown
   readonly property int cardH: head + Math.max(most * rowH, gridRows * cell) + pad
   readonly property int head: 56
@@ -279,6 +279,7 @@ PanelWindow {
         text: Menus.scope === "files" && Menus.query.trim().length < 4 ? "No file of yours so far: keep typing"
             : Menus.scope === "timer" ? "A time first: 10, 1:30, 20 pasta"
             : Menus.query !== "" ? "Nothing found"
+            : Menus.scope === "wallpaper" ? "Put pictures in ~/Pictures/Wallpapers"
             : Menus.scope === "templates" ? "None yet: Ctrl + T on a text in the clipboard" : "Nothing here"
         width: win.listW - 2 * Theme.sp.md
         color: Theme.textLow
@@ -542,7 +543,8 @@ PanelWindow {
       height: parent.height - 2
       steady: win.viewing
       item: !Menus.open && !win.reveal.alive ? null : win.on
-      hints: !item ? [] : item.path ? [["Enter", "open"], ["Ctrl Enter", "its folder"]]
+      hints: !item ? [] : Menus.scope === "wallpaper" ? [["Enter", "use it"], ["Ctrl Enter", "and stay here"]]
+           : item.path ? [["Enter", "open"], ["Ctrl Enter", "its folder"]]
            : item.keep ? [["Enter", "copy"], ["Ctrl T", "keep as a template"]]
            : Menus.scope === "templates" ? [["Enter", "copy"], ["Del", "delete"]] : [["Enter", "copy"]]
     }

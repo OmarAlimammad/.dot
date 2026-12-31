@@ -59,6 +59,7 @@ Singleton {
     { scope: "toggle", title: "Toggle", words: ["toggle"], home: true },
     { scope: "contest", title: "Contest", words: ["contest"], alias: ["contest mode", "block sites", "focus"], up: "toggle" },
     { scope: "mode", title: "Power mode", words: ["mode"], up: "toggle" },
+    { scope: "wallpaper", title: "Wallpaper", words: ["wallpaper", "wallpapers"], alias: ["background", "painting"], up: "toggle" },
     { scope: "panels", title: "Panels", words: ["panel", "panels"], home: true },
     { scope: "keybinds", title: "Keybinds", words: ["keys", "keybinds"], up: "panels" },
     { scope: "power", title: "Power", words: [], word: "power", home: true },
@@ -84,7 +85,7 @@ Singleton {
     settle()
     confirming = ""
     binds.pressing = ""
-    start = at ?? 0
+    start = at ?? (to === "wallpaper" && text === "" ? Math.max(0, walls.items.findIndex(w => w.on)) : 0)
     from = word ?? ""
     plain = false
     if (to === "contest") contest.reset()
@@ -97,6 +98,7 @@ Singleton {
     if (to === "" || to === "templates") tpl.reload()
     if (to === "" || to === "files") files.reload()
     if (to === "" || to === "keybinds") binds.reload()
+    if (to !== "clipboard") walls.reload()
   }
   function close() { open = false }
 
@@ -249,6 +251,7 @@ Singleton {
               : scope === "templates" ? tpl.items
               : scope === "keybinds" ? binds.items
               : scope === "timer" ? clocks
+              : scope === "wallpaper" ? walls.items
               : scope === "contest" ? contests
               : inside(scope)
     if (scope === "contest") return all
@@ -269,7 +272,7 @@ Singleton {
   readonly property var doors: kinds.map(k => ({
     title: k.title, hue: k.scope, words: k.words, word: k.word, alias: k.alias, note: "", rank: 5,      // something to do comes before a list
     door: true, scope: k.scope, home: k.home === true, up: k.up ?? "",
-    act: () => { root.enter(k.scope, "", "", k.scope === "mode" ? Math.max(0, root.modes.findIndex(m => m.on)) : k.scope === "timer" ? root.clockAt(false) : 0); return true },
+    act: () => { root.enter(k.scope, "", "", k.scope === "mode" ? Math.max(0, root.modes.findIndex(m => m.on)) : k.scope === "timer" ? root.clockAt(false) : undefined); return true },
   }))
   // a result says which list it's from; an open app where its window is
   function placed(it) {
@@ -858,6 +861,63 @@ Singleton {
           }
           files.loading = false
           files.all = out
+        }
+      }
+    }
+  }
+
+  // ── wallpapers (~/Pictures/Wallpapers) ────────────────────────────────────
+  // Enter: set-wallpaper.sh shows it, now and at every boot and lock after;
+  // with Ctrl the menu stays, to try another. It makes a png of what isn't one:
+  // of two files with the same name the png is listed.
+  QtObject {
+    id: walls
+    property var pictures: []
+    property string current: ""          // the one on the screen
+    readonly property string dir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
+    readonly property var items: pictures.map(name => {
+      const path = dir + "/" + name, on = path === current
+      const words = name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim()
+      return { title: words.charAt(0).toUpperCase() + words.slice(1), search: name, hue: "wallpaper", on: on, note: on ? "on" : "",
+               peek: { kind: "file", key: "file:" + path, path: path, dir: "~/Pictures/Wallpapers" },
+               act: () => { walls.use(path); return false }, fresh: () => { walls.use(path); return true } }
+    })
+    function reload() { list.running = true }
+
+    property string next: ""             // chosen while the last one was still on its way
+    function use(path) {
+      if (setter.running) { next = path; return }
+      setter.command = [Quickshell.env("HOME") + "/.config/hypr/scripts/set-wallpaper.sh", path]
+      setter.running = true
+    }
+    property Process setter: Process {
+      onExited: code => {
+        const n = walls.next
+        walls.next = ""
+        if (n !== "") { walls.use(n); return }
+        if (code !== 0) Osd.show("That wallpaper couldn't be set", -1)
+        walls.reload()
+      }
+    }
+
+    // what awww shows (or what the next boot will), then the pictures
+    property Process list: Process {
+      command: ["bash", "-c",
+        'p=$(awww query 2>/dev/null | sed -n "s/.*image: //p" | head -n1); [ -f "$p" ] || p=~/.config/hypr/wallpaper.png; realpath -- "$p"; ' +
+        'cd -- "$0" 2>/dev/null || exit; f=$(find -L . -maxdepth 1 -type f ! -name ".*" ! -name "*\n*" -regextype posix-extended ' +
+        '-iregex ".*\\.(png|jpe?g|webp)" -printf "%f\\n" | sort -f); ' +
+        '[ -z "$f" ] || paste <(echo "$f") <(echo "$f" | xargs -rd "\\n" realpath --)', walls.dir]
+      stdout: StdioCollector {
+        onStreamFinished: {
+          // the one that's on, then "<name>\t<where it really is>" (either may be a link)
+          const [on, ...lines] = text.split("\n").filter(l => l !== "")
+          const names = lines.map(l => l.split("\t")[0])
+          const stem = n => n.replace(/\.[^.]+$/, "")
+          const pngs = names.filter(n => /\.png$/i.test(n)).map(stem)
+          const out = names.filter(n => /\.png$/i.test(n) || !pngs.includes(stem(n)))
+          const at = lines.findIndex((l, i) => out.includes(names[i]) && l.split("\t")[1] === on)
+          walls.current = at < 0 ? "" : walls.dir + "/" + names[at]
+          if (JSON.stringify(out) !== JSON.stringify(walls.pictures)) walls.pictures = out
         }
       }
     }

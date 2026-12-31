@@ -447,7 +447,7 @@ templates, caffeine, night light, the bar) is found here: `SUPER + D` and its na
 | Templates | pieces of code you kept (`Ctrl + T` in the clipboard) |
 | Capture | screenshot, recording |
 | Timer | the timers, the stopwatch |
-| Toggle | contest mode, night light, caffeine, do not disturb, bar, bar background, layout, grayscale, power mode (power saver, balanced, performance) |
+| Toggle | contest mode, night light, caffeine, do not disturb, bar, bar background, layout, grayscale, power mode (power saver, balanced, performance), wallpaper |
 | Panels | settings, Wi-Fi, Bluetooth, sound, calendar, system, notifications, and the keybinds: every key, `Enter` does what it does |
 | Power | lock, suspend, log out, reboot, shut down |
 
@@ -469,6 +469,9 @@ list it's from on the right:
 - **events** by their name, and a day (`fri 15:00 dentist`) to add one: see Calendar
 - **sums** (`12*37`, `2^20`; `Enter` copies) and **timers** (`10m tea`)
 - the **web**, when nothing else fits, or `web …`
+
+**Wallpaper** (in Toggle, or `wallpaper`) lists the pictures in `~/Pictures/Wallpapers`, each shown on the right. `Enter` sets
+one for good, the lock screen too (`set-wallpaper.sh`); `Ctrl + Enter` does and leaves the menu open, to try another.
 
 When there's something to see of the selected row, a second half on the right shows it (`PreviewPart.qml`,
 `scripts/preview.sh`; in a search a moment after you stop typing): a picture, a frame of a video, a PDF's first page, the start of a text, what's in a folder, all of a
