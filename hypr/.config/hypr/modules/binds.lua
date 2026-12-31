@@ -5,6 +5,8 @@
 --   SUPER + SHIFT + key  the same, but take the window along
 --   H / L  columns · J / K  inside a column · U / I  workspace above / below
 -- Apps and window actions sit under the left hand.
+--
+-- dont_inhibit: works while the overview has the keyboard too (OverviewSurface.qml)
 
 local exec = hl.dsp.exec_cmd
 
@@ -77,11 +79,11 @@ end
 bind(mainMod .. " + A",      exec("ghostty"), "Terminal")
 bind(mainMod .. " + D",      shell("search"), "Menu: apps, files, settings, anything")
 bind(mainMod .. " + E",      exec("ghostty -e yazi"), "File manager (yazi)")
-bind(mainMod .. " + ESCAPE", exec(scripts .. "lock.sh"), "Lock screen")
+bind(mainMod .. " + ESCAPE", exec(scripts .. "lock.sh"), "Lock screen", { dont_inhibit = true })
 bind(mainMod .. " + N",      exec("qs ipc call notifs dismiss"), "Dismiss notification")
 bind(mainMod .. " + S",      exec("qs ipc call settings toggle"), "Settings panel: Wi-Fi, Bluetooth, sound, brightness, Spotify")
 
-bind(mainMod .. " + Q", hl.dsp.window.close(), "Close window")
+bind(mainMod .. " + Q", close_window, "Close window")
 bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized" }), "Maximize (keeps the bar and gaps)")
 bind(mainMod .. " + O", hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
 bind(mainMod .. " + P", hl.dsp.window.pin({ action = "toggle" }), "Pin a floating window to every workspace")
@@ -104,9 +106,10 @@ for i = 1, MAX_WS do
 end
 bind(mainMod .. " + TAB",   function() go("previous") end, "Previous workspace")
 bind(mainMod .. " + GRAVE", function() go(on_scratch() and "previous" or SCRATCH) end, "Scratchpad (above workspace 1) and back")
-bind(mainMod .. " + Z",     toggle_overview, "Overview of all workspaces", { submap_universal = true })
+bind(mainMod .. " + Z",     shell("overview"), "Overview: every window, type to find one")
 
 -- ─── SUPER + SHIFT: same keys, take the window along ───────────────────────
+bind(mainMod .. " + SHIFT + Z", toggle_overview, "The old overview (plugin)", { submap_universal = true })
 bind(mainMod .. " + SHIFT + N", exec("qs ipc call notifs restore"), "Show the newest notification again")
 bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), "Fullscreen")
 
@@ -126,8 +129,8 @@ bind(mainMod .. " + SHIFT + GRAVE", hl.dsp.window.move({ workspace = SCRATCH, fo
 -- quickshell (Shot.qml): the screen freezes, then drag a region, click a
 -- window or click the desktop for the whole monitor. Drawing on it and
 -- clipboard-only are on the preview card. SHIFT = record it instead.
-bind("PRINT",         exec("qs ipc call shot take"),     "Screenshot: drag a region, click a window or the desktop")
-bind("SHIFT + PRINT", exec("qs ipc call record toggle"), "Record the screen: pick what, the same keys stop it")
+bind("PRINT",         exec("qs ipc call shot take"),     "Screenshot: drag a region, click a window or the desktop", { dont_inhibit = true })
+bind("SHIFT + PRINT", exec("qs ipc call record toggle"), "Record the screen: pick what, the same keys stop it", { dont_inhibit = true })
 
 -- ─── Mouse and touchpad ────────────────────────────────────────────────────
 bind(mainMod .. " + mouse_down",  function() step_workspace(1) end,  "Workspace below (scroll; 1 to 5, skips the scratchpad)")
@@ -151,14 +154,14 @@ if zoom_loaded() then
 end
 
 -- ─── Hardware keys (also work on the lock screen) ──────────────────────────
-bind("XF86AudioRaiseVolume",  exec(scripts .. "osd.sh volume up"),       "Volume up",       { locked = true, repeating = true })
-bind("XF86AudioLowerVolume",  exec(scripts .. "osd.sh volume down"),     "Volume down",     { locked = true, repeating = true })
-bind("XF86AudioMute",         exec(scripts .. "osd.sh volume mute"),     "Mute",            { locked = true })
-bind("XF86AudioMicMute",      exec(scripts .. "osd.sh mic mute"),        "Mute microphone", { locked = true })
-bind("XF86MonBrightnessUp",   exec(scripts .. "osd.sh brightness up"),   "Brightness up",   { locked = true, repeating = true })
-bind("XF86MonBrightnessDown", exec(scripts .. "osd.sh brightness down"), "Brightness down", { locked = true, repeating = true })
+bind("XF86AudioRaiseVolume",  exec(scripts .. "osd.sh volume up"),       "Volume up",       { dont_inhibit = true, locked = true, repeating = true })
+bind("XF86AudioLowerVolume",  exec(scripts .. "osd.sh volume down"),     "Volume down",     { dont_inhibit = true, locked = true, repeating = true })
+bind("XF86AudioMute",         exec(scripts .. "osd.sh volume mute"),     "Mute",            { dont_inhibit = true, locked = true })
+bind("XF86AudioMicMute",      exec(scripts .. "osd.sh mic mute"),        "Mute microphone", { dont_inhibit = true, locked = true })
+bind("XF86MonBrightnessUp",   exec(scripts .. "osd.sh brightness up"),   "Brightness up",   { dont_inhibit = true, locked = true, repeating = true })
+bind("XF86MonBrightnessDown", exec(scripts .. "osd.sh brightness down"), "Brightness down", { dont_inhibit = true, locked = true, repeating = true })
 
-bind("XF86AudioNext",  exec("playerctl next"),       "Next track",     { locked = true })
-bind("XF86AudioPause", exec("playerctl play-pause"), "Play/pause",     { locked = true })
-bind("XF86AudioPlay",  exec("playerctl play-pause"), "Play/pause",     { locked = true })
-bind("XF86AudioPrev",  exec("playerctl previous"),   "Previous track", { locked = true })
+bind("XF86AudioNext",  exec("playerctl next"),       "Next track",     { dont_inhibit = true, locked = true })
+bind("XF86AudioPause", exec("playerctl play-pause"), "Play/pause",     { dont_inhibit = true, locked = true })
+bind("XF86AudioPlay",  exec("playerctl play-pause"), "Play/pause",     { dont_inhibit = true, locked = true })
+bind("XF86AudioPrev",  exec("playerctl previous"),   "Previous track", { dont_inhibit = true, locked = true })

@@ -77,13 +77,31 @@ Don't like it today? **`SUPER + D` → Toggle → Layout** flips it back to dwin
 
 ### Overview (`SUPER + Z`)
 
-`SUPER + Z` zooms out to every workspace at once, stacked vertically like the
-workspaces themselves (niri-style). Click a window to jump to it, scroll to move
-between workspaces, drag windows between workspaces, middle-click to close one,
-`Esc` or `SUPER + Z` to leave.
+`SUPER + Z` zooms out to every window of every workspace: the workspace you look at is
+large, the ones above and below it are small. It's part of the shell (`OverviewSurface.qml`,
+`OverviewModel.qml`, `OverviewWindow.qml`), and the keys are the usual ones:
 
-There's always one **empty workspace at the bottom** (the one after your last
-workspace with windows): drag a window onto it to give it a fresh workspace.
+| Keys | |
+|---|---|
+| `← → ↑ ↓`, `SUPER` or `Ctrl` + `H J K L` | the next column; in a stack; the workspace above / below |
+| `SUPER` or `Ctrl` + `U / I`, the wheel | the workspace above / below |
+| `SUPER + 1 … 5`, ``SUPER + ` `` | that workspace |
+| `SUPER + SHIFT` + `J K`, `U I`, `1 … 5`, `` ` `` | take the selected window there |
+| type | only the windows that fit, large; the best one is selected |
+| `Tab` | the window you used before this one |
+| `Enter`, click | go there. `Ctrl + Enter` brings it to the workspace you came from |
+| `Del`, `SUPER + Q`, middle-click | close it |
+| drag | to another workspace |
+| `Esc` | clear what's typed, then close; `SUPER + Z` or a click beside the windows closes too |
+
+The first empty workspace is there too, to put a window on. The pictures are
+from when it opened, not live. A window two or more columns away from where its workspace is
+scrolled to has its icon and name instead: Hyprland takes no picture of a window that's
+completely off the screen. Nothing of the overview is loaded while it's closed.
+
+### The old overview (`SUPER + SHIFT + Z`)
+
+The plugin the overview was before; it can go once the new one has proven itself.
 
 It comes from the [hyprland-scroll-overview](https://github.com/yayuuu/hyprland-scroll-overview)
 plugin, which isn't part of Hyprland. Install it once:
@@ -97,7 +115,7 @@ hyprctl reload                    # applies its settings
 ```
 
 After **every Hyprland update** run `hyprpm update`, or the plugin won't load
-(the config skips it cleanly when it isn't loaded: `SUPER + Z` just says so).
+(the config skips it cleanly when it isn't loaded: `SUPER + SHIFT + Z` just says so).
 
 It loads automatically at login (`hyprpm reload` in the autostart).
 If it ever crashes Hyprland (there's an [open bug](https://github.com/yayuuu/hyprland-scroll-overview/issues/112)
@@ -149,7 +167,8 @@ workspaces (`MAX_WS` in `modules/helpers.lua`) plus the scratchpad.
 | `SUPER + 1 … 5` | go to workspace 1–5 |
 | `SUPER + Tab` | back to the previous workspace |
 | ``SUPER + ` `` | scratchpad: jump up to it / back |
-| `SUPER + Z` | overview of all workspaces (plugin, see [Overview](#overview-super--z)) |
+| `SUPER + Z` | overview of every window; type to find one (see [Overview](#overview-super--z)) |
+| `SUPER + SHIFT + Z` | the old overview (plugin) |
 | `SUPER + wheel` | workspace above / below: 1 to 5, skips the scratchpad and stops at the ends |
 | `SUPER + back / forward button` (the mouse's thumb buttons, or a sideways wheel) | focus the column left / right |
 | `SUPER + CTRL + wheel` | zoom the screen in / out (see [Screen zoom](#screen-zoom-super--ctrl--wheel)) |
@@ -224,7 +243,7 @@ Do not disturb: right-click the notifications in the bar, or `SUPER + D` → Tog
 | `modules/misc.lua` | wallpaper fallback, cursor, HDR |
 | `modules/input.lua` | keyboard, mouse, touchpad and gestures |
 | `modules/helpers.lua` | `bind()` and the workspace/scratchpad helpers the keybinds use (global, so `binds.lua` sees them) |
-| `modules/overview.lua` | the `SUPER + Z` overview plugin |
+| `modules/overview.lua` | how the overview goes to a window, and the old overview plugin (`SUPER + SHIFT + Z`) |
 | `modules/zoom.lua` | the screen zoom plugin |
 | `modules/binds.lua` | every keybind |
 | `modules/windowrules.lua` | window rules |

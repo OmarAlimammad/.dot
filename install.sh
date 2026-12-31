@@ -162,7 +162,7 @@ plugin() {                           # plugin <repo url> <plugin name>
   fi
 }
 if hyprpm update; then
-  # SUPER + Z overview
+  # the old overview (SUPER + SHIFT + Z)
   plugin https://github.com/yayuuu/hyprland-scroll-overview.git scrolloverview
   # SUPER + CTRL + wheel: screen zoom
   plugin https://github.com/aastrand/hyprland-macos-zoom.git macos-zoom

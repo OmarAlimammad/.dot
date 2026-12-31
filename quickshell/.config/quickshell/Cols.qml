@@ -27,6 +27,7 @@ Singleton {
   property var seen: ({})                // address → when it last had the focus (a counter)
   property int count: 0
   property var mates: ({})               // address → who it was stacked with (see arrange)
+  property var gone: ({})                // the addresses that closed: a late answer may still have them
 
   readonly property int workspace: Hyprland.focusedWorkspace?.id ?? 0
 
@@ -44,10 +45,12 @@ Singleton {
   function last(w) { return seen[w.address] ?? -1 - w.history }
   function when(w) { return seen[w.address] ?? -1 - w.focusHistoryID }
 
-  function arrange(all) {
+  // `every`: with all the floating windows (the overview)
+  function arrange(all, every) {
     const list = all.filter(w => !w.floating)
     // a floating window counts only while you're in it: a column of its own, last
     const top = all.reduce((a, b) => !a || when(b) > when(a) ? b : a, null)
+    const loose = every ? all.filter(w => w.floating) : top?.floating ? [top] : []
     // a fullscreen window isn't at its column's place: it goes by its mates'
     const x = w => {
       if (w.fullscreen > 0)
@@ -60,7 +63,7 @@ Singleton {
       if (c && Math.abs(c.x - w.x) < 3) c.list.push(w.w)
       else cols.push({ x: w.x, list: [w.w] })
     }
-    if (top?.floating) cols.push({ x: top.at[0], list: [top] })
+    for (const w of loose) cols.push({ x: w.at[0], list: [w] })
     return cols.map(c => {
       const wins = c.list.map(w => ({ address: w.address, title: titles[w.address] ?? w.title,
                                       name: name(w.class, titles[w.address] ?? w.title), history: w.focusHistoryID }))
@@ -106,7 +109,7 @@ Singleton {
   function take(text) {
     let l
     try { l = JSON.parse(text) } catch (e) { return }
-    l = l.filter(w => w.mapped && !(w.hidden && w.grouped.length > 0))
+    l = l.filter(w => w.mapped && !gone[w.address] && !(w.hidden && w.grouped.length > 0))
     const t = {}, s = {}, m = {}
     for (const w of l) {
       t[w.address] = titles[w.address] ?? w.title
@@ -143,6 +146,10 @@ Singleton {
         if (!rename.running) rename.start()
       } else if (["openwindow", "closewindow", "movewindowv2", "changefloatingmode", "fullscreen",
                   "togglegroup", "configreloaded"].includes(e) || (e === "custom" && d === "columns")) {
+        // a closed one leaves at once, the rest when the new list is here
+        const a = "0x" + d.split(",")[0].replace(/^0x/, "")
+        if (e === "openwindow") delete root.gone[a]
+        if (e === "closewindow") { root.gone[a] = true; root.windows = root.windows.filter(w => w.address !== a) }
         soon.restart()
         settled.restart()
       }

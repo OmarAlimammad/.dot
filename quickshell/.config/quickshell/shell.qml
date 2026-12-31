@@ -14,6 +14,7 @@
 //   calendar toggle                 (CalendarPanel.qml)
 //   system toggle                   (SystemPanel.qml)
 //   timer toggle / start "<10 tea>" / stop / busy   (Chrono.qml; the menu shows them)
+//   overview toggle                 every window of every workspace (Overview.qml)
 //   motion state / toggle / reduce <true|false>   reduced motion (Theme.qml)
 //   lock lock / preview             the lock screen (Lock.qml)
 //   shot take                       a screenshot (Shot.qml)
@@ -108,6 +109,24 @@ ShellRoot {
   Search { reveal: menuReveal }
   // straight from Hyprland, without starting a `qs ipc` first (0.05 s)
   GlobalShortcut { name: "search"; description: "The menu"; onPressed: Menus.toggle("all") }
+
+  // the overview: loaded when it opens (OverviewSurface.qml)
+  Reveal {
+    id: overviewReveal
+    open: Overview.open
+    waits: true
+    enterDuration: Theme.dur.panel
+    exitDuration: Theme.dur.enter
+  }
+  LazyLoader {
+    active: overviewReveal.alive
+    OverviewSurface { reveal: overviewReveal }
+  }
+  GlobalShortcut { name: "overview"; description: "The overview"; onPressed: Overview.toggle() }
+  IpcHandler {
+    target: "overview"
+    function toggle(): void { Overview.toggle() }
+  }
 
   Reveal {
     id: settingsReveal
