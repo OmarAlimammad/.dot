@@ -303,18 +303,18 @@ With no panel open, clicking a slice still goes to that column.
 **Settings panel**: `SUPER + S`, or click the volume or the battery (`SettingsPanel.qml`): what you
 adjust or keep an eye on. What you only switch or start (do not disturb,
 caffeine, grayscale, layout, screenshot, record, lock, shut down …) is in the menu.
-- the battery: how full, and how long it lasts or takes to charge; under it the power mode (`BatteryRow.qml`)
+- the battery: how full, how long it lasts or takes to charge, and how many watts that is; under it the power mode (`BatteryRow.qml`)
 - Wi-Fi and Bluetooth, two tiles (`LinkTile.qml`): click = the networks / devices, right-click = on / off. Click a network
   to join it (a new one asks for its password; one that hides its name: "Hidden network…" at the
   bottom of the list), a device to connect or pair it; hover for
   disconnect / forget. `iwctl` and blueman are a button away.
 - On a cable the Wi-Fi tile becomes Ethernet, with the link speed; click = the Wi-Fi
   networks, with Wi-Fi's on / off there.
-- a tile's name and a slider's bar have their colour while they're on, and are gray when off or muted
+- what a tile is connected to, and a slider's bar and number, have their colour while they're on, and are gray when off or muted
 - sliders: volume (click its name = pick the output), microphone (its name = pick which one), brightness, and night light (6000 K,
   barely warm, to 2000 K; dragging it turns it on). Click a number (or right-click the row) to mute, or to turn
   night light on / off; the wheel works on all of them
-- Spotify: cover, controls, a seek bar to click, and cava bars dancing behind it
+- Spotify: cover, title, time, controls, a seek bar to click, and cava bars dancing behind it
 
 **Keyboard**: ↑ ↓ (or `j` `k`, Tab) move (the highlight shows from the first arrow press). Enter
 opens a row's list or picks a power mode, Space switches it on / off or mutes it. ← → (`h` `l`) change a

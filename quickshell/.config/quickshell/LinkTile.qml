@@ -1,5 +1,5 @@
-// LinkTile.qml — Wi-Fi or Bluetooth in the settings panel: its name, in its
-// colour while it's on, and what it's connected to. A click opens its list under
+// LinkTile.qml — Wi-Fi or Bluetooth in the settings panel: its name, and what
+// it's connected to, in its colour while it's on. A click opens its list under
 // the tiles (with a button to turn it off); a right-click switches it on / off.
 
 import QtQuick
@@ -18,7 +18,7 @@ Rectangle {
   signal clicked()
   signal switched()
 
-  implicitHeight: 56
+  implicitHeight: 52
   radius: Theme.radius
   color: mouse.pressed ? Theme.controlPressed
        : unfolded || mouse.containsMouse ? Theme.controlHover : Theme.control
@@ -42,14 +42,14 @@ Rectangle {
     Label {
       width: parent.width
       text: root.title
-      color: root.on ? Theme.bright(root.hue) : Theme.textMid
+      color: Theme.textHi
       font.bold: true
     }
     Label {
       width: parent.width
       text: root.note
-      color: root.on ? Theme.textBody : Theme.textLow
-      font.pixelSize: Theme.textXs
+      color: root.on ? Theme.bright(root.hue) : Theme.textLow
+      font.pixelSize: Theme.textSm
     }
   }
 

@@ -1,6 +1,5 @@
-// MediaCard.qml — Spotify (Media.qml): cover, track, controls, the time and a
-// seek bar along the bottom. In the settings panel (with cava's bars dancing
-// behind) and on the lock screen.
+// MediaCard.qml — Spotify (Media.qml) in the settings panel: cover, title, time,
+// controls, a seek bar along the bottom, and cava's bars dancing behind.
 
 import QtQuick
 import Quickshell
@@ -17,12 +16,12 @@ Rectangle {
 
   readonly property var controls: [
     { icon: "\u{f04ae}", can: player?.canGoPrevious ?? false, act: () => player.previous() },
-    { icon: Media.playing ? "\u{f03e4}" : "\u{f040a}", can: player?.canTogglePlaying ?? false, act: () => player.togglePlaying(), big: true },
+    { icon: Media.playing ? "\u{f03e4}" : "\u{f040a}", can: player?.canTogglePlaying ?? false, act: () => player.togglePlaying() },
     { icon: "\u{f04ad}", can: player?.canGoNext ?? false, act: () => player.next() },
   ]
   function act(i) { if (controls[i].can) controls[i].act() }
 
-  implicitHeight: 92
+  implicitHeight: 78
   color: Theme.control
   radius: Theme.radius
   clip: true
@@ -91,10 +90,10 @@ Rectangle {
   Column {
     anchors.left: cover.right
     anchors.leftMargin: Theme.sp.md
-    anchors.right: parent.right
-    anchors.rightMargin: Theme.sp.md
+    anchors.right: buttons.left
+    anchors.rightMargin: Theme.sp.sm
     anchors.verticalCenter: cover.verticalCenter
-    spacing: Theme.sp.xxs
+    spacing: Theme.sp.xs
 
     Label {
       width: parent.width
@@ -104,40 +103,30 @@ Rectangle {
     }
     Label {
       width: parent.width
-      text: root.player?.trackArtist ?? ""
+      text: root.length > 0 ? Media.time(root.player?.position ?? 0) + " of " + Media.time(root.length)
+                            : root.player?.trackArtist ?? ""
       color: Theme.textMid
       font.pixelSize: Theme.textSm
     }
+  }
 
-    Item {
-      width: parent.width
-      height: Theme.ctl.md
-      Row {
-        x: -Theme.sp.sm
-        anchors.verticalCenter: parent.verticalCenter
-        Repeater {
-          model: 3
-          Button {
-            required property int index
-            readonly property var c: root.controls[index]
-            ghost: true
-            raised: true
-            enabled: c.can
-            icon: c.icon
-            iconSize: c.big ? Theme.iconLg : Theme.iconSm
-            iconColor: c.big ? Theme.bright(Theme.hue.media) : Theme.textBody
-            focused: root.focusIndex === index
-            onClicked: root.act(index)
-          }
-        }
-      }
-      Label {
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        visible: root.length > 0
-        text: Media.time(root.player?.position ?? 0) + " / " + Media.time(root.length)
-        color: Theme.textLow
-        font.pixelSize: Theme.textXs
+  Row {
+    id: buttons
+    anchors.right: parent.right
+    anchors.rightMargin: Theme.sp.xs
+    anchors.verticalCenter: cover.verticalCenter
+    Repeater {
+      model: 3
+      Button {
+        required property int index
+        readonly property var c: root.controls[index]
+        ghost: true
+        raised: true
+        enabled: c.can
+        icon: c.icon
+        iconColor: Theme.textBody
+        focused: root.focusIndex === index
+        onClicked: root.act(index)
       }
     }
   }

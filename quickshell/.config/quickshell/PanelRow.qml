@@ -1,6 +1,6 @@
-// PanelRow.qml — a row of the settings panel (Slider.qml), drawn like the menu's
-// (SearchRow.qml): a name, a word on the right (gray while it's off), and ›
-// when it opens a list under it (it turns down while that's open). A click on
+// PanelRow.qml — a row of the settings panel (Slider.qml): a name, a word on
+// the right in its colour (gray while it's off), and when it opens a list under
+// it a › after the name, under the mouse (it turns down while that's open). A click on
 // the row opens the list; one on the word, or a right-click anywhere, switches
 // the thing on / off, or mutes it. Slider.qml is this with a bar in it.
 
@@ -17,16 +17,15 @@ Item {
   property bool unfolded: false
   property bool switches: false        // can be switched on / off
   property bool selected: false        // the keyboard is on it
-  property int noteEdge: opens ? 32 : Theme.sp.md      // between the word and the right edge
 
   signal clicked()
   signal switched()
 
   width: parent?.width ?? 0
-  implicitHeight: 42
+  implicitHeight: 36
 
   Rectangle {
-    anchors.fill: parent
+    anchors { fill: parent; leftMargin: -Theme.sp.sm; rightMargin: -Theme.sp.sm }
     color: root.selected ? Theme.bg1
          : mouse.containsMouse || word.containsMouse ? Theme.alpha(Theme.bg1, 0.6)
          : Theme.alpha(Theme.bg1, 0)
@@ -48,26 +47,23 @@ Item {
 
   Label {
     id: name
-    x: Theme.sp.md
     anchors.verticalCenter: parent.verticalCenter
     text: root.title
     color: root.selected ? Theme.textHi : Theme.textBody
-    font.pixelSize: 15
   }
 
   Label {
     anchors.right: parent.right
-    anchors.rightMargin: root.noteEdge
     anchors.verticalCenter: parent.verticalCenter
-    width: Math.min(implicitWidth, root.width - name.x - name.implicitWidth - root.noteEdge - Theme.sp.lg)
+    width: Math.min(implicitWidth, root.width - name.implicitWidth - Theme.sp.lg)
     text: root.note
-    color: word.containsMouse ? Theme.textHi : !root.on ? Theme.textLow : Theme.textBody
+    color: word.containsMouse ? Theme.textHi : !root.on ? Theme.textLow : Theme.bright(root.hue)
     font.pixelSize: Theme.textSm
     Behavior on color { CAnim {} }
   }
   MouseArea {
     id: word
-    anchors { right: parent.right; rightMargin: root.noteEdge - Theme.sp.xs }
+    anchors { right: parent.right; rightMargin: -Theme.sp.xs }
     width: 48                          // the longest one ("muted", "3400K") and a little
     height: parent.height
     enabled: root.switches
@@ -79,11 +75,13 @@ Item {
 
   Label {
     visible: root.opens
-    anchors.right: parent.right
-    anchors.rightMargin: Theme.sp.md
+    anchors.left: name.right
+    anchors.leftMargin: Theme.sp.sm
     anchors.verticalCenter: parent.verticalCenter
     text: "›"
-    color: root.selected || root.unfolded ? Theme.textMid : Theme.textOff
+    color: Theme.textMid
+    opacity: root.selected || root.unfolded || mouse.containsMouse ? 1 : 0
+    Behavior on opacity { Anim { kind: "hover" } }
     font.pixelSize: 16
     rotation: root.unfolded ? 90 : 0
     Behavior on rotation { Anim {} }

@@ -6,7 +6,7 @@
 //   Wi-Fi › | Bluetooth ›                the networks / devices (LinkTile.qml)
 //     (on a cable the first one is Ethernet, with the Wi-Fi networks in it)
 //   volume › (the outputs) · microphone › (the inputs) · brightness · night light
-//   Spotify: cover, track, controls, seek bar, cava bars behind (MediaCard.qml)
+//   Spotify: cover, title, time, controls, seek bar, cava bars behind (MediaCard.qml)
 //
 // A click on a tile or a row unfolds its list; a right-click switches it
 // on / off or mutes it, and so does a click on a slider's number. Click outside or press Esc to close.
@@ -26,8 +26,8 @@ DropPanel {
   id: panel
 
   name: "settings"
-  cardWidth: 400
-  cardHeight: col.implicitHeight + 2 * Theme.sp.sm
+  cardWidth: 440
+  cardHeight: col.implicitHeight + 2 * Theme.sp.lg
   onDismissed: Settings.open = false
 
   // ── audio ──────────────────────────────────────────────────────────────────
@@ -262,16 +262,16 @@ DropPanel {
     Flickable {
       id: flick
       anchors.fill: parent
-      contentHeight: col.implicitHeight + 2 * Theme.sp.sm
+      contentHeight: col.implicitHeight + 2 * Theme.sp.lg
       interactive: contentHeight > height
       boundsBehavior: Flickable.StopAtBounds
 
       Column {
         id: col
-        x: Theme.sp.sm
-        y: Theme.sp.sm
-        width: parent.width - 2 * Theme.sp.sm
-        spacing: Theme.sp.sm
+        x: Theme.sp.lg
+        y: Theme.sp.lg
+        width: parent.width - 2 * Theme.sp.lg
+        spacing: Theme.sp.md
 
         // ── the battery and the power mode ────────────────────────────────
         Section {
@@ -291,7 +291,7 @@ DropPanel {
 
           Row {
             width: parent.width
-            spacing: Theme.sp.xs
+            spacing: Theme.sp.sm
             LinkTile {
               width: (parent.width - parent.spacing) / 2
               hue: Theme.hue.wifi

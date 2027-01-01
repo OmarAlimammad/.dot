@@ -1,7 +1,7 @@
 // Slider.qml — a row of the settings panel with a bar in it that you click,
 // drag or scroll: the name, the bar and the value (click: mute, or whatever
 // `switched` does). With `opens`, the name and the › unfold a list (the
-// outputs, the inputs).
+// outputs, the inputs); the › shows under the mouse.
 
 import QtQuick
 
@@ -10,7 +10,7 @@ PanelRow {
 
   property real value: 0              // 0 … 1
   property bool muted: false          // the bar greys out
-  property string label: muted ? "muted" : Math.round(value * 100) + "%"
+  property string label: muted ? "muted" : Math.round(value * 100)
 
   signal moved(real v)
   signal dragged(bool down)
@@ -21,13 +21,11 @@ PanelRow {
   on: !muted
   switches: true
   note: label
-  implicitHeight: 38
-  noteEdge: 32                         // the numbers stand under each other
 
   Item {
     id: bar
-    x: 132
-    width: root.width - x - 82
+    x: 116
+    width: root.width - x - 58
     height: parent.height
 
     Rectangle {
@@ -42,7 +40,7 @@ PanelRow {
         width: root.shown * parent.width
         height: parent.height
         radius: Theme.radiusSm
-        color: root.muted ? Theme.textOff : root.hot ? Theme.bright(root.hue) : root.hue
+        color: root.muted ? Theme.textOff : root.hot ? Qt.lighter(Theme.bright(root.hue), 1.1) : Theme.bright(root.hue)
         Behavior on color { CAnim {} }
         // follows the pointer directly, glides for everything else
         Behavior on width { enabled: !drag.pressed; Anim { kind: "hover" } }
