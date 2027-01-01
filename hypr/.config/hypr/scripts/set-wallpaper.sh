@@ -18,7 +18,7 @@ fi
 
 # if awww isn't running, the link is still set for the next boot
 shown=0
-awww img "$src" --transition-type=fade || shown=$?
+awww img "$src" --transition-type=random || shown=$?
 # relative, so it also works from another home directory
 ln -sfnr -- "$src" ~/.config/hypr/wallpaper.png
 # the lock screen and the overview keep the picture in memory: read the new one
