@@ -10,7 +10,7 @@ pragma ComponentBehavior: Bound
 //           you change them; suspend, reboot and shut down when the mouse comes
 //           to that corner (click twice: the first click asks).
 //
-// The song and the timer show their controls under the mouse. The parts:
+// The song and the timer show their controls when the mouse comes to their corner. The parts:
 // LockWord.qml (words), LockAct.qml (words to click), LockSide.qml (what takes
 // turns on the right), LockShade.qml (the shade behind it all).
 //
@@ -106,200 +106,205 @@ Item {
     }
 
     // ── left ────────────────────────────────────────────────────────────────
-    Column {
-      anchors { left: parent.left; bottom: parent.bottom; margins: root.edge }
-      spacing: Theme.sp.sm
-      transform: Translate {
-        y: root.shown ? 0 : 2 * Theme.rise
-        Behavior on y { Anim { kind: "slow" } }
-      }
+    Item {
+      anchors { left: parent.left; bottom: parent.bottom }
+      width: Math.max(Math.round(640 * root.scale_), lines.width + 2 * root.edge)
+      height: lines.height + 2 * root.edge
 
-      // a ringing timer, else Spotify; the controls come under the mouse
-      Item {
-        id: above
-        readonly property var ringing: Chrono.ringing
-        visible: ringing !== null || Media.active
-        width: aboveRow.implicitWidth
-        height: root.lineSize + Theme.sp.md
-        readonly property bool hovered: hover.hovered
+      // the mouse is in this corner. The words to click have to be inside it:
+      // beside it they would take the mouse from it, and it would hide them again
+      HoverHandler { id: here }
 
-        // also just around it, and where the controls will be
+      Column {
+        id: lines
+        anchors { left: parent.left; bottom: parent.bottom; margins: root.edge }
+        spacing: Theme.sp.sm
+        transform: Translate {
+          y: root.shown ? 0 : 2 * Theme.rise
+          Behavior on y { Anim { kind: "slow" } }
+        }
+
+        // a ringing timer, else Spotify; the controls come with the mouse
         Item {
-          anchors { fill: parent; margins: -Theme.sp.md }
-          HoverHandler { id: hover }
-        }
+          id: above
+          readonly property var ringing: Chrono.ringing
+          visible: ringing !== null || Media.active
+          width: aboveRow.implicitWidth
+          height: root.lineSize + Theme.sp.md
+          readonly property bool hovered: here.hovered
 
-        Row {
-          id: aboveRow
-          height: parent.height
-          spacing: Theme.sp.xl
-          LockWord {
-            readonly property string name: above.ringing?.name ?? ""
-            width: Math.min(implicitWidth, 560 * root.scale_)
-            text: above.ringing ? (name !== "" ? name + ": time's up" : "time's up") : Media.player?.trackTitle ?? ""
-            color: above.ringing ? Theme.bright(Theme.hue.timer) : Media.playing ? Theme.textBody : Theme.textMid
-            font.bold: above.ringing !== null
-          }
-          Item {
-            width: Math.max(controls.implicitWidth, esc.visible ? esc.implicitWidth : 0)
+          Row {
+            id: aboveRow
             height: parent.height
+            spacing: Theme.sp.xl
             LockWord {
-              id: esc
-              visible: above.ringing !== null
-              text: "Esc stops"
-              color: Theme.textMid
-              opacity: above.hovered ? 0 : 1
-              Behavior on opacity { Anim { kind: "hover" } }
+              readonly property string name: above.ringing?.name ?? ""
+              width: Math.min(implicitWidth, 560 * root.scale_)
+              text: above.ringing ? (name !== "" ? name + ": time's up" : "time's up") : Media.player?.trackTitle ?? ""
+              color: above.ringing ? Theme.bright(Theme.hue.timer) : Media.playing ? Theme.textBody : Theme.textMid
+              font.bold: above.ringing !== null
             }
-            Row {
-              id: controls
+            Item {
+              width: Math.max(controls.implicitWidth, esc.visible ? esc.implicitWidth : 0)
               height: parent.height
-              spacing: Theme.sp.xl
-              opacity: above.hovered ? 1 : 0
-              visible: opacity > 0
-              Behavior on opacity { Anim { kind: "hover" } }
-              LockAct {
+              LockWord {
+                id: esc
                 visible: above.ringing !== null
-                text: "5 more minutes"
-                onClicked: if (above.ringing) Chrono.more(above.ringing.id, 300000)
+                text: "Esc stops"
+                color: Theme.textMid
+                opacity: above.hovered ? 0 : 1
+                Behavior on opacity { Anim { kind: "hover" } }
               }
-              LockAct {
-                visible: above.ringing !== null
-                text: "stop"
-                main: true
-                onClicked: if (above.ringing) Chrono.remove(above.ringing.id)
-              }
-              LockAct {
-                visible: above.ringing === null && (Media.player?.canGoPrevious ?? false)
-                text: "back"
-                onClicked: Media.player?.previous()
-              }
-              LockAct {
-                visible: above.ringing === null && (Media.player?.canTogglePlaying ?? false)
-                text: Media.playing ? "pause" : "play"
-                main: true
-                onClicked: Media.player?.togglePlaying()
-              }
-              LockAct {
-                visible: above.ringing === null && (Media.player?.canGoNext ?? false)
-                text: "next"
-                onClicked: Media.player?.next()
+              Row {
+                id: controls
+                height: parent.height
+                spacing: Theme.sp.xl
+                opacity: above.hovered ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { Anim { kind: "hover" } }
+                LockAct {
+                  visible: above.ringing !== null
+                  text: "5 more minutes"
+                  onClicked: if (above.ringing) Chrono.more(above.ringing.id, 300000)
+                }
+                LockAct {
+                  visible: above.ringing !== null
+                  text: "stop"
+                  main: true
+                  onClicked: if (above.ringing) Chrono.remove(above.ringing.id)
+                }
+                LockAct {
+                  visible: above.ringing === null && (Media.player?.canGoPrevious ?? false)
+                  text: "back"
+                  onClicked: Media.player?.previous()
+                }
+                LockAct {
+                  visible: above.ringing === null && (Media.player?.canTogglePlaying ?? false)
+                  text: Media.playing ? "pause" : "play"
+                  main: true
+                  onClicked: Media.player?.togglePlaying()
+                }
+                LockAct {
+                  visible: above.ringing === null && (Media.player?.canGoNext ?? false)
+                  text: "next"
+                  onClicked: Media.player?.next()
+                }
               }
             }
           }
         }
-      }
 
-      // the clock
-      SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-      }
-      Row {
-        x: -Math.round(4 * root.scale_)        // its ink stands over the date's
-        Repeater {
-          model: [
-            { text: Qt.formatTime(clock.date, "HH"), color: Theme.textHi },
-            { text: ":",                             color: Theme.bright(Theme.hue.clock) },
-            { text: Qt.formatTime(clock.date, "mm"), color: Theme.textHi },
-          ]
-          Label {
-            required property var modelData
-            text: modelData.text
-            color: modelData.color
-            font.pixelSize: Math.round(96 * root.scale_)
-            font.bold: true
-            lineHeight: 0.9
-            renderType: Text.CurveRendering
-          }
+        // the clock
+        SystemClock {
+          id: clock
+          precision: SystemClock.Minutes
         }
-      }
-
-      // the date, which is also where you type, and where it answers
-      Row {
-        id: line
-        readonly property bool failed: Lock.messageIsError && !Lock.checking
-        readonly property int letters: Lock.buffer.length > 0 ? Lock.buffer.length
-                                     : failed && Lock.message === Lock.wrong ? root.tried : 0
-        readonly property bool typing: letters > 0 && !Lock.unlocking
-        height: Math.round(30 * root.scale_)
-        spacing: Theme.sp.lg
-        transform: Translate { id: shake }
-
-        // one square per character, popping in as you type
         Row {
-          id: dots
-          visible: line.typing
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: Theme.sp.sm
+          x: -Math.round(4 * root.scale_)        // its ink stands over the date's
           Repeater {
-            model: line.typing ? Math.min(line.letters, 32) : 0
-            Rectangle {
-              width: Theme.sp.sm
-              height: width
-              color: line.failed ? Theme.crit : Theme.textBody
-              scale: 0
-              Component.onCompleted: scale = 1
-              Behavior on scale { Anim { kind: "pop" } }
+            model: [
+              { text: Qt.formatTime(clock.date, "HH"), color: Theme.textHi },
+              { text: ":",                             color: Theme.bright(Theme.hue.clock) },
+              { text: Qt.formatTime(clock.date, "mm"), color: Theme.textHi },
+            ]
+            Label {
+              required property var modelData
+              text: modelData.text
+              color: modelData.color
+              font.pixelSize: Math.round(96 * root.scale_)
+              font.bold: true
+              lineHeight: 0.9
+              renderType: Text.CurveRendering
             }
           }
-          // while PAM checks, the squares breathe
-          SequentialAnimation on opacity {
-            running: Lock.checking && Theme.motion > 0
-            loops: Animation.Infinite
-            NumberAnimation { to: 0.3; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 1; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
-            onRunningChanged: if (!running) dots.opacity = 1
+        }
+
+        // the date, which is also where you type, and where it answers
+        Row {
+          id: line
+          readonly property bool failed: Lock.messageIsError && !Lock.checking
+          readonly property int letters: Lock.buffer.length > 0 ? Lock.buffer.length
+                                       : failed && Lock.message === Lock.wrong ? root.tried : 0
+          readonly property bool typing: letters > 0 && !Lock.unlocking
+          height: Math.round(30 * root.scale_)
+          spacing: Theme.sp.lg
+          transform: Translate { id: shake }
+
+          // one square per character, popping in as you type
+          Row {
+            id: dots
+            visible: line.typing
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.sp.sm
+            Repeater {
+              model: line.typing ? Math.min(line.letters, 32) : 0
+              Rectangle {
+                width: Theme.sp.sm
+                height: width
+                color: line.failed ? Theme.crit : Theme.textBody
+                scale: 0
+                Component.onCompleted: scale = 1
+                Behavior on scale { Anim { kind: "pop" } }
+              }
+            }
+            // while PAM checks, the squares breathe
+            SequentialAnimation on opacity {
+              running: Lock.checking && Theme.motion > 0
+              loops: Animation.Infinite
+              NumberAnimation { to: 0.3; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
+              NumberAnimation { to: 1; duration: Theme.dur.breath; easing.type: Easing.InOutSine }
+              onRunningChanged: if (!running) dots.opacity = 1
+            }
           }
-        }
 
-        LockWord {
-          visible: !line.typing && (Lock.unlocking || Lock.message === "")
-          text: Lock.unlocking ? "welcome back" : Qt.formatDate(clock.date, "dddd, d MMMM")
-          color: Lock.unlocking ? Theme.ok : Theme.textBody
-          font.pixelSize: Math.round(20 * root.scale_)
-        }
+          LockWord {
+            visible: !line.typing && (Lock.unlocking || Lock.message === "")
+            text: Lock.unlocking ? "welcome back" : Qt.formatDate(clock.date, "dddd, d MMMM")
+            color: Lock.unlocking ? Theme.ok : Theme.textBody
+            font.pixelSize: Math.round(20 * root.scale_)
+          }
 
-        // PAM's own words (faillock's "account locked", …), or ours
-        LockWord {
-          visible: Lock.message !== "" && !Lock.unlocking
-          width: Math.min(implicitWidth, root.width * 0.6)
-          text: Lock.message + (Lock.message === Lock.wrong && Lock.failures > 1 ? ", " + Lock.failures + " tries" : "")
-          color: Lock.messageIsError ? Theme.crit : Theme.textMid
-        }
+          // PAM's own words (faillock's "account locked", …), or ours
+          LockWord {
+            visible: Lock.message !== "" && !Lock.unlocking
+            width: Math.min(implicitWidth, root.width * 0.6)
+            text: Lock.message + (Lock.message === Lock.wrong && Lock.failures > 1 ? ", " + Lock.failures + " tries" : "")
+            color: Lock.messageIsError ? Theme.crit : Theme.textMid
+          }
 
-        LockWord {
-          visible: Lock.caps && !Lock.unlocking
-          text: "Caps Lock is on"
-          color: Theme.warn
-        }
+          LockWord {
+            visible: Lock.caps && !Lock.unlocking
+            text: "Caps Lock is on"
+            color: Theme.warn
+          }
 
-        // keyboard layout (SUPER + Space switches it here too)
-        LockWord {
-          visible: line.typing && !line.failed && Lock.layout !== ""
-          text: Lock.layout.toLowerCase()
-          color: Theme.textMid
-          font.pixelSize: Math.round(Theme.textMd * root.scale_)
-        }
+          // keyboard layout (SUPER + Space switches it here too)
+          LockWord {
+            visible: line.typing && !line.failed && Lock.layout !== ""
+            text: Lock.layout.toLowerCase()
+            color: Theme.textMid
+            font.pixelSize: Math.round(Theme.textMd * root.scale_)
+          }
 
-        LockWord {
-          visible: root.preview && !line.typing && Lock.message === "" && !Lock.unlocking
-          text: "a preview: Esc closes it"
-          color: Theme.textLow
-          font.pixelSize: Math.round(Theme.textMd * root.scale_)
-        }
+          LockWord {
+            visible: root.preview && !line.typing && Lock.message === "" && !Lock.unlocking
+            text: "a preview: Esc closes it"
+            color: Theme.textLow
+            font.pixelSize: Math.round(Theme.textMd * root.scale_)
+          }
 
-        SequentialAnimation {
-          id: shakeAnim
-          NumberAnimation { target: shake; property: "x"; to: -12 * Theme.motion; duration: 45 }
-          NumberAnimation { target: shake; property: "x"; to: 10 * Theme.motion; duration: 70 }
-          NumberAnimation { target: shake; property: "x"; to: -6 * Theme.motion; duration: 60 }
-          NumberAnimation { target: shake; property: "x"; to: 3 * Theme.motion; duration: 50 }
-          NumberAnimation { target: shake; property: "x"; to: 0; duration: 40 }
-        }
-        Connections {
-          target: Lock
-          function onRejected() { shakeAnim.restart() }
+          SequentialAnimation {
+            id: shakeAnim
+            NumberAnimation { target: shake; property: "x"; to: -12 * Theme.motion; duration: 45 }
+            NumberAnimation { target: shake; property: "x"; to: 10 * Theme.motion; duration: 70 }
+            NumberAnimation { target: shake; property: "x"; to: -6 * Theme.motion; duration: 60 }
+            NumberAnimation { target: shake; property: "x"; to: 3 * Theme.motion; duration: 50 }
+            NumberAnimation { target: shake; property: "x"; to: 0; duration: 40 }
+          }
+          Connections {
+            target: Lock
+            function onRejected() { shakeAnim.restart() }
+          }
         }
       }
     }
@@ -328,7 +333,7 @@ Item {
         }
         LockWord {
           visible: Power.present
-          text: Power.capacity + "%" + (Power.charging ? ", charging" : "")
+          text: Power.capacity + (Power.charging ? ", charging" : "")
           color: Power.critical ? Theme.crit : Power.warning ? Theme.warn : Theme.bright(Theme.hue.battery)
           font.bold: true
         }

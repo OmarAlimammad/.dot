@@ -514,8 +514,8 @@ frozen or doesn't get the lock. The laptop doesn't go to sleep before the screen
   character, with the keyboard layout after it (`SUPER + Space` switches it). The same line says
   "Caps Lock is on", "wrong password" in red with a shake and how many tries so far, and PAM's own
   messages (e.g. faillock's "account locked" after too many wrong passwords).
-- Above the clock: the song, when Spotify is open, or a timer that rings. Under the mouse they show
-  their controls: back · pause · next, or 5 more minutes · stop.
+- Above the clock: the song, when Spotify is open, or a timer that rings. With the mouse in that corner they
+  show their controls: back · pause · next, or 5 more minutes · stop.
 - Bottom right: notifications waiting, and the battery; the volume / brightness / toggles while you press
   those keys (they and the media keys keep working while locked). With the mouse in that corner:
   suspend · reboot · shut down (click twice).
