@@ -2,7 +2,7 @@
 //   left:   the workspaces, the window you're in
 //   center: the clock; on its left the stopwatch, on its right the contest and the
 //           timer, while they're in use
-//   right:  "rec" while the screen is recorded, new notifications, the keyboard layout, volume, battery
+//   right:  "rec" while the screen is recorded, new notifications, volume, battery
 //           (these two open the settings panel; Wi-Fi is in there)
 //
 // Text only, no icons, and only space between the items. A panel that opens changes nothing up here.
@@ -82,7 +82,6 @@ PanelWindow {
       spacing: Theme.sp.xs
       Recorder {}
       Inbox {}
-      KeyLayout {}
       Volume {}
       Battery {}
     }

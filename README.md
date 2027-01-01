@@ -285,7 +285,7 @@ Each item keeps its own colour and brightens under the mouse. Text only: there a
   on its left, a contest and the next timer on its right (click = their row in the menu, right-click = pause; fainter while paused). Hover the clock = the full date
   and time with seconds, and the next event; click = the calendar.
 - **Right**: `rec` while the screen is recorded, in red, gray when paused (click = stop, right-click = pause,
-  hover = how long), `2 new` (only with notifications; orange = do not disturb), the keyboard layout (click = switch),
+  hover = how long), `2 new` (only with notifications; orange = do not disturb),
   volume (wheel = ±1%, right-click = mute) and battery (brighter while plugged in; orange ≤ 30%, pulsing red ≤ 15%).
   Click the volume or the battery = the settings panel.
 

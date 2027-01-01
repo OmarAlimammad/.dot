@@ -1,5 +1,5 @@
 // LayoutWatch.qml — the keyboard layout (us / az, SUPER + Space switches):
-// when it changes, the OSD shows the new one. (In the bar: KeyLayout.qml.)
+// when it changes, the OSD shows the new one.
 //
 // Hyprland sends `activelayout>>keyboard,Layout name` when a keyboard switches.
 // Several keyboards (keyd's and the real ones) can report the same switch,

@@ -1,4 +1,4 @@
-// Inbox.qml — "2 new" in the bar, left of the keyboard layout.
+// Inbox.qml — "2 new" in the bar, left of the volume.
 // Shows how many notifications are waiting (gone when there are none);
 // orange in do-not-disturb. Click = the history panel,
 // right-click = do not disturb.
