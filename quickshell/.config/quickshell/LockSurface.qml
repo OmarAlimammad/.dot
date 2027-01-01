@@ -1,18 +1,26 @@
 pragma ComponentBehavior: Bound
 // LockSurface.qml — what the lock screen draws on each screen (the state is
-// in Lock.qml): the wallpaper, pulled out of focus; the clock and date; the
-// password field with the keyboard layout and what went wrong; Spotify with
-// its controls; the volume / brightness OSD; the battery, notifications and
-// when it locked; suspend, reboot and shut down (click twice: the first click
-// turns the button red).
+// in Lock.qml): the wallpaper, sharp and whole, and everything else small in its
+// two lower corners.
+//
+//   left    the song, or a timer that rings; the clock; and the date. Typing
+//           turns the date into the password, a square per letter, and the same
+//           line says what went wrong.
+//   right   the notifications and the battery; the volume / brightness while
+//           you change them; suspend, reboot and shut down when the mouse comes
+//           to that corner (click twice: the first click asks).
+//
+// The song and the timer show their controls under the mouse. The parts:
+// LockWord.qml (words), LockAct.qml (words to click), LockSide.qml (what takes
+// turns on the right), LockShade.qml (the shade behind it all).
 //
 // Keys: type the password, Enter checks it, Backspace erases a character,
-// Ctrl + Backspace / Ctrl + U / Esc the whole thing; Esc on an empty field
-// stops a ringing timer, or closes the preview. Esc, or a click anywhere else, also says "no" to a
-// red power button. The media and volume keys work as always.
+// Ctrl + Backspace / Ctrl + U / Esc the whole thing; Esc with nothing typed
+// stops a ringing timer, or closes the preview. Esc, or a click anywhere else,
+// also says "no" to suspend, reboot or shut down. The media and volume keys
+// work as always.
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 
 Item {
@@ -20,25 +28,34 @@ Item {
 
   property bool preview: false
 
-  // the clock grows with the screen; the rest stays at the shell's sizes
-  readonly property real scale_: Math.max(0.75, Math.min(1.6, height / 1080))
+  // the clock and the lines (LockWord.qml) grow with the screen
+  readonly property real scale_: Lock.scale
+  readonly property int edge: Math.round(2 * Theme.sp.xl * scale_)     // to the screen's edges
+  readonly property int lineSize: Math.round(Theme.textLg * scale_)
 
   // false for the first frame, so everything animates in
   property bool shown: false
   readonly property bool up: shown && !Lock.unlocking
   Component.onCompleted: { shown = true; forceActiveFocus() }
 
+  property string asking: ""             // the power word that was clicked once
+  property int tried: 0                  // how long the password was that was wrong
+
   focus: true
   Keys.onPressed: event => {
     const ctrl = event.modifiers & Qt.ControlModifier
     const k = event.key
-    if (k === Qt.Key_Return || k === Qt.Key_Enter) Lock.submit()
+    if (k === Qt.Key_Return || k === Qt.Key_Enter) {
+      if (Lock.buffer !== "" && !Lock.checking) tried = Lock.buffer.length
+      Lock.submit()
+    }
     else if (k === Qt.Key_Backspace) Lock.erase(ctrl)
     else if (k === Qt.Key_U && ctrl) Lock.erase(true)
     else if (k === Qt.Key_Escape) {
-      if (content.asking !== "") content.asking = ""            // "no" to a power button
+      if (asking !== "") asking = ""                            // "no" to a power word
       else if (Lock.buffer !== "") Lock.erase(true)
       else if (Chrono.ringing) Chrono.stopRinging()
+      else if (Lock.message !== "") Lock.erase(true)
       else if (root.preview) Lock.preview(false)
     }
     else if (event.text !== "" && event.text.charCodeAt(0) >= 32
@@ -55,43 +72,19 @@ Item {
   }
   Keys.onReleased: event => { if (event.key === Qt.Key_CapsLock) Lock.checkCaps() }
 
-  // Clicking anywhere gives the keyboard back to the field
+  // Clicking anywhere gives the keyboard back to the password
   MouseArea {
     anchors.fill: parent
     onClicked: root.forceActiveFocus()
   }
 
-  // ── the wallpaper, blurred and dimmed ─────────────────────────────────────
+  // ── the wallpaper ─────────────────────────────────────────────────────────
   Image {
-    id: wall
     anchors.fill: parent
     source: Lock.wallpaperUrl          // already in memory (Lock.qml), if nothing here differs
     fillMode: Image.PreserveAspectCrop
     sourceSize: Lock.wallpaperSize
     asynchronous: true
-    visible: false
-  }
-
-  MultiEffect {
-    anchors.fill: parent
-    source: wall
-    visible: wall.status === Image.Ready
-    autoPaddingEnabled: false
-    blurEnabled: true
-    blurMax: 64
-    // in: from sharp to frosted; out (unlocking): back to sharp
-    blur: root.up ? 0.32 : 0           // you can still tell which painting it is
-    // a slight zoom hides the blur's soft edges
-    scale: root.up ? 1.02 : 1
-    Behavior on blur { Anim { kind: "slow" } }
-    Behavior on scale { Anim { kind: "slow" } }
-  }
-
-  Rectangle {
-    anchors.fill: parent
-    color: Theme.bg0h
-    opacity: root.up ? 0.3 : 0
-    Behavior on opacity { Anim { kind: "slow" } }
   }
 
   // ── everything on top fades and rises in, quicker out than in ─────────────
@@ -99,26 +92,111 @@ Item {
     id: content
     anchors.fill: parent
     opacity: root.up ? 1 : 0
-    transform: Translate {
-      y: root.up ? 0 : 2 * Theme.rise
-      Behavior on y { Anim { kind: root.up ? "slow" : "exit" } }
-    }
     Behavior on opacity { Anim { kind: root.up ? "slow" : "exit" } }
 
-    // ── clock ───────────────────────────────────────────────────────────────
-    SystemClock {
-      id: clock
-      precision: SystemClock.Minutes
+    LockShade {
+      width: Math.round(parent.width * 0.36)
+      height: Math.round(parent.height * 0.5)
+    }
+    LockShade {
+      mirrored: true
+      width: Math.round(parent.width * 0.24)
+      height: Math.round(parent.height * 0.28)
+      strength: 0.85
     }
 
+    // ── left ────────────────────────────────────────────────────────────────
     Column {
-      id: clockBlock
-      anchors.horizontalCenter: parent.horizontalCenter
-      y: parent.height * 0.13
-      spacing: Theme.sp.xxs
+      anchors { left: parent.left; bottom: parent.bottom; margins: root.edge }
+      spacing: Theme.sp.sm
+      transform: Translate {
+        y: root.shown ? 0 : 2 * Theme.rise
+        Behavior on y { Anim { kind: "slow" } }
+      }
 
+      // a ringing timer, else Spotify; the controls come under the mouse
+      Item {
+        id: above
+        readonly property var ringing: Chrono.ringing
+        visible: ringing !== null || Media.active
+        width: aboveRow.implicitWidth
+        height: root.lineSize + Theme.sp.md
+        readonly property bool hovered: hover.hovered
+
+        // also just around it, and where the controls will be
+        Item {
+          anchors { fill: parent; margins: -Theme.sp.md }
+          HoverHandler { id: hover }
+        }
+
+        Row {
+          id: aboveRow
+          height: parent.height
+          spacing: Theme.sp.xl
+          LockWord {
+            readonly property string name: above.ringing?.name ?? ""
+            width: Math.min(implicitWidth, 560 * root.scale_)
+            text: above.ringing ? (name !== "" ? name + ": time's up" : "time's up") : Media.player?.trackTitle ?? ""
+            color: above.ringing ? Theme.bright(Theme.hue.timer) : Media.playing ? Theme.textBody : Theme.textMid
+            font.bold: above.ringing !== null
+          }
+          Item {
+            width: Math.max(controls.implicitWidth, esc.visible ? esc.implicitWidth : 0)
+            height: parent.height
+            LockWord {
+              id: esc
+              visible: above.ringing !== null
+              text: "Esc stops"
+              color: Theme.textMid
+              opacity: above.hovered ? 0 : 1
+              Behavior on opacity { Anim { kind: "hover" } }
+            }
+            Row {
+              id: controls
+              height: parent.height
+              spacing: Theme.sp.xl
+              opacity: above.hovered ? 1 : 0
+              visible: opacity > 0
+              Behavior on opacity { Anim { kind: "hover" } }
+              LockAct {
+                visible: above.ringing !== null
+                text: "5 more minutes"
+                onClicked: if (above.ringing) Chrono.more(above.ringing.id, 300000)
+              }
+              LockAct {
+                visible: above.ringing !== null
+                text: "stop"
+                main: true
+                onClicked: if (above.ringing) Chrono.remove(above.ringing.id)
+              }
+              LockAct {
+                visible: above.ringing === null && (Media.player?.canGoPrevious ?? false)
+                text: "back"
+                onClicked: Media.player?.previous()
+              }
+              LockAct {
+                visible: above.ringing === null && (Media.player?.canTogglePlaying ?? false)
+                text: Media.playing ? "pause" : "play"
+                main: true
+                onClicked: Media.player?.togglePlaying()
+              }
+              LockAct {
+                visible: above.ringing === null && (Media.player?.canGoNext ?? false)
+                text: "next"
+                onClicked: Media.player?.next()
+              }
+            }
+          }
+        }
+      }
+
+      // the clock
+      SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+      }
       Row {
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: -Math.round(4 * root.scale_)        // its ink stands over the date's
         Repeater {
           model: [
             { text: Qt.formatTime(clock.date, "HH"), color: Theme.textHi },
@@ -129,76 +207,43 @@ Item {
             required property var modelData
             text: modelData.text
             color: modelData.color
-            font.pixelSize: Math.round(132 * root.scale_)
+            font.pixelSize: Math.round(96 * root.scale_)
             font.bold: true
+            lineHeight: 0.9
             renderType: Text.CurveRendering
           }
         }
       }
 
-      Label {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: Qt.formatDate(clock.date, "dddd, d MMMM")
-        color: Theme.textBody
-        font.pixelSize: Math.round(22 * root.scale_)
-        font.letterSpacing: 1
-      }
-    }
-
-    // ── volume / brightness / toggles (Osd.qml can't show over the lock) ────
-    OsdCard {
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: clockBlock.bottom
-      anchors.topMargin: Theme.sp.xl
-      width: implicitWidth
-      height: implicitHeight
-      readonly property bool up: Osd.shown && !root.preview    // the preview has the real one
-      opacity: up ? 1 : 0
-      visible: opacity > 0
-      transform: Translate {
-        y: up ? 0 : Theme.rise
-        Behavior on y { Anim { kind: up ? "enter" : "exit" } }
-      }
-      Behavior on opacity { Anim { kind: up ? "enter" : "exit" } }
-    }
-
-    // ── the password ────────────────────────────────────────────────────────
-    Column {
-      id: auth
-      anchors.horizontalCenter: parent.horizontalCenter
-      y: parent.height * 0.52
-      spacing: Theme.sp.md
-
-      Card {
-        id: field
-        width: Theme.notifWidth
-        height: Theme.ctl.lg + Theme.sp.md
+      // the date, which is also where you type, and where it answers
+      Row {
+        id: line
+        readonly property bool failed: Lock.messageIsError && !Lock.checking
+        readonly property int letters: Lock.buffer.length > 0 ? Lock.buffer.length
+                                     : failed && Lock.message === Lock.wrong ? root.tried : 0
+        readonly property bool typing: letters > 0 && !Lock.unlocking
+        height: Math.round(30 * root.scale_)
+        spacing: Theme.sp.lg
         transform: Translate { id: shake }
-
-        readonly property bool idle: !Lock.unlocking && !Lock.checking && !Lock.messageIsError && Lock.buffer === ""
-        readonly property color state_: Lock.unlocking ? Theme.ok
-          : Lock.messageIsError && !Lock.checking ? Theme.crit
-          : idle ? Theme.controlHover : Theme.accent
-        border.color: state_
-        Behavior on border.color { CAnim {} }
 
         // one square per character, popping in as you type
         Row {
           id: dots
-          anchors.centerIn: parent
+          visible: line.typing
+          anchors.verticalCenter: parent.verticalCenter
           spacing: Theme.sp.sm
           Repeater {
-            model: Math.min(Lock.buffer.length, 18)
+            model: line.typing ? Math.min(line.letters, 32) : 0
             Rectangle {
               width: Theme.sp.sm
               height: width
-              color: Theme.textBody
+              color: line.failed ? Theme.crit : Theme.textBody
               scale: 0
               Component.onCompleted: scale = 1
               Behavior on scale { Anim { kind: "pop" } }
             }
           }
-          // while PAM checks, the dots breathe
+          // while PAM checks, the squares breathe
           SequentialAnimation on opacity {
             running: Lock.checking && Theme.motion > 0
             loops: Animation.Infinite
@@ -208,20 +253,40 @@ Item {
           }
         }
 
-        Label {
-          anchors.centerIn: parent
-          visible: Lock.buffer === "" && !Lock.checking && !Lock.unlocking
-          text: "password"
-          color: Theme.textLow
+        LockWord {
+          visible: !line.typing && (Lock.unlocking || Lock.message === "")
+          text: Lock.unlocking ? "welcome back" : Qt.formatDate(clock.date, "dddd, d MMMM")
+          color: Lock.unlocking ? Theme.ok : Theme.textBody
+          font.pixelSize: Math.round(20 * root.scale_)
+        }
+
+        // PAM's own words (faillock's "account locked", …), or ours
+        LockWord {
+          visible: Lock.message !== "" && !Lock.unlocking
+          width: Math.min(implicitWidth, root.width * 0.6)
+          text: Lock.message + (Lock.message === Lock.wrong && Lock.failures > 1 ? ", " + Lock.failures + " tries" : "")
+          color: Lock.messageIsError ? Theme.crit : Theme.textMid
+        }
+
+        LockWord {
+          visible: Lock.caps && !Lock.unlocking
+          text: "Caps Lock is on"
+          color: Theme.warn
         }
 
         // keyboard layout (SUPER + Space switches it here too)
-        Chip {
-          anchors.right: parent.right
-          anchors.rightMargin: Theme.sp.md
-          anchors.verticalCenter: parent.verticalCenter
-          visible: Lock.layout !== ""
-          text: Lock.layout
+        LockWord {
+          visible: line.typing && !line.failed && Lock.layout !== ""
+          text: Lock.layout.toLowerCase()
+          color: Theme.textMid
+          font.pixelSize: Math.round(Theme.textMd * root.scale_)
+        }
+
+        LockWord {
+          visible: root.preview && !line.typing && Lock.message === "" && !Lock.unlocking
+          text: "a preview: Esc closes it"
+          color: Theme.textLow
+          font.pixelSize: Math.round(Theme.textMd * root.scale_)
         }
 
         SequentialAnimation {
@@ -237,128 +302,101 @@ Item {
           function onRejected() { shakeAnim.restart() }
         }
       }
+    }
 
-      // what's going on, always one line high so nothing jumps
-      Label {
-        width: field.width
-        height: Theme.sp.lg + Theme.sp.xxs
-        horizontalAlignment: Text.AlignHCenter
-        text: Lock.unlocking ? "welcome back"
-            : Lock.checking ? "checking…"
-            : Lock.message !== "" ? Lock.message + (Lock.messageIsError && Lock.failures > 1 ? "  ·  " + Lock.failures + " tries" : "")
-                + (Lock.caps ? "  ·  Caps Lock is on" : "")
-            : Lock.caps ? "Caps Lock is on"
-            : root.preview ? "preview · Enter checks the password · Esc closes"
-            : "Enter unlocks · Esc clears"
-        color: Lock.unlocking ? Theme.ok
-             : Lock.checking ? Theme.accent
-             : Lock.messageIsError ? Theme.crit
-             : Lock.caps ? Theme.warn
-             : Lock.message !== "" ? Theme.textMid
-             : Theme.textLow
-        font.pixelSize: Theme.textSm
-        Behavior on color { CAnim {} }
+    // ── right ───────────────────────────────────────────────────────────────
+    Item {
+      id: corner
+      anchors { right: parent.right; bottom: parent.bottom }
+      width: Math.round(460 * root.scale_)
+      height: Math.round(180 * root.scale_)
+
+      HoverHandler {
+        id: near
+        onHoveredChanged: if (!hovered) root.asking = ""
       }
-    }
+      readonly property bool power: near.hovered || root.asking !== ""
+      readonly property bool osd: Osd.shown && !root.preview      // the preview has the real one
 
-    // ── Spotify ─────────────────────────────────────────────────────────────
-    MediaCard {
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: auth.bottom
-      anchors.topMargin: Theme.sp.xl
-      width: field.width
-      color: Theme.card
-      visible: Media.active
-    }
-
-    // ── a timer's time is up ────────────────────────────────────────────────
-    RingCard {
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.bottom: parent.bottom
-      anchors.bottomMargin: Theme.sp.xl
-      width: implicitWidth
-      height: implicitHeight
-      opacity: Chrono.ringing ? 1 : 0
-      visible: opacity > 0
-      Behavior on opacity { Anim { kind: Chrono.ringing ? "enter" : "exit" } }
-    }
-
-    // ── bottom left: battery · notifications · since when ──────────────────
-    Row {
-      anchors.left: parent.left
-      anchors.bottom: parent.bottom
-      anchors.margins: Theme.sp.xl
-      height: Theme.ctl.lg
-      spacing: Theme.sp.xl
-
-      Repeater {
-        model: [
-          { show: Power.present, text: "battery " + Power.capacity + "%" + (Power.charging ? ", charging" : ""),
-            color: Power.critical ? Theme.crit : Power.warning ? Theme.warn : Theme.textMid },
-          { show: Notifs.history.length > 0, color: Theme.textMid,
-            text: Notifs.history.length + (Notifs.history.length === 1 ? " notification" : " notifications") + (Notifs.dnd ? ", quiet" : "") },
-          { show: true, text: "locked since " + Qt.formatTime(Lock.since, "HH:mm"), color: Theme.textMid },
-        ]
-        Label {
-          required property var modelData
-          visible: modelData.show
-          anchors.verticalCenter: parent.verticalCenter
-          text: modelData.text
-          color: modelData.color
+      // at rest: what's waiting, and the battery
+      LockSide {
+        on: !corner.power && !corner.osd
+        LockWord {
+          visible: Notifs.history.length > 0
+          text: Notifs.history.length + " new"
+          color: Notifs.dnd ? Theme.textMid : Theme.bright(Theme.hue.notifs)
+        }
+        LockWord {
+          visible: Power.present
+          text: Power.capacity + "%" + (Power.charging ? ", charging" : "")
+          color: Power.critical ? Theme.crit : Power.warning ? Theme.warn : Theme.bright(Theme.hue.battery)
+          font.bold: true
         }
       }
-    }
 
-    // ── bottom right: suspend · reboot · shut down (click twice) ───────────
-    property string asking: ""
-    Timer { id: askTimeout; interval: 4000; onTriggered: content.asking = "" }
+      // the volume, the brightness, or a word ("mic muted"): Osd.qml can't show over the lock
+      LockSide {
+        on: corner.osd && !corner.power
+        spacing: Theme.sp.lg
+        LockWord { visible: Osd.level; text: Osd.what }
+        Meter {
+          visible: Osd.level
+          anchors.verticalCenter: parent.verticalCenter
+          width: 160
+          height: Theme.sp.xs + Theme.sp.xxs
+          value: Osd.value / 100
+          fill: Theme.bright(Osd.hue)
+        }
+        LockWord {
+          text: Osd.level ? Osd.amount : Osd.text
+          color: Theme.textHi
+          font.bold: true
+        }
+      }
 
-    Row {
-      id: powerButtons
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      anchors.margins: Theme.sp.xl
-      spacing: Theme.sp.sm
-
-      Repeater {
-        model: [
-          { key: "suspend",  icon: "\u{f04b2}", title: "Suspend",   cmd: ["systemctl", "suspend"] },
-          { key: "reboot",   icon: "\u{f0709}", title: "Reboot",    cmd: ["systemctl", "reboot"] },
-          { key: "shutdown", icon: "\u{f0425}", title: "Shut down", cmd: ["systemctl", "poweroff"] },
-        ]
-        Button {
-          id: button
-          required property var modelData
-          readonly property bool asking: content.asking === modelData.key
-          size: Theme.ctl.lg
-          icon: modelData.icon
-          on: asking
-          hue: Theme.hue.power
-          onClicked: {
-            if (asking) {
-              content.asking = ""
-              Quickshell.execDetached(modelData.cmd)
-            } else {
-              content.asking = modelData.key
-              askTimeout.restart()
+      // the mouse is here: suspend · reboot · shut down
+      LockSide {
+        id: powerWords
+        on: corner.power
+        Repeater {
+          model: [
+            { title: "suspend",   cmd: ["systemctl", "suspend"] },
+            { title: "reboot",    cmd: ["systemctl", "reboot"] },
+            { title: "shut down", cmd: ["systemctl", "poweroff"] },
+          ]
+          LockAct {
+            id: word
+            required property var modelData
+            readonly property bool asked: root.asking === modelData.title
+            text: modelData.title + (asked ? "? click again" : "")
+            color: asked ? Theme.crit : hot ? Theme.textHi : Theme.textBody
+            font.bold: asked
+            onClicked: {
+              if (asked) {
+                root.asking = ""
+                Quickshell.execDetached(modelData.cmd)
+              } else {
+                root.asking = modelData.title
+                askTimeout.restart()
+              }
             }
-            root.forceActiveFocus()
           }
         }
       }
     }
+    Timer { id: askTimeout; interval: 4000; onTriggered: root.asking = "" }
   }
 
   // Every press, wherever it lands, passes through here first: anything but
-  // the red power button itself says "no" to it. The press then goes on to
-  // whatever is underneath, as if this weren't here.
+  // the word that asks says "no" to it. The press then goes on to whatever is
+  // underneath, as if this weren't here.
   MouseArea {
     anchors.fill: parent
     onPressed: mouse => {
       mouse.accepted = false
-      const p = powerButtons.mapFromItem(root, mouse.x, mouse.y)
-      const button = powerButtons.childAt(p.x, p.y)
-      if (!button || !button.asking) content.asking = ""
+      const p = powerWords.mapFromItem(root, mouse.x, mouse.y)
+      const word = powerWords.childAt(p.x, powerWords.height / 2)
+      if (!word || !word.asked) root.asking = ""
       root.forceActiveFocus()
     }
   }

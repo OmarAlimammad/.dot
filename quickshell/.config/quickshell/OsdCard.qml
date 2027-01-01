@@ -1,53 +1,51 @@
-// OsdCard.qml — what the on-screen display shows (Osd.qml's text and value),
-// on the desktop and on the lock screen:
+// OsdCard.qml — what the on-screen display shows (Osd.qml's text and value);
+// the lock screen says it in its own corner (LockSurface.qml):
 //
-//   󰕾  ▬▬▬▬▬▬▬▬▬───────  45%      with a value: the icon says of what
-//   caffeine on                   without
+//   volume  ▬▬▬▬▬▬▬▬▬───────  45      with a value
+//   caffeine on                       without
 
 import QtQuick
 
 Card {
   id: root
 
-  readonly property bool level: Osd.value >= 0
-
-  implicitWidth: level ? 280 : Math.max(120, line.implicitWidth + 2 * Theme.sp.lg)
+  implicitWidth: Math.max(120, line.implicitWidth + 2 * Theme.sp.lg)
   implicitHeight: Theme.ctl.lg + Theme.sp.xs
 
   // measured apart: an elided label's own width would depend on itself
   TextMetrics {
     id: words
-    text: Osd.words
-    font.family: Theme.font
-    font.pixelSize: Theme.textMd
-    font.bold: true
+    text: Osd.level ? Osd.what : Osd.text
+    font: text_.font
   }
 
   Row {
     id: line
     anchors.centerIn: parent
-    spacing: Theme.sp.md
+    spacing: Theme.sp.lg
 
-    Icon {
-      visible: root.level && Osd.glyph !== ""
+    Label {
+      id: text_
       anchors.verticalCenter: parent.verticalCenter
-      glyph: Osd.glyph
-      size: Theme.iconLg
-      color: Theme.bright(Osd.hue)
+      width: Math.min(Math.ceil(words.advanceWidth) + 1, Osd.level ? 200 : 400)
+      text: words.text
+      color: Osd.level ? Theme.textBody : Theme.textHi
+      font.bold: !Osd.level
     }
     Meter {
-      visible: root.level
+      visible: Osd.level
       anchors.verticalCenter: parent.verticalCenter
       width: 160
       height: Theme.sp.xs + Theme.sp.xxs
       value: Osd.value / 100
-      fill: Osd.hue
+      fill: Theme.bright(Osd.hue)
     }
     Label {
+      visible: Osd.level
       anchors.verticalCenter: parent.verticalCenter
-      width: root.level ? 44 : Math.min(Math.ceil(words.advanceWidth) + 1, 400)
-      horizontalAlignment: root.level ? Text.AlignRight : Text.AlignLeft
-      text: Osd.words
+      width: 40                         // "muted", so the card keeps its size
+      horizontalAlignment: Text.AlignRight
+      text: Osd.amount
       color: Theme.textHi
       font.bold: true
     }

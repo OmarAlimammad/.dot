@@ -509,20 +509,18 @@ Lock all run `scripts/lock.sh`, which locks with quickshell's lock screen
 frozen or doesn't get the lock. The laptop doesn't go to sleep before the screen is locked.
 
 - The wallpaper on screen right now (asked from awww at each lock, so one you are trying
-  out shows too) pulls out of focus as it locks, and comes back into focus as it unlocks.
-- The clock and date; under them, the volume / brightness / toggle OSD while you
-  press those keys (they keep working while locked).
-- "Caps Lock is on" under the password field, when it is.
-- The password field: a square per character; the border turns aqua while
-  typing and checking, red with a shake for a wrong password, green
-  on the way in. The keyboard layout is on the right (`SUPER + Space` switches it).
-  Under it: what's going on, including PAM's own messages (e.g. faillock's
-  "account locked" after too many wrong passwords) and how many tries so far.
-- Spotify, when it's playing: cover, title, artist, time, progress, and ⏮ ⏯ ⏭ to click.
-- Bottom left: battery, notifications waiting, and when it locked.
-  Bottom right: suspend · reboot · shut down (click twice).
+  out shows too), sharp and whole. Everything else is small, in the two lower corners.
+- Bottom left: the clock and the date. Typing turns the date into the password, a square per
+  character, with the keyboard layout after it (`SUPER + Space` switches it). The same line says
+  "Caps Lock is on", "wrong password" in red with a shake and how many tries so far, and PAM's own
+  messages (e.g. faillock's "account locked" after too many wrong passwords).
+- Above the clock: the song, when Spotify is open, or a timer that rings. Under the mouse they show
+  their controls: back · pause · next, or 5 more minutes · stop.
+- Bottom right: notifications waiting, and the battery; the volume / brightness / toggles while you press
+  those keys (they and the media keys keep working while locked). With the mouse in that corner:
+  suspend · reboot · shut down (click twice).
 - Keys: Enter checks the password, Backspace erases a character,
-  `Ctrl + Backspace` / `Ctrl + U` / Esc the whole thing.
+  `Ctrl + Backspace` / `Ctrl + U` / Esc the whole thing. Esc with nothing typed stops a ringing timer.
 
 The password is checked by PAM's `login` service, the same rules hyprlock used.
 

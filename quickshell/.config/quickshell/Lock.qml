@@ -42,7 +42,7 @@ Singleton {
   property string layout: ""              // keyboard layout: "US", "AZ"
   property bool caps: false               // Caps Lock is on
   property date since: new Date()         // when it locked
-  signal rejected()                       // a wrong password: the field shakes
+  signal rejected()                       // a wrong password: the line shakes
 
   // The wallpaper on screen right now (awww), reread at every lock, so a
   // wallpaper you're trying out shows here too; the usual one otherwise.
@@ -57,6 +57,8 @@ Singleton {
   // locks. This keeps it ready in memory: LockSurface.qml asks for exactly the
   // same (address, size, fillMode) and has it at once.
   readonly property size wallpaperSize: Qt.size(Quickshell.screens[0]?.width ?? 1920, Quickshell.screens[0]?.height ?? 1080)
+  // how much bigger or smaller than on a 1080-line screen everything is drawn
+  readonly property real scale: Math.max(0.75, Math.min(1.6, wallpaperSize.height / 1080))
   readonly property Image keepWallpaper: Image {
     source: root.wallpaperUrl
     sourceSize: root.wallpaperSize
@@ -107,6 +109,7 @@ Singleton {
     message = ""
     messageIsError = false
     since = new Date()
+    forget.stop()
     readLayout.running = true
     readWallpaper.running = true
     // nothing stays open behind the lock, to greet you after unlocking
@@ -127,7 +130,16 @@ Singleton {
 
   function erase(all) {
     if (checking || unlocking) return
+    if (all) { message = ""; messageIsError = false }
     buffer = all ? "" : buffer.slice(0, -1)
+  }
+
+  // "wrong" makes room for the date again; what PAM says stays until you type
+  readonly property string wrong: "wrong password"
+  Timer {
+    id: forget
+    interval: 4000
+    onTriggered: if (root.message === root.wrong) { root.message = ""; root.messageIsError = false }
   }
 
   function submit() {
@@ -185,7 +197,7 @@ Singleton {
     }
     failures++
     if (why !== "") { message = why; messageIsError = true }
-    else if (!pamError) { message = "Wrong password"; messageIsError = true }
+    else if (!pamError) { message = wrong; messageIsError = true; forget.restart() }
     rejected()
   }
 

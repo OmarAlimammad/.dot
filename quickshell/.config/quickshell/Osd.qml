@@ -21,19 +21,17 @@ Singleton {
   property int value: -1
   property bool shown: false
 
-  // "<icon>  <text>": the scripts send both in one string. The icon says which
-  // level it is; without one the words do, and it isn't shown (OsdCard.qml)
-  readonly property bool split: /^[\uDB80-\uDBFF][\uDC00-\uDFFF]\s/.test(text)
-  readonly property string glyph: split ? text.slice(0, 2) : ""
-  readonly property string words: split ? text.slice(2).trim() : text
+  // with a value: what it's the level of ("volume"), and how much of it
+  // ("45", or "muted", when the text says so: "volume muted")
+  readonly property bool level: value >= 0
+  readonly property bool muted: level && / muted$/.test(text)
+  readonly property string what: !level ? "" : muted ? text.slice(0, -6) : text
+  readonly property string amount: !level ? "" : muted ? "muted" : String(value)
 
-  // the level's own colour, from its icon
-  readonly property color hue: {
-    const c = split ? text.codePointAt(0) : 0
-    if ([0xf057e, 0xf057f, 0xf0580, 0xf075f].includes(c)) return value === 0 ? Theme.textMid : Theme.hue.volume
-    if (c === 0xf00e0) return Theme.hue.brightness
-    return Theme.accentDim
-  }
+  // the level's own colour
+  readonly property color hue: muted || value === 0 ? Theme.textMid
+    : what === "volume" ? Theme.hue.volume
+    : what === "brightness" ? Theme.hue.brightness : Theme.accentDim
 
   function show(text, value) {
     root.text = text

@@ -1,5 +1,5 @@
 // RingCard.qml — "time's up": which timer, five minutes more, or stop. Under
-// the bar's clock (TimerRing.qml), or on the lock screen (LockSurface.qml).
+// the bar's clock (TimerRing.qml); the lock screen says it in a line (LockSurface.qml).
 
 import QtQuick
 
