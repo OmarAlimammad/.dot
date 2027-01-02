@@ -1,6 +1,6 @@
 // ColumnName.qml — one column's name in the bar (Columns.qml): the app you're
 // in there (or were last); only the current column's shows. Going up or down in a stack rolls
-// the name the same way; hover lists everything in it.
+// the name the same way; hover lists everything in it, click opens the overview.
 
 import QtQuick
 
@@ -36,6 +36,7 @@ Item {
   Behavior on opacity { Anim { kind: "enter" } }
 
   readonly property int longest: 200
+  readonly property color hue: mouse.containsMouse ? Theme.bright(Theme.hue.columns) : Theme.hue.columns
 
   implicitWidth: name.width
   width: implicitWidth
@@ -51,7 +52,8 @@ Item {
       width: parent.width
       anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: shift }
       text: root.text
-      color: Theme.hue.columns
+      color: root.hue
+      Behavior on color { CAnim {} }
       font.pixelSize: Theme.fontSize
       font.bold: true
     }
@@ -61,7 +63,7 @@ Item {
       visible: roll.running
       opacity: 1 - label.opacity
       anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: shift }
-      color: Theme.hue.columns
+      color: label.color
       font: label.font
     }
     ParallelAnimation {
@@ -83,9 +85,11 @@ Item {
   readonly property var tipRows: []
 
   MouseArea {
+    id: mouse
     enabled: root.here
     anchors { fill: parent; leftMargin: -Theme.sp.sm; rightMargin: -Theme.sp.sm }
     hoverEnabled: true
+    onClicked: { Tips.dismiss(); Overview.toggle() }
     onContainsMouseChanged: if (containsMouse) Tips.enter(root); else Tips.exit(root)
   }
   Component.onDestruction: Tips.exit(root)

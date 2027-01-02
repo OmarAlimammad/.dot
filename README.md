@@ -77,7 +77,7 @@ Don't like it today? **`SUPER + D` → Toggle → Layout** flips it back to dwin
 
 ### Overview (`SUPER + Z`)
 
-`SUPER + Z` zooms out to every window of every workspace: the workspace you look at is
+`SUPER + Z`, or a click on the window's name in the bar, zooms out to every window of every workspace: the workspace you look at is
 large, the ones above and below it are small. It's part of the shell (`OverviewSurface.qml`,
 `OverviewModel.qml`, `OverviewWindow.qml`), and the keys are the usual ones:
 
@@ -278,7 +278,7 @@ Each item keeps its own colour and brightens under the mouse. Text only: there a
   as marks (wide aqua = current, light = has windows, dark = empty, red = something wants
   attention). The aqua one glides and stretches to the next. Then the name of the window you're in. It rolls
   the way you move: sideways with `SUPER + H / L`, up or down in a stack with `SUPER + J / K`.
-  Wheel = the column left / right, hover = the window's title; nothing on an empty workspace
+  Click = the overview, wheel = the column left / right, hover = the window's title; nothing on an empty workspace
   (`Columns.qml`, `Cols.qml`).
   A terminal goes by the program in it (from its title; tmux passes it on)
 - **Center**: the clock. While they're in use, the stopwatch

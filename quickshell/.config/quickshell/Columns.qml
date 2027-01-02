@@ -3,7 +3,8 @@
 // column's, SUPER + J / K up or down in a stack (ColumnName.qml). On an
 // empty workspace there's nothing, not even the separator (Bar.qml).
 //
-// Wheel = the column on the left / right, hover = the window's title.
+// Wheel = the column on the left / right, hover = the window's title,
+// click = the overview.
 // What it shows: Cols.qml.
 
 import QtQuick
@@ -46,7 +47,7 @@ Item {
     }
   }
 
-  // the mouse wheel only; the name has the hover
+  // the mouse wheel only; the name has the hover and the click
   MouseArea {
     anchors.fill: parent
     z: -1
